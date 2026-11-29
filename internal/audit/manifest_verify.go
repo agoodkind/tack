@@ -32,13 +32,12 @@ func (r *Reader) VerifyManifest(
 		evidenceQuery = readStatement("tidb_manifest_evidence")
 	}
 
-	rows, err := r.queryLedger(
-		ctx,
-		evidenceQuery,
+	arguments := []sql.NamedArg{
 		sql.Named("", orgID),
 		sql.Named("", eventID),
 		sql.Named("", EventPartMaxBytes+1),
-	)
+	}
+	rows, err := r.queryLedger(ctx, evidenceQuery, arguments...)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest evidence for event %s", eventID)
 	}
@@ -84,13 +83,7 @@ func (r *Reader) VerifyManifest(
 		return result, err
 	}
 
-	rows, err = r.queryLedger(
-		ctx,
-		readStatement("manifest_payloads"),
-		sql.Named("", orgID),
-		sql.Named("", eventID),
-		sql.Named("", EventPartMaxBytes+1),
-	)
+	rows, err = r.queryLedger(ctx, readStatement("manifest_payloads"), arguments...)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest parts for event %s", eventID)
 	}

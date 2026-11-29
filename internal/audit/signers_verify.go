@@ -40,22 +40,9 @@ func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerR
 		return nil, errReaderMissing
 	}
 
-	if !check.Set.Configured() {
-		return nil, ErrNoSignerSet
-	}
-
-	if len(check.LocalPub) != ed25519.PublicKeySize {
-		return nil, ErrNoLocalKey
-	}
-
-	localSigner := KeyIdentifier(check.LocalPub)
-	if !check.Set.Allows(localSigner) {
-		return nil, fmt.Errorf(
-			"%w: local %s, set %s",
-			ErrLocalKeyNotInSet,
-			localSigner,
-			strings.Join(check.Set.Identifiers(), ","),
-		)
+	localSigner, err := verifiedLocalSigner(ctx, check)
+	if err != nil {
+		return nil, err
 	}
 
 	report := &SignerReport{
