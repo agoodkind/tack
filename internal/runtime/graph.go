@@ -107,19 +107,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, err
 	}
 
-	tokenRepo := auth.NewCachedTokenValidator(
-		accounts.tokens,
-		cfg.AuthTokenCacheLifetime,
-		cfg.AuthTokenCacheSize,
-	)
-	userRepo := auth.NewCachedUsers(
-		accounts.users,
-		cfg.AuthUserCacheLifetime,
-		cfg.AuthUserCacheSize,
-	)
-	// A cold request reads the token and its holder's org set in one query,
-	// so it costs one ledger read, not two (criterion 12).
-	tokenRepo.PrimeMembers(orgMembers)
+	tokenRepo, userRepo := accounts.cachedPrincipals(cfg, orgMembers)
 
 	mcpHandler := mcpadapter.NewHandler(mcpadapter.Deps{
 		NodeSvc:            nodeSvc,
