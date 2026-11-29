@@ -24,26 +24,11 @@ func (r *Reader) SearchSessionHeaderDeletes(
 	orgID uuid.UUID,
 	sessionID uuid.UUID,
 ) (int64, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return 0, errors.New("audit reader not configured")
 	}
 
-	var count int64
-	err := r.pool.Scan(
-		r.pool.unsanitized.QueryRow(
-			ctx,
-			searchSessionHeaderDeletesSQL,
-			orgID,
-			TargetKindResource,
-			sessionID,
-			string(VerbSearchSessionDelete),
-			string(OutcomeCompleted),
-			string(PhaseChange),
-			TargetSearchSession,
-		).Scan(
-			&count,
-		),
-	)
+	count, err := r.countSearchSessionHeaderDeletes(ctx, orgID, sessionID)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -55,5 +40,28 @@ func (r *Reader) SearchSessionHeaderDeletes(
 		return 0, fmt.Errorf("count the header deletes of search session %s: %w", sessionID, err)
 	}
 
+	return count, nil
+}
+
+func (r *Reader) countSearchSessionHeaderDeletes(ctx context.Context, orgID, sessionID uuid.UUID) (int64, error) {
+	rows, err := r.queryLedger(ctx, searchSessionHeaderDeletesSQL, orgID, TargetKindResource, sessionID,
+		string(VerbSearchSessionDelete), string(OutcomeCompleted), string(PhaseChange), TargetSearchSession,
+	)
+	if err != nil {
+		return 0, err
+	}
+	defer rows.Close()
+
+	if !rows.Next() {
+		if err := rows.Err(); err != nil {
+			return 0, err
+		}
+		return 0, errors.New("audit session header count did not return a row")
+	}
+
+	var count int64
+	if err := rows.Scan(&count); err != nil {
+		return 0, fmt.Errorf("scan search session header count: %w", err)
+	}
 	return count, nil
 }
