@@ -1,0 +1,7 @@
+tidb:
+  tidb:
+    replicas: 3
+tack:
+  sqlBackend: tidb
+  migrations:
+    initializeRoles: false

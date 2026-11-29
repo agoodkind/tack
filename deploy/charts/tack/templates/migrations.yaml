@@ -2,9 +2,13 @@
 {{- if .Values.workloadsEnabled }}
 {{- fail "run migration Jobs in a separate Helm release before deploying workloads" }}
 {{- end }}
+{{- $backend := include "tack.sqlBackend" . }}
 {{- $identity := required "migrations.identity is required" .Values.migrations.identity }}
 {{- $operations := list (dict "name" "migrate" "args" (list "migrate") "secret" .Values.migrations.secret) }}
 {{- if .Values.migrations.initializeRoles }}
+{{- if eq $backend "tidb" }}
+{{- fail "set migrations.initializeRoles to false for TiDB and provision its database roles separately" }}
+{{- end }}
 {{- $operations = append $operations (dict "name" "seed-roles" "args" (list "ops" "audit" "seed-roles") "secret" .Values.migrations.roleSecret) }}
 {{- end }}
 {{- if .Values.migrations.seed }}
@@ -37,7 +41,10 @@ spec:
           image: {{ include "tack.image" $.Values.images.server }}
           args:
             {{- toYaml (concat $operation.args (list "--execute" "--operator-service" $identity)) | nindent 12 }}
-          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" $) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "DATABASE_URL_FILE" "/run/tack/DATABASE_URL" "AUDIT_OPERATOR_DSN_FILE" "/run/tack/AUDIT_OPERATOR_DSN" }}
+          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" $) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "DATABASE_URL_FILE" "/run/tack/DATABASE_URL" "TACK_SQL_BACKEND" $backend }}
+          {{- if eq $backend "yugabyte" }}
+          {{- $_ := set $fixed "AUDIT_OPERATOR_DSN_FILE" "/run/tack/AUDIT_OPERATOR_DSN" }}
+          {{- end }}
           {{- $settings := $.Values.migrations.settings }}
           {{- if eq $operation.name "seed" }}
           {{- $_ := set $fixed "SEED_API_TOKEN_FILE" "/run/tack/SEED_API_TOKEN" }}

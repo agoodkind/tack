@@ -11,6 +11,7 @@ foundationdb:
   key: cluster-file
 
 environment: ""
+sqlBackend: yugabyte
 kafkaBootstrap: ""
 auditTopic: audit.events.v1
 settings: {}

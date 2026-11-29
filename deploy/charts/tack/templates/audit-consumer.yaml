@@ -1,5 +1,6 @@
 {{- if .Values.workloadsEnabled }}
 {{- $labels := dict "release" .Release.Name "component" "audit-consumer" }}
+{{- $backend := include "tack.sqlBackend" . }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -25,7 +26,13 @@ spec:
       containers:
         - name: audit-consumer
           image: {{ include "tack.image" .Values.images.consumer }}
-          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" .) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "AUDIT_CONSUMER_YUGABYTE_DSN_FILE" "/run/tack/AUDIT_CONSUMER_YUGABYTE_DSN" "AUDIT_CONSUMER_SIGNING_KEY_PATH" "/run/tack/audit-signing.pem" "AUDIT_CONSUMER_METRICS_ADDR" "[::]:9109" "AUDIT_CONSUMER_KAFKA_BROKERS" (required "kafkaBootstrap is required" .Values.kafkaBootstrap) "AUDIT_CONSUMER_KAFKA_TOPIC" .Values.auditTopic }}
+          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" .) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "TACK_SQL_BACKEND" $backend "AUDIT_CONSUMER_SIGNING_KEY_PATH" "/run/tack/audit-signing.pem" "AUDIT_CONSUMER_METRICS_ADDR" "[::]:9109" "AUDIT_CONSUMER_KAFKA_BROKERS" (required "kafkaBootstrap is required" .Values.kafkaBootstrap) "AUDIT_CONSUMER_KAFKA_TOPIC" .Values.auditTopic }}
+          {{- if eq $backend "tidb" }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_TIDB_WRITER_DSN_FILE" "/run/tack/AUDIT_CONSUMER_TIDB_WRITER_DSN" }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_TIDB_PUBLISHER_DSN_FILE" "/run/tack/AUDIT_CONSUMER_TIDB_PUBLISHER_DSN" }}
+          {{- else }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_YUGABYTE_DSN_FILE" "/run/tack/AUDIT_CONSUMER_YUGABYTE_DSN" }}
+          {{- end }}
           env:
             {{- include "tack.environment" (dict "shared" .Values.settings "workload" .Values.consumer.settings "fixed" $fixed) | nindent 12 }}
           ports:

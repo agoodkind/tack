@@ -13,6 +13,14 @@
 {{- $environment -}}
 {{- end -}}
 
+{{- define "tack.sqlBackend" -}}
+{{- $backend := .Values.sqlBackend -}}
+{{- if not (has $backend (list "yugabyte" "tidb")) -}}
+{{- fail "set sqlBackend to yugabyte or tidb" -}}
+{{- end -}}
+{{- $backend -}}
+{{- end -}}
+
 {{- define "tack.selector" -}}
 app.kubernetes.io/name: tack
 app.kubernetes.io/instance: {{ .release | quote }}

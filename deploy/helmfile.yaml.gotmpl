@@ -3,6 +3,12 @@
 {{- $foundationdb := .Values.foundationdb }}
 {{- $seaweedfs := .Values.seaweedfs }}
 {{- $tidb := .Values | get "tidb" (dict) }}
+{{- $tidbEnabled := $tidb | get "enabled" false }}
+{{- $tack := .Values.tack }}
+{{- $useTiDB := eq ($tack | get "sqlBackend" "yugabyte") "tidb" }}
+{{- if and $useTiDB (not $tidbEnabled) }}
+{{- fail "enable tidb.enabled before selecting tack.sqlBackend: tidb" }}
+{{- end }}
 {{- $kafkaCluster := .Values.kafka | get "clusterName" "tack-kafka" }}
 {{- $storageClass := required "set storageClass to the retained data storage class" (.Values | get "storageClass" "") }}
 {{- $searchConfig := index (.Values.opensearch | get "config" (dict)) "opensearch.yml" | default "{}" | fromYaml }}
@@ -14,7 +20,7 @@ helmDefaults:
   timeout: 600
 
 releases:
-{{- if ($tidb | get "enabled" false) }}
+{{- if $tidbEnabled }}
   - name: tack-tidb
     namespace: {{ $namespace | quote }}
     chart: ./charts/tack-tidb
@@ -109,6 +115,9 @@ releases:
       - {{ printf "%s/tack-kafka" $namespace | quote }}
       - {{ printf "%s/tack-opensearch" $namespace | quote }}
       - {{ printf "%s/tack-seaweedfs" $namespace | quote }}
+    {{- if $useTiDB }}
+      - {{ printf "%s/tack-tidb" $namespace | quote }}
+    {{- end }}
     hooks:
       - events: [presync]
         command: kubectl
@@ -128,8 +137,29 @@ releases:
           - --for=condition=Ready
           - --timeout=600s
           - {{ printf "kafka/%s" $kafkaCluster | quote }}
+    {{- if $useTiDB }}
+    {{- $tidbDefaults := readFile "charts/tack-tidb/values.yaml" | fromYaml }}
+      - events: [presync]
+        command: kubectl
+        args:
+          - --namespace
+          - {{ $namespace | quote }}
+          - wait
+          - {{ printf "--for=jsonpath={.status.tidb.statefulSet.readyReplicas}=%v" ($tidb | get "tidb.replicas" $tidbDefaults.tidb.replicas) | quote }}
+          - --timeout=600s
+          - tidbcluster/tack-tidb
+      - events: [presync]
+        command: kubectl
+        args:
+          - --namespace
+          - {{ $namespace | quote }}
+          - wait
+          - --for=condition=Ready
+          - --timeout=600s
+          - tidbcluster/tack-tidb
+    {{- end }}
     values:
-      - {{ .Values.tack | toYaml | nindent 8 | trim }}
+      - {{ $tack | toYaml | nindent 8 | trim }}
       - images:
           server: {{ $images.server | quote }}
           consumer: {{ $images.consumer | quote }}
@@ -144,7 +174,7 @@ releases:
     needs:
       - {{ printf "%s/tack-migrations" $namespace | quote }}
     values:
-      - {{ .Values.tack | toYaml | nindent 8 | trim }}
+      - {{ $tack | toYaml | nindent 8 | trim }}
       - images:
           server: {{ $images.server | quote }}
           consumer: {{ $images.consumer | quote }}
