@@ -98,6 +98,7 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 				1,
 				func(_ context.Context, row tiDBPendingEvent) error {
 					published <- row.event.EventID
+
 					return nil
 				},
 			)

@@ -189,7 +189,6 @@ func Open(ctx context.Context, cfg Config) (Opened, error) {
 
 			return none, fmt.Errorf("open relay FoundationDB stores: %w", storesErr)
 		}
-
 	}
 
 	recorder, err := newRelayRecorder(cfg)
