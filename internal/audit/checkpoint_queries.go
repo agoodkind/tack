@@ -4,8 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
-
-	"github.com/twmb/franz-go/pkg/kgo"
 )
 
 const tiDBAdvanceOffset = "UPDATE audit.consumer_offsets SET `offset` = ?, updated_at = UTC_TIMESTAMP(6) " +
