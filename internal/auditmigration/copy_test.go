@@ -23,8 +23,11 @@ func TestMain(main *testing.M) {
 func TestCopyPreservesHistoryAndRefusesConflictingRetries(t *testing.T) {
 	dsn := os.Getenv("TACK_TIDB_COPY_TEST_DSN")
 	if dsn == "" || testing.Short() {
-		t.Skip("set TACK_TIDB_COPY_TEST_DSN to an empty disposable TiDB database with Tack migrations")
+		t.Skip(
+			"set TACK_TIDB_COPY_TEST_DSN to an empty disposable TiDB database with Tack migrations",
+		)
 	}
+
 	ctx := t.Context()
 	sourceDSN := testenv.Ledger(t)
 	source, err := pgxpool.New(ctx, sourceDSN)
@@ -37,20 +40,57 @@ func TestCopyPreservesHistoryAndRefusesConflictingRetries(t *testing.T) {
 	organizationID, eventID := writeCopyFixture(t, ctx, sourceDSN)
 	t.Cleanup(func() {
 		cleanup := context.Background()
-		for _, table := range []string{"audit.events", "audit.chain_heads", "audit.event_parts", "audit.pii"} {
-			_, err := target.ExecContext(cleanup, "DELETE FROM "+table+" WHERE org_id = ?", organizationID[:])
+
+		for _, table := range []string{
+			"audit.events",
+			"audit.chain_heads",
+			"audit.event_parts",
+			"audit.pii",
+		} {
+			_, err := target.ExecContext(
+				cleanup,
+				"DELETE FROM "+table+" WHERE org_id = ?",
+				organizationID[:],
+			)
 			requireCopySuccess(t, err)
 		}
-		_, err := target.ExecContext(cleanup, "DELETE FROM audit.projected_events WHERE event_id = ?", eventID[:])
+
+		_, err := target.ExecContext(
+			cleanup,
+			"DELETE FROM audit.projected_events WHERE event_id = ?",
+			eventID[:],
+		)
 		requireCopySuccess(t, err)
 	})
 
 	const fixtureDigest = "fixture-digest"
-	_, err = source.Exec(ctx, `
+	_, err = source.Exec(
+		ctx,
+		`
 		INSERT INTO audit.event_parts (org_id, event_id, part_index, digest, payload)
 		VALUES ($1, $2, 0, $3, $4)
-	`, organizationID, eventID, fixtureDigest, []byte{0, 0xFF, 0x10})
+	`,
+		organizationID,
+		eventID,
+		fixtureDigest,
+		[]byte{0, 0xFF, 0x10},
+	)
 	requireCopySuccess(t, err)
+
+	accountCount := copyPageSize + 1
+	_, err = source.Exec(
+		ctx,
+		"INSERT INTO users (email) SELECT 'copy-fixture-' || number FROM generate_series(1, $1) AS number",
+		accountCount,
+	)
+	requireCopySuccess(t, err)
+	t.Cleanup(func() {
+		_, err := target.ExecContext(
+			context.Background(),
+			"DELETE FROM tack.users WHERE email LIKE 'copy-fixture-%'",
+		)
+		requireCopySuccess(t, err)
+	})
 
 	preview, err := Copy(ctx, source, target, false)
 	requireCopySuccess(t, err)
@@ -59,14 +99,21 @@ func TestCopyPreservesHistoryAndRefusesConflictingRetries(t *testing.T) {
 	requireCopySuccess(t, err)
 	assertCopyCount(t, first, "audit.events", 1, 1)
 	assertCopyCount(t, first, "audit.event_parts", 1, 1)
+	assertCopyCount(t, first, "tack.users", int64(accountCount), int64(accountCount))
 	retry, err := Copy(ctx, source, target, true)
 	requireCopySuccess(t, err)
 	assertCopyCount(t, retry, "audit.events", 1, 1)
 
-	_, err = target.ExecContext(ctx, "UPDATE audit.events SET idempotency_key = ? WHERE event_id = ?", "target changed", eventID[:])
+	_, err = target.ExecContext(
+		ctx,
+		"UPDATE audit.events SET idempotency_key = ? WHERE event_id = ?",
+		"target changed",
+		eventID[:],
+	)
 	requireCopySuccess(t, err)
 	_, err = Copy(ctx, source, target, true)
-	if err == nil || !strings.Contains(err.Error(), "differs from the source in column idempotency_key") {
+	if err == nil ||
+		!strings.Contains(err.Error(), "differs from the source in column idempotency_key") {
 		t.Fatalf("retry with different target history: %v", err)
 	}
 }
@@ -87,19 +134,30 @@ func writeCopyFixture(t *testing.T, ctx context.Context, dsn string) (uuid.UUID,
 	event.Verb = string(audit.VerbNodeRead)
 	event.OccurredAt = clock.Now().UTC().Truncate(time.Microsecond)
 	requireCopySuccess(t, recorder.Record(ctx, event))
+
 	return event.Context.OrgID, event.EventID
 }
 
 func assertCopyCount(t *testing.T, report []TableCopy, table string, source, target int64) {
 	t.Helper()
+
 	for _, row := range report {
 		if row.Table == table {
 			if row.Source != source || row.Target != target {
-				t.Fatalf("%s copied source %d target %d, want %d and %d", table, row.Source, row.Target, source, target)
+				t.Fatalf(
+					"%s copied source %d target %d, want %d and %d",
+					table,
+					row.Source,
+					row.Target,
+					source,
+					target,
+				)
 			}
+
 			return
 		}
 	}
+
 	t.Fatalf("copy result omitted %s", table)
 }
 
