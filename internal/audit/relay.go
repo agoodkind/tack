@@ -74,7 +74,7 @@ type RelayConfig struct {
 type Relay struct {
 	recorder     Recorder
 	yugabyte     YugabyteOutbox
-	tidb         *tiDBRelayOutbox `exhaustruct:"optional"`
+	tidb         *tiDBRelayOutbox
 	foundationDB FoundationDBOutbox
 	pollInterval time.Duration
 	batchSize    int
@@ -140,6 +140,7 @@ func (r *Relay) Start(ctx context.Context) {
 			r.tiDBLoop(ctx)
 			return
 		}
+
 		r.yugabyteLoop(ctx)
 	})
 	if r.foundationDB != nil {

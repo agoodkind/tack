@@ -56,7 +56,7 @@ type Consumer struct {
 	cfg      ConsumerConfig
 	kclient  *kgo.Client
 	ybpool   *pgxpool.Pool
-	tidbpool *sql.DB `exhaustruct:"optional"`
+	tidbpool *sql.DB
 
 	notarizer  *Notarizer
 	partitions *PartitionManager
@@ -140,6 +140,7 @@ func NewConsumer(ctx context.Context, cfg ConsumerConfig) (*Consumer, error) {
 		cfg:        cfg,
 		kclient:    kclient,
 		ybpool:     ybpool,
+		tidbpool:   nil,
 		notarizer:  nil,
 		partitions: nil,
 		stop:       make(chan struct{}),
@@ -325,6 +326,7 @@ func (c *Consumer) loop(ctx context.Context) {
 			c.completeAssemblies(ctx)
 			c.alertWaitingAssemblies(ctx)
 		}
+
 		if !hasRecords {
 			continue
 		}
