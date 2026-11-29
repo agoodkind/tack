@@ -13,7 +13,7 @@ import (
 // consistent TiDB snapshot. Run it with the ledger reader after importing or
 // restoring a database.
 func VerifyTiDBChains(ctx context.Context, pool *sql.DB) error {
-	tx, err := pool.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	tx, err := pool.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
 		return fmt.Errorf("open read-only TiDB ledger snapshot: %w", err)
 	}
