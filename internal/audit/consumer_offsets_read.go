@@ -30,19 +30,17 @@ type ConsumerOffset struct {
 // batch. Every record before a row's committed offset is in the ledger or in
 // the dead-letter table.
 func (r *Reader) ConsumerOffsets(ctx context.Context) ([]ConsumerOffset, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT consumer_group, topic, partition, "offset", updated_at
 		  FROM audit.consumer_offsets
 		 ORDER BY consumer_group, topic, partition
 	`,
-		),
 	)
 	if err != nil {
 		slog.ErrorContext(

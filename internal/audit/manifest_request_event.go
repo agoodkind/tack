@@ -22,16 +22,7 @@ func (r *Reader) ReadEventByRequest(
 		)
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			readStatement("manifest_request_event"),
-			orgID,
-			oldest,
-			latest,
-			requestID,
-		),
-	)
+	rows, err := r.queryLedger(ctx, readStatement("manifest_request_event"), orgID, oldest, latest, requestID)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("cannot find the read event for the requested organization")
 	}

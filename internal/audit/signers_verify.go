@@ -30,7 +30,7 @@ type SignerCheck struct {
 // identifiers fail the report as unverified unless the operator acknowledges
 // them. The scan does not write to the ledger.
 func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerReport, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, errors.New("audit reader not configured")
 	}
 
@@ -65,16 +65,14 @@ func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerR
 		UnknownSigners:         []UnknownSigner{},
 		UnverifiedAcknowledged: check.AcknowledgeUnverified,
 	}
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT org_id, notarized_at, merkle_root, signature, signing_key, signing_host
 		  FROM audit.notarizations
 		 WHERE notarized_at >= $1
 	`,
-			check.Since,
-		),
+		check.Since,
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.signers.scan_failed", slog.String("err", err.Error()))
