@@ -145,12 +145,15 @@ func verifyTargetRow(
 	if !slices.Equal(sourceRow, targetRow) {
 		for index, actual := range targetRow {
 			if actual != sourceRow[index] {
-				return logCopyFailure(ctx, fmt.Errorf(
-					"%s: %w in column %s",
-					table.target,
-					errCopyConflict,
-					table.columns[index].name,
-				))
+				return logCopyFailure(
+					ctx,
+					fmt.Errorf(
+						"%s: %w in column %s",
+						table.target,
+						errCopyConflict,
+						table.columns[index].name,
+					),
+				)
 			}
 		}
 	}
