@@ -1,0 +1,45 @@
+name: Package Tack TiDB
+
+on:
+  pull_request:
+    paths:
+      - deploy/charts/tack-tidb/**
+      - .github/workflows/tidb-chart.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - name: Fetch pinned PingCAP resources
+        working-directory: deploy/charts/tack-tidb
+        run: |
+          mkdir -p charts crds
+          helm pull tidb-operator --repo https://charts.pingcap.com --version v1.6.6 --destination charts
+          curl --fail --location --retry 3 --output crds/pingcap.yaml https://raw.githubusercontent.com/pingcap/tidb-operator/edf76fd646cbbb0c97e4eed51456bfedc24a4ca7/manifests/crd.yaml
+          sha256sum --check upstream.sha256
+      - name: Render and package the chart
+        run: |
+          helm lint deploy/charts/tack-tidb -f deploy/charts/tack-tidb/ci/values.yaml
+          chart_version="$(helm show chart deploy/charts/tack-tidb | awk '$1 == "version:" { print $2 }')"
+          helm package deploy/charts/tack-tidb --version "${chart_version}-sha.${GITHUB_SHA}" --destination "$RUNNER_TEMP"
+          helm template tack-tidb "$RUNNER_TEMP"/tack-tidb-*.tgz --include-crds -f deploy/charts/tack-tidb/ci/values.yaml > "$RUNNER_TEMP/rendered.yaml"
+          cd "$RUNNER_TEMP"
+          sha256sum tack-tidb-*.tgz > tack-tidb.sha256
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tack-tidb-chart
+          path: |
+            ${{ runner.temp }}/tack-tidb-*.tgz
+            ${{ runner.temp }}/tack-tidb.sha256
+          if-no-files-found: error

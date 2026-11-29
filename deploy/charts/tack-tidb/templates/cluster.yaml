@@ -1,0 +1,44 @@
+{{- $storageClass := required "set storageClass to a persistent StorageClass" .Values.storageClass }}
+{{- $domain := required "set faultDomainLabel to the node label for independent fault domains" .Values.faultDomainLabel }}
+{{- if lt (int .Values.tikv.replicas) 3 }}{{ fail "tikv.replicas must be at least 3" }}{{ end }}
+{{- if lt (int .Values.tidb.replicas) 2 }}{{ fail "tidb.replicas must be at least 2" }}{{ end }}
+apiVersion: pingcap.com/v1alpha1
+kind: TidbCluster
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  version: {{ .Chart.AppVersion | quote }}
+  timezone: UTC
+  preferIPv6: true
+  schedulerName: default-scheduler
+  pvReclaimPolicy: Retain
+  enableDynamicConfiguration: true
+  configUpdateStrategy: RollingUpdate
+  discovery: {}
+  topologySpreadConstraints:
+    - topologyKey: {{ $domain | quote }}
+      maxSkew: 1
+      minDomains: 3
+  pd:
+    baseImage: pingcap/pd
+    replicas: 3
+    storageClassName: {{ $storageClass | quote }}
+    requests: {{ merge (dict "storage" .Values.pd.storage) .Values.pd.requests | toYaml | nindent 6 }}
+    config:
+      replication:
+        max-replicas: 3
+        location-labels: [{{ $domain | quote }}]
+        isolation-level: {{ $domain | quote }}
+  tikv:
+    baseImage: pingcap/tikv
+    replicas: {{ .Values.tikv.replicas }}
+    storageClassName: {{ $storageClass | quote }}
+    requests: {{ merge (dict "storage" .Values.tikv.storage) .Values.tikv.requests | toYaml | nindent 6 }}
+  tidb:
+    baseImage: pingcap/tidb
+    replicas: {{ .Values.tidb.replicas }}
+    requests: {{ .Values.tidb.requests | toYaml | nindent 6 }}
+    initializer:
+      createPassword: true
+    service:
+      type: ClusterIP

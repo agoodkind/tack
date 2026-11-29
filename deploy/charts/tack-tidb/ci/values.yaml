@@ -1,0 +1,2 @@
+storageClass: proxmox-retain
+faultDomainLabel: topology.kubernetes.io/zone
