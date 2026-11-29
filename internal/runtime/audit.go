@@ -36,6 +36,10 @@ func buildAuditRuntime(
 	cfg *config.Config,
 	spill audit.OutboxAppender,
 ) (auditRuntime, error) {
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		return buildTiDBAuditRuntime(ctx, spill)
+	}
+
 	auditRec, err := buildAuditRecorder(ctx, cfg)
 	if err != nil {
 		return auditRuntime{Recorder: nil}, err

@@ -147,7 +147,12 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	})
 	authMiddleware := buildAuthMiddleware(cfg, tokenRepo, orgMembers, auditRuntimeDeps.Recorder)
 	productReads := fdbStores.AuditReads(source)
-	requests := mcpadapter.NewRequestRecorder(audit.NewBatchAppendOutbox(fdbStores.OpsOutbox))
+	var requestOutbox audit.BatchOutboxWriter = audit.NewBatchAppendOutbox(fdbStores.OpsOutbox)
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		requestOutbox = audit.NewAdmissionOutbox(requestOutbox)
+	}
+
+	requests := mcpadapter.NewRequestRecorder(requestOutbox)
 
 	graph := &Graph{
 		MCPHandler:     mcpHandler,
