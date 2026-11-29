@@ -15,6 +15,25 @@ import (
 	"goodkind.io/tack/internal/telemetry"
 )
 
+func bindSearchRuntime(
+	ctx context.Context,
+	cfg *config.Config,
+	stores *fdbadapter.Stores,
+	source clock.Clock,
+) (searchRuntime, tools.SearchBinding, error) {
+	search, err := buildSearchRuntime(ctx, cfg, stores, source)
+	if err != nil {
+		return search, tools.SearchBinding{}, err
+	}
+
+	binding, err := buildSearchQuery(ctx, cfg, stores, search, source)
+	if err != nil && search.adapter != nil {
+		err = errors.Join(err, search.adapter.Close(ctx))
+	}
+
+	return search, binding, err
+}
+
 // buildSearchQuery constructs the ranker, session store, summary reader,
 // and search service behind tack_search. While OPENSEARCH_PUBLIC_ENABLED is
 // false it returns a binding without a runner, and tack_search keeps the

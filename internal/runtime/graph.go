@@ -4,7 +4,6 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -57,7 +56,11 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, fmt.Errorf("runtime: open accounts: %w", err)
 	}
 
-	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, accounts.postgresPool)
+	fdbStores, err := fdbadapter.NewStores(
+		cfg.FDBClusterFile,
+		cfg.FDBTransactionTimeout,
+		accounts.postgresPool,
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.foundationdb_failed", slog.String("err", err.Error()))
 		accounts.close()
@@ -95,21 +98,8 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, err
 	}
 
-	search, err := buildSearchRuntime(ctx, cfg, fdbStores, source)
+	search, searchBinding, err := bindSearchRuntime(ctx, cfg, fdbStores, source)
 	if err != nil {
-		slog.ErrorContext(ctx, "server.search_failed", slog.String("err", err.Error()))
-		auditRuntimeDeps.Close()
-		accounts.close()
-
-		return nil, err
-	}
-
-	searchBinding, err := buildSearchQuery(ctx, cfg, fdbStores, search, source)
-	if err != nil {
-		if search.adapter != nil {
-			err = errors.Join(err, search.adapter.Close(ctx))
-		}
-
 		slog.ErrorContext(ctx, "server.search_failed", slog.String("err", err.Error()))
 		auditRuntimeDeps.Close()
 		accounts.close()

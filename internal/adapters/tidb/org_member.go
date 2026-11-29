@@ -3,8 +3,8 @@ package tidb
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/postgres"
@@ -18,15 +18,22 @@ type OrgMemberRepo struct {
 	db *sql.DB
 }
 
-// NewOrgMemberRepo creates a TiDB organization membership repository.
+// NewOrgMemberRepo creates a TiDB membership repository.
+//
+// The caller owns and closes the supplied pool.
+//
+//	members := NewOrgMemberRepo(database)
 func NewOrgMemberRepo(db *sql.DB) *OrgMemberRepo {
 	return &OrgMemberRepo{db: db}
 }
 
 const memberColumns = "id, org_id, user_id, role, created_at"
 
-// AddMember adds a membership or changes its role with an audit event in
-// the same transaction. An unchanged role leaves the stored row intact.
+// AddMember creates a membership or changes its role.
+//
+// The write commits with its audit event. An unchanged role skips the write.
+//
+//	err := members.AddMember(ctx, member)
 func (repo *OrgMemberRepo) AddMember(ctx context.Context, member *org.Member) error {
 	operation, err := accountOperation(ctx, audit.VerbOrgMemberAdd, member.OrgID)
 	if err != nil {
@@ -34,151 +41,138 @@ func (repo *OrgMemberRepo) AddMember(ctx context.Context, member *org.Member) er
 	}
 
 	var stored *org.Member
-	err = changeTransaction(ctx, repo.db, func(tx *sql.Tx) error {
-		previous, err := lockMember(ctx, tx, member.OrgID, member.UserID)
-		if err != nil {
-			return err
-		}
-		if previous != nil && previous.Role == member.Role {
-			stored = previous
-			return nil
-		}
+	err = changeTransaction(
+		ctx,
+		repo.db,
+		func(transaction *sql.Tx) error {
+			previous, err := lockMember(ctx, transaction, member.OrgID, member.UserID)
+			if err != nil {
+				return err
+			}
 
-		current, err := saveMember(ctx, tx, previous, member)
-		if err != nil {
-			return err
-		}
+			if previous != nil && previous.Role == member.Role {
+				stored = previous
 
-		change := operation
-		if previous != nil {
-			change.Verb = string(audit.VerbOrgMemberRoleSet)
-		}
+				return nil
+			}
 
-		stored = current
-		target := postgres.MemberTarget(current.ID, current.OrgID, current.UserID)
-		return queueAccountChange(ctx, tx, change, target, previous, current)
-	})
+			current, err := saveMember(ctx, transaction, previous, member)
+			if err != nil {
+				return err
+			}
+
+			change := operation
+			if previous != nil {
+				change.Verb = string(audit.VerbOrgMemberRoleSet)
+			}
+
+			stored = current
+			target := postgres.MemberTarget(current.ID, current.OrgID, current.UserID)
+
+			return queueAccountChange(ctx, transaction, change, target, previous, current)
+		},
+	)
 	if err != nil {
+		slog.ErrorContext(ctx, "tidb.member_add_failed", slog.String("err", databaseErrorKind(err)))
+
 		return fmt.Errorf("add TiDB member %s to org %s: %w", member.UserID, member.OrgID, err)
 	}
 
 	member.ID, member.CreatedAt = stored.ID, stored.CreatedAt
+
 	return nil
 }
 
-func saveMember(ctx context.Context, tx *sql.Tx, previous, desired *org.Member) (*org.Member, error) {
+func saveMember(
+	ctx context.Context,
+	transaction *sql.Tx,
+	previous *org.Member,
+	desired *org.Member,
+) (*org.Member, error) {
 	if previous != nil {
 		const update = "UPDATE tack.org_members SET role = ? WHERE id = ?"
-		if _, err := tx.ExecContext(ctx, update, desired.Role, previous.ID[:]); err != nil {
-			return nil, err
+		if _, err := transaction.ExecContext(
+			ctx,
+			update,
+			desired.Role,
+			previous.ID[:],
+		); err != nil {
+			slog.ErrorContext(
+				ctx,
+				"tidb.member_write_failed",
+				slog.String("err", databaseErrorKind(err)),
+			)
+
+			return nil, fmt.Errorf("update TiDB member %s role: %w", previous.ID, err)
 		}
 
 		stored := *previous
 		stored.Role = desired.Role
+
 		return &stored, nil
 	}
 
-	id := uuid.Must(uuid.NewV7())
+	memberID := uuid.Must(uuid.NewV7())
 	const insert = "INSERT INTO tack.org_members (id, org_id, user_id, role) VALUES (?, ?, ?, ?)"
-	if _, err := tx.ExecContext(ctx, insert, id[:], desired.OrgID[:], desired.UserID[:], desired.Role); err != nil {
-		return nil, err
+	if _, err := transaction.ExecContext(
+		ctx,
+		insert,
+		memberID[:],
+		desired.OrgID[:],
+		desired.UserID[:],
+		desired.Role,
+	); err != nil {
+		return nil, fmt.Errorf("insert TiDB member %s: %w", memberID, err)
 	}
 
 	const query = "SELECT " + memberColumns + " FROM tack.org_members WHERE id = ?"
-	return readMember(tx.QueryRowContext(ctx, query, id[:]))
+
+	return readMember(ctx, transaction.QueryRowContext(ctx, query, memberID[:]))
 }
 
-// RemoveMember removes a membership and enqueues its audit event atomically.
+// RemoveMember deletes a membership with its audit event.
+//
+// A missing membership returns domain.ErrNotFound.
+//
+//	err := members.RemoveMember(ctx, orgID, userID)
 func (repo *OrgMemberRepo) RemoveMember(ctx context.Context, orgID, userID uuid.UUID) error {
 	operation, err := accountOperation(ctx, audit.VerbOrgMemberRemove, orgID)
 	if err != nil {
 		return err
 	}
 
-	err = changeTransaction(ctx, repo.db, func(tx *sql.Tx) error {
-		previous, err := lockMember(ctx, tx, orgID, userID)
-		if err != nil {
-			return err
-		}
-		if previous == nil {
-			return domain.ErrNotFound
-		}
+	err = changeTransaction(
+		ctx,
+		repo.db,
+		func(transaction *sql.Tx) error {
+			previous, err := lockMember(ctx, transaction, orgID, userID)
+			if err != nil {
+				return err
+			}
 
-		const deleteQuery = "DELETE FROM tack.org_members WHERE id = ?"
-		if _, err := tx.ExecContext(ctx, deleteQuery, previous.ID[:]); err != nil {
-			return err
-		}
+			if previous == nil {
+				return domain.ErrNotFound
+			}
 
-		target := postgres.MemberTarget(previous.ID, orgID, userID)
-		return queueAccountChange(ctx, tx, operation, target, previous, nil)
-	})
+			const deleteQuery = "DELETE FROM tack.org_members WHERE id = ?"
+			if _, err := transaction.ExecContext(ctx, deleteQuery, previous.ID[:]); err != nil {
+				slog.ErrorContext(
+					ctx,
+					"tidb.member_remove_failed",
+					slog.String("err", databaseErrorKind(err)),
+				)
+
+				return fmt.Errorf("delete TiDB member %s: %w", previous.ID, err)
+			}
+
+			target := postgres.MemberTarget(previous.ID, orgID, userID)
+
+			return queueAccountChange(ctx, transaction, operation, target, previous, nil)
+		},
+	)
 	if err != nil {
 		return fmt.Errorf("remove TiDB member %s from org %s: %w", userID, orgID, err)
 	}
+
 	return nil
-}
-
-func lockMember(ctx context.Context, tx *sql.Tx, orgID, userID uuid.UUID) (*org.Member, error) {
-	const query = "SELECT " + memberColumns + " FROM tack.org_members WHERE org_id = ? AND user_id = ? FOR UPDATE"
-	record, err := readMember(tx.QueryRowContext(ctx, query, orgID[:], userID[:]))
-	if errors.Is(err, sql.ErrNoRows) {
-		return nil, nil
-	}
-	return record, err
-}
-
-// ListMembers reads the membership records for an organization.
-func (repo *OrgMemberRepo) ListMembers(ctx context.Context, orgID uuid.UUID) ([]*org.Member, error) {
-	const query = "SELECT " + memberColumns + " FROM tack.org_members WHERE org_id = ?"
-	rows, err := repo.db.QueryContext(ctx, query, orgID[:])
-	if err != nil {
-		return nil, fmt.Errorf("list TiDB members for org %s: %w", orgID, err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var records []*org.Member
-	for rows.Next() {
-		record, err := readMember(rows)
-		if err != nil {
-			return nil, fmt.Errorf("read TiDB member for org %s: %w", orgID, err)
-		}
-
-		records = append(records, record)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list TiDB members for org %s: %w", orgID, err)
-	}
-	return records, nil
-}
-
-// ListOrgIDsForUser reads the organization IDs that a user belongs to.
-func (repo *OrgMemberRepo) ListOrgIDsForUser(ctx context.Context, userID uuid.UUID) ([]uuid.UUID, error) {
-	const query = "SELECT org_id FROM tack.org_members WHERE user_id = ?"
-	rows, err := repo.db.QueryContext(ctx, query, userID[:])
-	if err != nil {
-		return nil, fmt.Errorf("list TiDB orgs for user %s: %w", userID, err)
-	}
-	defer func() { _ = rows.Close() }()
-
-	var ids []uuid.UUID
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, fmt.Errorf("read TiDB org for user %s: %w", userID, err)
-		}
-
-		ids = append(ids, id)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, fmt.Errorf("list TiDB orgs for user %s: %w", userID, err)
-	}
-	return ids, nil
-}
-
-func readMember(row scanner) (*org.Member, error) {
-	record := new(org.Member)
-	if err := row.Scan(&record.ID, &record.OrgID, &record.UserID, &record.Role, &record.CreatedAt); err != nil {
-		return nil, err
-	}
-	return record, nil
 }
