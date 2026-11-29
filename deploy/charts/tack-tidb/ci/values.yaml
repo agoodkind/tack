@@ -1,2 +1,11 @@
 storageClass: proxmox-retain
 faultDomainLabel: topology.kubernetes.io/zone
+backup:
+  schedule: "0 3 * * *"
+  retention: 168h
+  snapshotName: tack-tidb-manual
+  endpoint: https://seaweedfs.example.test
+  bucket: tack
+  prefix: qa/tidb
+  region: us-east-1
+  secretName: tack-tidb-backup

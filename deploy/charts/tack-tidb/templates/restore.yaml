@@ -1,0 +1,30 @@
+{{- $restore := .Values.restore }}
+{{- if $restore.name }}
+{{- $source := required "set restore.sourceCluster to the cluster that produced the backup" $restore.sourceCluster }}
+{{- if eq $source .Release.Name }}
+{{- fail "restore to a separate release with a different cluster name" }}
+{{- end }}
+{{- $snapshot := required "set restore.snapshotPrefix to the snapshot path" $restore.snapshotPrefix }}
+{{- $storage := .Values.backup }}
+apiVersion: pingcap.com/v1alpha1
+kind: Restore
+metadata:
+  name: {{ $restore.name | quote }}
+spec:
+  backupType: full
+  {{- include "tack-tidb.backup-br" . | nindent 2 }}
+  {{- if $restore.restoredAt }}
+  restoreMode: pitr
+  pitrRestoredTs: {{ $restore.restoredAt | quote }}
+  s3:
+    {{- $log := required "set restore.logPrefix to the log backup path" $restore.logPrefix }}
+    {{- include "tack-tidb.backup-s3" (dict "storage" $storage "prefix" $log) | nindent 4 }}
+  pitrFullBackupStorageProvider:
+    s3:
+      {{- include "tack-tidb.backup-s3" (dict "storage" $storage "prefix" $snapshot) | nindent 6 }}
+  {{- else }}
+  restoreMode: snapshot
+  s3:
+    {{- include "tack-tidb.backup-s3" (dict "storage" $storage "prefix" $snapshot) | nindent 4 }}
+  {{- end }}
+{{- end }}

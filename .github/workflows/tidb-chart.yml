@@ -34,6 +34,7 @@ jobs:
           chart_version="$(helm show chart deploy/charts/tack-tidb | awk '$1 == "version:" { print $2 }')"
           helm package deploy/charts/tack-tidb --version "${chart_version}-sha.${GITHUB_SHA}" --destination "$RUNNER_TEMP"
           helm template tack-tidb "$RUNNER_TEMP"/tack-tidb-*.tgz --include-crds -f deploy/charts/tack-tidb/ci/values.yaml > "$RUNNER_TEMP/rendered.yaml"
+          helm template tack-tidb-recovery "$RUNNER_TEMP"/tack-tidb-*.tgz -f deploy/charts/tack-tidb/ci/values.yaml -f deploy/charts/tack-tidb/ci/restore.yaml > "$RUNNER_TEMP/recovery.yaml"
           cd "$RUNNER_TEMP"
           sha256sum tack-tidb-*.tgz > tack-tidb.sha256
       - uses: actions/upload-artifact@v7
