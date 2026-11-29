@@ -38,11 +38,26 @@ func (r *Reader) OperatorOutboxRemainder(ctx context.Context) (OutboxRemainder, 
 
 func (r *Reader) scanOutboxRemainder(ctx context.Context, remainder *OutboxRemainder) error {
 	if r.tidb != nil {
-		err := r.tidb.QueryRowContext(ctx, "SELECT COUNT(created_at), MIN(created_at) FROM audit.pending_events").
-			Scan(&remainder.Rows, &remainder.Oldest)
+		err := r.tidb.QueryRowContext(
+			ctx,
+			"SELECT COUNT(created_at), MIN(created_at) FROM audit.pending_events",
+		).
+			Scan(
+				&remainder.Rows,
+				&remainder.Oldest,
+			)
+
 		return tiDBReaderFailure(err)
 	}
 
-	return r.pool.Scan(r.pool.unsanitized.QueryRow(ctx, "SELECT count(event_id), min(created_at) FROM public.ops_outbox").
-		Scan(&remainder.Rows, &remainder.Oldest))
+	return r.pool.Scan(
+		r.pool.unsanitized.QueryRow(
+			ctx,
+			"SELECT count(event_id), min(created_at) FROM public.ops_outbox",
+		).
+			Scan(
+				&remainder.Rows,
+				&remainder.Oldest,
+			),
+	)
 }

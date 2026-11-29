@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -162,14 +163,14 @@ func (r *Reader) nodeHistoryPage(
 	rows, err := r.queryLedger(
 		ctx,
 		nodeHistoryPageStatement,
-		filter.OrgID,
-		filter.NodeID,
-		filter.NodeID.String(),
-		filter.Oldest,
-		position.eventTime,
-		position.seq,
-		position.eventID,
-		limit,
+		sql.Named("", filter.OrgID),
+		sql.Named("", filter.NodeID),
+		sql.Named("", filter.NodeID.String()),
+		sql.Named("", filter.Oldest),
+		sql.Named("", position.eventTime),
+		sql.Named("", position.seq),
+		sql.Named("", position.eventID),
+		sql.Named("", limit),
 	)
 	if err != nil {
 		slog.ErrorContext(

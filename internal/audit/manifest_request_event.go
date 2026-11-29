@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"time"
 
@@ -22,7 +23,14 @@ func (r *Reader) ReadEventByRequest(
 		)
 	}
 
-	rows, err := r.queryLedger(ctx, readStatement("manifest_request_event"), orgID, oldest, latest, requestID)
+	rows, err := r.queryLedger(
+		ctx,
+		readStatement("manifest_request_event"),
+		sql.Named("", orgID),
+		sql.Named("", oldest),
+		sql.Named("", latest),
+		sql.Named("", requestID),
+	)
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("cannot find the read event for the requested organization")
 	}

@@ -3,7 +3,7 @@ package audit
 import (
 	"context"
 	"crypto/ed25519"
-	"errors"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -13,6 +13,12 @@ import (
 
 	"github.com/google/uuid"
 )
+
+const notarizationSignerQuery = `
+	SELECT org_id, notarized_at, merkle_root, signature, signing_key, signing_host
+	  FROM audit.notarizations
+	 WHERE notarized_at >= $1
+`
 
 // SignerCheck configures one notarization verification run.
 type SignerCheck struct {
@@ -31,7 +37,7 @@ type SignerCheck struct {
 // them. The scan does not write to the ledger.
 func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerReport, error) {
 	if !r.configured() {
-		return nil, errors.New("audit reader not configured")
+		return nil, errReaderMissing
 	}
 
 	if !check.Set.Configured() {
@@ -65,15 +71,7 @@ func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerR
 		UnknownSigners:         []UnknownSigner{},
 		UnverifiedAcknowledged: check.AcknowledgeUnverified,
 	}
-	rows, err := r.queryLedger(
-		ctx,
-		`
-		SELECT org_id, notarized_at, merkle_root, signature, signing_key, signing_host
-		  FROM audit.notarizations
-		 WHERE notarized_at >= $1
-	`,
-		check.Since,
-	)
+	rows, err := r.queryLedger(ctx, notarizationSignerQuery, sql.Named("", check.Since))
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.signers.scan_failed", slog.String("err", err.Error()))
 

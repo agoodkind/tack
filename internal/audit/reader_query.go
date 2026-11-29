@@ -1,12 +1,13 @@
 package audit
 
 import (
+	"database/sql"
 	"fmt"
 
 	"github.com/google/uuid"
 )
 
-func buildAuditQuery(filter QueryFilter) (string, []any) {
+func buildAuditQuery(filter QueryFilter) (string, []sql.NamedArg) {
 	query := `SELECT org_id, event_time, event_id, seq, shard,
 	             actor_id, actor_kind, action, outcome, entity_kind, entity_id,
 	             context, delta, error, extra, pii_ref, prev_hash, row_hash, hash_version,
@@ -14,36 +15,40 @@ func buildAuditQuery(filter QueryFilter) (string, []any) {
 	      FROM audit.events
 	      WHERE org_id = $1
 	        AND event_time >= $2 AND event_time < $3`
-	args := []any{filter.OrgID, filter.Oldest, filter.Latest}
+	args := []sql.NamedArg{
+		sql.Named("", filter.OrgID),
+		sql.Named("", filter.Oldest),
+		sql.Named("", filter.Latest),
+	}
 	if filter.Action != "" {
-		args = append(args, filter.Action)
+		args = append(args, sql.Named("", filter.Action))
 		query += fmt.Sprintf(" AND action = $%d", len(args))
 	}
 
 	if filter.ActorID != uuid.Nil {
-		args = append(args, filter.ActorID)
+		args = append(args, sql.Named("", filter.ActorID))
 		query += fmt.Sprintf(" AND actor_id = $%d", len(args))
 	}
 
 	if filter.EntityID != uuid.Nil {
-		args = append(args, filter.EntityID)
+		args = append(args, sql.Named("", filter.EntityID))
 		query += fmt.Sprintf(" AND entity_id = $%d", len(args))
 	}
 
 	if filter.RequestID != "" {
-		args = append(args, filter.RequestID)
+		args = append(args, sql.Named("", filter.RequestID))
 		query += fmt.Sprintf(" AND context->>'request_id' = $%d", len(args))
 	}
 
 	if filter.TraceID != "" {
-		args = append(args, filter.TraceID)
+		args = append(args, sql.Named("", filter.TraceID))
 		query += fmt.Sprintf(" AND context->>'trace_id' = $%d", len(args))
 	}
 
 	if !filter.BeforeTime.IsZero() {
-		args = append(args, filter.BeforeTime)
+		args = append(args, sql.Named("", filter.BeforeTime))
 		timeParam := len(args)
-		args = append(args, filter.BeforeSeq)
+		args = append(args, sql.Named("", filter.BeforeSeq))
 		query += fmt.Sprintf(" AND (event_time, seq) < ($%d, $%d)", timeParam, len(args))
 	}
 
@@ -61,7 +66,7 @@ func buildAuditQuery(filter QueryFilter) (string, []any) {
 //
 // A negative limit uses DefaultQueryPageLimit, as Reader.Query does. Only
 // zero requests an unbounded scan.
-func appendAuditQueryOrder(query string, args []any, limit int) (string, []any) {
+func appendAuditQueryOrder(query string, args []sql.NamedArg, limit int) (string, []sql.NamedArg) {
 	if limit == 0 {
 		return query, args
 	}
@@ -70,7 +75,7 @@ func appendAuditQueryOrder(query string, args []any, limit int) (string, []any) 
 		limit = DefaultQueryPageLimit
 	}
 
-	args = append(args, limit)
+	args = append(args, sql.Named("", limit))
 
 	return query + fmt.Sprintf(" ORDER BY event_time DESC, seq DESC LIMIT $%d", len(args)), args
 }

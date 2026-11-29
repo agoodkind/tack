@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -25,7 +26,7 @@ func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, 
 		 ORDER BY attempt_count ASC, received_at ASC, topic ASC, partition ASC, "offset" ASC
 		 LIMIT $1
 	`,
-		limit,
+		sql.Named("", limit),
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.dlq.list_failed", slog.String("err", err.Error()))

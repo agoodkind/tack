@@ -40,7 +40,7 @@ func verifyDatagenManifest(
 	if orgID == uuid.Nil || requestID == "" {
 		return nil, fmt.Errorf("the QA seed did not provide a read request identity")
 	}
-	reader, err := audit.NewReader(ctx, factory.Cfg.AuditReaderDSN)
+	reader, err := factory.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,

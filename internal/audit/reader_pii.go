@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -50,8 +51,8 @@ func (r *Reader) PIIRefsForActor(
 		  FROM audit.events
 		 WHERE org_id = $1 AND actor_id = $2 AND pii_ref IS NOT NULL
 	`,
-		orgID,
-		actorID,
+		sql.Named("", orgID),
+		sql.Named("", actorID),
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.pii_refs.query_failed", slog.String("err", err.Error()))

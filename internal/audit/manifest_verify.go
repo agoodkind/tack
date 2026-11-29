@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"encoding/hex"
 	"fmt"
 
@@ -30,7 +31,14 @@ func (r *Reader) VerifyManifest(
 	if r != nil && r.tidb != nil {
 		evidenceQuery = readStatement("tidb_manifest_evidence")
 	}
-	rows, err := r.queryLedger(ctx, evidenceQuery, orgID, eventID, EventPartMaxBytes+1)
+
+	rows, err := r.queryLedger(
+		ctx,
+		evidenceQuery,
+		sql.Named("", orgID),
+		sql.Named("", eventID),
+		sql.Named("", EventPartMaxBytes+1),
+	)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest evidence for event %s", eventID)
 	}
@@ -76,7 +84,13 @@ func (r *Reader) VerifyManifest(
 		return result, err
 	}
 
-	rows, err = r.queryLedger(ctx, readStatement("manifest_payloads"), orgID, eventID, EventPartMaxBytes+1)
+	rows, err = r.queryLedger(
+		ctx,
+		readStatement("manifest_payloads"),
+		sql.Named("", orgID),
+		sql.Named("", eventID),
+		sql.Named("", EventPartMaxBytes+1),
+	)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest parts for event %s", eventID)
 	}
