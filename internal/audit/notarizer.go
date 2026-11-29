@@ -3,6 +3,7 @@ package audit
 import (
 	"context"
 	"crypto/ed25519"
+	"database/sql"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -10,7 +11,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
@@ -25,6 +25,7 @@ import (
 // chain heads and inserts notarizations under the migration grants.
 type Notarizer struct {
 	pool   *pgxpool.Pool
+	tidb   *sql.DB `exhaustruct:"optional"`
 	signer ed25519.PrivateKey
 	keyID  string
 	host   string
@@ -154,43 +155,11 @@ func (n *Notarizer) runOnce(ctx context.Context) {
 	defer span.End()
 
 	start := clock.Now()
-	rows, err := n.pool.Query(
-		ctx,
-		`
-		SELECT org_id, shard, last_seq, last_hash
-		  FROM audit.chain_heads
-		 ORDER BY org_id, shard
-	`,
-	)
+	heads, err := n.readHeads(ctx)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, err.Error())
 		telemetry.L(ctx).Error("audit.notarizer.scan_failed", slog.String("err", err.Error()))
-
-		return
-	}
-	defer rows.Close()
-
-	heads := map[uuid.UUID][]chainHead{}
-
-	for rows.Next() {
-		var orgID uuid.UUID
-		var h chainHead
-		if err := rows.Scan(&orgID, &h.shard, &h.seq, &h.hash); err != nil {
-			span.RecordError(err)
-			span.SetStatus(codes.Error, err.Error())
-			telemetry.L(ctx).Error("audit.notarizer.scan_row", slog.String("err", err.Error()))
-
-			return
-		}
-
-		heads[orgID] = append(heads[orgID], h)
-	}
-
-	if err := rows.Err(); err != nil {
-		span.RecordError(err)
-		span.SetStatus(codes.Error, err.Error())
-		telemetry.L(ctx).Error("audit.notarizer.iter", slog.String("err", err.Error()))
 
 		return
 	}
@@ -200,20 +169,7 @@ func (n *Notarizer) runOnce(ctx context.Context) {
 	for orgID, list := range heads {
 		root, manifest := merkleAndManifest(list)
 		sig := ed25519.Sign(n.signer, root)
-		if _, err := n.pool.Exec(
-			ctx,
-			`
-			INSERT INTO audit.notarizations (
-				org_id, notarized_at, merkle_root, shard_heads, signature, signing_key, signing_host
-			) VALUES ($1, now(), $2, $3, $4, $5, $6)
-		`,
-			orgID,
-			root,
-			manifest,
-			sig,
-			n.keyID,
-			n.host,
-		); err != nil {
+		if err := n.writeNotarization(ctx, orgID, root, manifest, sig); err != nil {
 			span.RecordError(err)
 			telemetry.L(ctx).Error(
 				"audit.notarizer.insert_failed",

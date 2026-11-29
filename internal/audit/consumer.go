@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -52,9 +53,10 @@ const defaultTopicRetention = 365 * 24 * time.Hour
 // Consumer records Kafka audit events in YugabyteDB and runs the embedded
 // notarizer. It writes audit.events and audit.chain_heads.
 type Consumer struct {
-	cfg     ConsumerConfig
-	kclient *kgo.Client
-	ybpool  *pgxpool.Pool
+	cfg      ConsumerConfig
+	kclient  *kgo.Client
+	ybpool   *pgxpool.Pool
+	tidbpool *sql.DB `exhaustruct:"optional"`
 
 	notarizer  *Notarizer
 	partitions *PartitionManager
@@ -319,8 +321,10 @@ func (c *Consumer) loop(ctx context.Context) {
 			failed = c.projectFetches(ctx, fetches)
 		}
 
-		c.completeAssemblies(ctx)
-		c.alertWaitingAssemblies(ctx)
+		if c.ybpool != nil {
+			c.completeAssemblies(ctx)
+			c.alertWaitingAssemblies(ctx)
+		}
 		if !hasRecords {
 			continue
 		}
@@ -466,6 +470,10 @@ func (c *Consumer) projectBatch(
 	tp topicPartition,
 	records []*kgo.Record,
 ) error {
+	if c.tidbpool != nil {
+		return c.projectTiDBBatch(ctx, tp, records)
+	}
+
 	const maxChainRetries = 8
 
 	for attempt := 1; ; attempt++ {
