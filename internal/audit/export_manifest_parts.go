@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -48,8 +49,8 @@ func (r *Reader) ManifestParts(
 		 WHERE org_id = $1 AND event_id = $2
 		 ORDER BY part_index ASC
 	`,
-		orgID,
-		eventID,
+		sql.Named("", orgID),
+		sql.Named("", eventID),
 	)
 	if err != nil {
 		slog.ErrorContext(

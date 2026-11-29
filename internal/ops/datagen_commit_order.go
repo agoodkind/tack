@@ -65,7 +65,7 @@ func readDatagenCommitOrder(
 	if err != nil {
 		return report, fmt.Errorf("read the commit order: %w", err)
 	}
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,

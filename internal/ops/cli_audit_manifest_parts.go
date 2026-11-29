@@ -115,7 +115,7 @@ func runAuditManifestParts(
 		return err
 	}
 
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		// Omit the reader error, which can contain text from AUDIT_READER_DSN.
 		slog.ErrorContext(

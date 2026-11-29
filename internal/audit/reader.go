@@ -20,7 +20,7 @@ import (
 // data changes. Ledger policies also prohibit row updates and deletion.
 type Reader struct {
 	pool *readerPool
-	tidb *sql.DB `exhaustruct:"optional"`
+	tidb *sql.DB
 }
 
 // NewReader opens a pool against the audit_reader DSN.
@@ -46,13 +46,21 @@ func NewReader(ctx context.Context, dsn string) (*Reader, error) {
 		slog.WarnContext(ctx, "audit.reader.ping_deferred", slog.String("err", err.Error()))
 	}
 
-	return &Reader{pool: pool}, nil
+	return &Reader{pool: pool, tidb: nil}, nil
 }
 
+// Close releases the ledger reader's connection pool.
+//
+// Close accepts a nil reader.
+//
+// Example:
+//
+//	defer reader.Close()
 func (r *Reader) Close() {
 	if r != nil && r.tidb != nil {
 		_ = r.tidb.Close()
 	}
+
 	if r != nil && r.pool != nil {
 		r.pool.Close()
 	}
@@ -102,7 +110,7 @@ func (f QueryFilter) Validate() error {
 // for Query and StreamQuery.
 func (r *Reader) checkQueryFilter(f QueryFilter) error {
 	if !r.configured() {
-		return errors.New("audit reader not configured")
+		return errReaderMissing
 	}
 
 	return f.Validate()
@@ -134,7 +142,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 
 	rows, err := r.queryLedger(ctx, q, args...)
 	if err != nil {
-		return nil, fmt.Errorf("audit query: %w", err)
+		return nil, logAuditStorageFailure(ctx, fmt.Errorf("audit query: %w", err))
 	}
 	defer rows.Close()
 	var out []Row
@@ -148,7 +156,11 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 		out = append(out, row)
 	}
 
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return out, logAuditStorageFailure(ctx, fmt.Errorf("read audit query rows: %w", err))
+	}
+
+	return out, nil
 }
 
 // GetByID reads an event without org filtering. The caller must authorize
@@ -163,7 +175,7 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 	defer span.End()
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("event_id", eventID.String()))
 	if !r.configured() {
-		return nil, errors.New("audit reader not configured")
+		return nil, errReaderMissing
 	}
 
 	rows, err := r.queryLedger(
@@ -177,7 +189,7 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 		WHERE event_id = $1
 		LIMIT 1
 	`,
-		eventID,
+		sql.Named("", eventID),
 	)
 	if err != nil {
 		slog.ErrorContext(

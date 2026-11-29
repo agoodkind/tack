@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 
@@ -20,7 +21,12 @@ func (r *Reader) ManifestPartDigests(
 	orgID uuid.UUID,
 	eventID uuid.UUID,
 ) ([]ManifestPartDigest, error) {
-	rows, err := r.queryLedger(ctx, readStatement("manifest_part_digests"), orgID, eventID)
+	rows, err := r.queryLedger(
+		ctx,
+		readStatement("manifest_part_digests"),
+		sql.Named("", orgID),
+		sql.Named("", eventID),
+	)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
