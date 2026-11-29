@@ -27,7 +27,11 @@ jobs:
     needs: provider
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    permissions: {contents: write, packages: read}
+    permissions:
+      contents: write
+      packages: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@v7
         with:
@@ -53,6 +57,35 @@ jobs:
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
         run: bash scripts/release-images.sh
+      - name: Stage the Kubernetes release
+        uses: ./.github/actions/stage-kubernetes-release
+        with:
+          directory: ${{ runner.temp }}/tack-kubernetes
+      - name: Archive the Kubernetes release
+        working-directory: ${{ runner.temp }}/tack-kubernetes
+        run: |
+          jq --exit-status '.artifacts | {server, consumer}' ../release.json > images.json
+          tar -czf ../tack-kubernetes.tgz charts helmfile.yaml.gotmpl images.json upstream.json
+      - name: Attest the Kubernetes release
+        uses: actions/attest@v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/tack-kubernetes.tgz
+      - uses: oras-project/setup-oras@v2.0.4
+        with:
+          version: 1.4.0
+      - name: Publish the Kubernetes release to GHCR
+        working-directory: ${{ runner.temp }}
+        env:
+          RELEASE_TAG: ${{ needs.provider.outputs.tag }}
+          BUNDLE_REPOSITORY: ${{ env.REGISTRY }}/${{ github.repository }}/deployment
+        run: |
+          oras push --format json --artifact-type application/vnd.tack.deployment.v1 \
+            "$BUNDLE_REPOSITORY:$RELEASE_TAG" \
+            tack-kubernetes.tgz:application/vnd.tack.deployment.layer.v1+tar+gzip > bundle.json
+          digest=$(jq --exit-status --raw-output '.digest | select(test("^sha256:[0-9a-f]{64}$"))' bundle.json)
+          jq --arg release "$RELEASE_TAG" --arg bundle "$BUNDLE_REPOSITORY@$digest" \
+            '. + {release: $release, deployment_bundle: $bundle}' release.json > release-with-bundle.json
+          mv release-with-bundle.json release.json
       - name: Upload successful release evidence
         if: github.event_name == 'push'
         uses: actions/upload-artifact@v7

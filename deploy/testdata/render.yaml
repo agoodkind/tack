@@ -1,0 +1,62 @@
+namespace: tack-qa
+storageClass: proxmox-retain
+seaweedfsVolumeSize: 10Gi
+alertmanagerVolumeSize: 1Gi
+tack:
+  environment: qa
+  app:
+    identity: tack-app
+    secret: tack-app
+    settings:
+      OPENSEARCH_ENDPOINT: https://tack-opensearch-master:9200
+  consumer:
+    secret: tack-consumer
+  migrations:
+    identity: tack-migrations
+    secret: tack-migrator
+    initializeRoles: true
+    roleSecret: tack-role-bootstrap
+    seed: true
+    seedSecret: tack-seed
+    seedSettings:
+      SEED_EMAIL: seed@example.test
+      SEED_NAME: Test Administrator
+foundationdb:
+  redundancyMode: single
+  storage:
+    class: proxmox-retain
+    size: 10Gi
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+kafka:
+  storage:
+    class: proxmox-retain
+opensearch:
+  clusterName: tack-opensearch
+  singleNode: true
+  extraEnvs:
+    - name: OPENSEARCH_INITIAL_ADMIN_PASSWORD
+      valueFrom:
+        secretKeyRef:
+          name: tack-opensearch
+          key: admin-password
+seaweedfs:
+  master:
+    replicas: 1
+  filer:
+    data:
+      size: 10Gi
+  s3:
+    existingConfigSecret: tack-object-store
+seaweedfsBackup:
+  enabled: true
+  destinationGrpc: backup-filer.example.test:18888
+tunnel:
+  cloudflare:
+    existingSecret: tack-cloudflared
+  replicaCount: 1
+monitoring:
+  grafana:
+    enabled: false

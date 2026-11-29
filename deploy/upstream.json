@@ -1,0 +1,47 @@
+[
+  {
+    "path": "charts/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
+    "url": "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
+    "sha256": "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe"
+  },
+  {
+    "path": "charts/opensearch-3.8.0.tgz",
+    "url": "https://github.com/opensearch-project/helm-charts/releases/download/opensearch-3.8.0/opensearch-3.8.0.tgz",
+    "sha256": "cad6c77d04ec2389be6f61b5422ce61e7264eb7145e42b4c78dbc00e9d7dbe4d"
+  },
+  {
+    "path": "charts/seaweedfs-4.45.0.tgz",
+    "url": "https://seaweedfs.github.io/seaweedfs/helm/seaweedfs-4.45.0.tgz",
+    "sha256": "4a65a3b512872ebe925f95c6cc42e63c3d4c8c537b8722004229bbcd2ad83d42"
+  },
+  {
+    "path": "charts/cloudflare-tunnel-remote-0.1.2.tgz",
+    "url": "https://github.com/cloudflare/helm-charts/releases/download/cloudflare-tunnel-remote-0.1.2/cloudflare-tunnel-remote-0.1.2.tgz",
+    "sha256": "eaf9b4c6b3716a32632df2643a446dcdd8b4ade505c060f3f7b0e2466eaf6dd5"
+  },
+  {
+    "path": "charts/kube-prometheus-stack-94.2.1.tgz",
+    "url": "https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-94.2.1/kube-prometheus-stack-94.2.1.tgz",
+    "sha256": "6a95bace290fc670f232c6625ac02e87ff8fa6b0bab37a1e21a5169b06ecf38a"
+  },
+  {
+    "path": "charts/foundationdb-operator/operator.yaml",
+    "url": "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config/samples/deployment.yaml",
+    "sha256": "a4923e2f0e814c9a6e5fc87d7b03c4132673b4d5e5bfbb3814408e9f95c2cf6c"
+  },
+  {
+    "path": "charts/foundationdb-operator/crds/clusters.yaml",
+    "url": "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config/crd/bases/apps.foundationdb.org_foundationdbclusters.yaml",
+    "sha256": "82152a99056e0c6a2e1aef307c8ec1ad673a0a519fac05d1abbaa62946ea4aff"
+  },
+  {
+    "path": "charts/foundationdb-operator/crds/backups.yaml",
+    "url": "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config/crd/bases/apps.foundationdb.org_foundationdbbackups.yaml",
+    "sha256": "acab73a165f28445ba275dcdf51cd7d017385fbd62dfa82ecbdb652debb6f954"
+  },
+  {
+    "path": "charts/foundationdb-operator/crds/restores.yaml",
+    "url": "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config/crd/bases/apps.foundationdb.org_foundationdbrestores.yaml",
+    "sha256": "62d3497712aa3be6c98c7dd7b1a026ad9456a84708f1a9f0a81912c7dfeb4276"
+  }
+]
