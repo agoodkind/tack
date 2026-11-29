@@ -169,13 +169,16 @@ func copyTableRows(
 	}
 
 	if result.Target > result.Source || execute && result.Target != result.Source {
-		return result, logCopyFailure(ctx, fmt.Errorf(
-			"%w: %s has %d source rows and %d target rows",
-			errCopyCounts,
-			table.target,
-			result.Source,
-			result.Target,
-		))
+		return result, logCopyFailure(
+			ctx,
+			fmt.Errorf(
+				"%w: %s has %d source rows and %d target rows",
+				errCopyCounts,
+				table.target,
+				result.Source,
+				result.Target,
+			),
+		)
 	}
 
 	return result, nil

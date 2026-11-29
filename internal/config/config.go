@@ -16,22 +16,21 @@ type Config struct {
 	Port                  int           `env:"PORT"                       envDefault:"8000"`
 	Env                   string        `env:"ENV"                        envDefault:"development"`
 	DatagenAllowTarget    string        `env:"TACK_DATAGEN_ALLOW_TARGET"`
-
-	// TiDBCutoverSourceDSN connects to the frozen source during import.
-	TiDBCutoverSourceDSN string `env:"TACK_TIDB_CUTOVER_SOURCE_DSN"`
-
-	SearchEndpoint       string        `env:"OPENSEARCH_ENDPOINT"`
-	SearchCA             string        `env:"OPENSEARCH_CA"`
-	SearchUsername       string        `env:"OPENSEARCH_USERNAME"`
-	SearchPassword       string        `env:"OPENSEARCH_PASSWORD"`
-	SearchRequestTimeout time.Duration `env:"OPENSEARCH_REQUEST_TIMEOUT" envDefault:"10s"`
-	SearchMaxRetries     int           `env:"OPENSEARCH_MAX_RETRIES"     envDefault:"2"`
+	SearchEndpoint        string        `env:"OPENSEARCH_ENDPOINT"`
+	SearchCA              string        `env:"OPENSEARCH_CA"`
+	SearchUsername        string        `env:"OPENSEARCH_USERNAME"`
+	SearchPassword        string        `env:"OPENSEARCH_PASSWORD"`
+	SearchRequestTimeout  time.Duration `env:"OPENSEARCH_REQUEST_TIMEOUT" envDefault:"10s"`
+	SearchMaxRetries      int           `env:"OPENSEARCH_MAX_RETRIES"     envDefault:"2"`
 	// SearchPublicEnabled enables ranked tack_search results. Index workers
 	// run regardless of this setting.
 	SearchPublicEnabled bool `env:"OPENSEARCH_PUBLIC_ENABLED" envDefault:"false"`
 	// RepairDir restricts every request, manifest, and export path for
 	// ops backfill once-node-integrity to this directory.
 	RepairDir string `env:"TACK_REPAIR_DIR"`
+
+	// TiDBCutoverSourceDSN connects to the frozen source during import.
+	TiDBCutoverSourceDSN string `env:"TACK_TIDB_CUTOVER_SOURCE_DSN"`
 
 	// telemetry.Setup passes these settings to gklog without branching on ENV.
 	// Empty log paths use the XDG state directory. A path of "-" disables its
