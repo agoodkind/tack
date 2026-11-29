@@ -6,48 +6,112 @@ import (
 	"encoding/json"
 	"fmt"
 	"hash/crc32"
+	"log/slog"
 
 	"github.com/google/uuid"
 )
 
-// TiDBOutboxGroupCount is the number of publisher groups seeded by the
-// TiDB schema.
+// TiDBOutboxGroupCount counts the groups that TiDB creates for publishers.
 const TiDBOutboxGroupCount = 256
 
-// TiDBOutboxGroup assigns all pending events for an organization and shard
-// to the same publisher group.
+// TiDBOutboxGroup assigns every event in one org and shard to the same group.
+//
+// The publisher locks the returned group before it reads pending events.
+//
+//	group := TiDBOutboxGroup(orgID, shard)
 func TiDBOutboxGroup(orgID uuid.UUID, shard int16) int16 {
-	return int16((crc32.ChecksumIEEE(orgID[:]) + uint32(shard)) % TiDBOutboxGroupCount)
+	return int16((int64(crc32.ChecksumIEEE(orgID[:])) + int64(shard)) % TiDBOutboxGroupCount)
 }
 
-// QueueTiDBEvent inserts one event in the same transaction as its account change.
-func QueueTiDBEvent(ctx context.Context, tx *sql.Tx, event Event) error {
-	return WriteTiDBEvent(ctx, tx, event)
-}
+const insertTiDBEvent = "INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)"
 
-// WriteTiDBEvent inserts an audited attempt or completed change into the
-// publisher queue using the caller's database or transaction.
-func WriteTiDBEvent(
-	ctx context.Context,
-	executor interface {
-		ExecContext(context.Context, string, ...any) (sql.Result, error)
-	},
-	event Event,
-) error {
-	if err := ValidateEvent(event); err != nil {
-		return fmt.Errorf("validate TiDB pending event %s: %w", event.EventID, err)
-	}
-
-	raw, err := json.Marshal(event)
+// QueueTiDBEvent inserts an event inside an account change transaction.
+//
+// The caller commits the change and its audit event together.
+//
+//	err := QueueTiDBEvent(ctx, transaction, event)
+func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event Event) error {
+	group, raw, err := prepareTiDBEvent(ctx, event)
 	if err != nil {
-		return fmt.Errorf("encode TiDB pending event %s: %w", event.EventID, err)
+		return err
 	}
 
-	group := TiDBOutboxGroup(event.Context.OrgID, shardOf(event.Actor.ID, event.EventID))
-	const insert = "INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)"
-	if _, err := executor.ExecContext(ctx, insert, group, event.EventID[:], raw); err != nil {
+	if _, err := transaction.ExecContext(
+		ctx,
+		insertTiDBEvent,
+		group,
+		event.EventID[:],
+		raw,
+	); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"audit.tidb_transaction_event_insert_failed",
+			slog.String("event_id", event.EventID.String()),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
 		return fmt.Errorf("insert TiDB pending event %s in group %d: %w", event.EventID, group, err)
 	}
 
 	return nil
+}
+
+// WriteTiDBEvent inserts one event without an account change.
+//
+// The caller records an attempt before it performs the audited operation.
+//
+//	err := WriteTiDBEvent(ctx, database, event)
+func WriteTiDBEvent(ctx context.Context, database *sql.DB, event Event) error {
+	group, raw, err := prepareTiDBEvent(ctx, event)
+	if err != nil {
+		return err
+	}
+
+	if _, err := database.ExecContext(
+		ctx,
+		insertTiDBEvent,
+		group,
+		event.EventID[:],
+		raw,
+	); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"audit.tidb_event_insert_failed",
+			slog.String("event_id", event.EventID.String()),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
+		return fmt.Errorf("insert TiDB pending event %s in group %d: %w", event.EventID, group, err)
+	}
+
+	return nil
+}
+
+func prepareTiDBEvent(ctx context.Context, event Event) (int16, []byte, error) {
+	if err := ValidateEvent(event); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"audit.tidb_event_invalid",
+			slog.String("event_id", event.EventID.String()),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
+		return 0, nil, fmt.Errorf("validate TiDB pending event %s: %w", event.EventID, err)
+	}
+
+	raw, err := json.Marshal(event)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"audit.tidb_event_encode_failed",
+			slog.String("event_id", event.EventID.String()),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
+		return 0, nil, fmt.Errorf("encode TiDB pending event %s: %w", event.EventID, err)
+	}
+
+	group := TiDBOutboxGroup(event.Context.OrgID, shardOf(event.Actor.ID, event.EventID))
+
+	return group, raw, nil
 }

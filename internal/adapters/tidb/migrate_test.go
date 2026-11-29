@@ -22,12 +22,13 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 	if err := Migrate(ctx, dsn); err != nil {
 		t.Fatal(err)
 	}
+
 	if err := Migrate(ctx, dsn); err != nil {
 		t.Fatalf("repeat migration: %v", err)
 	}
 
 	present, version, err := AppliedVersion(ctx, dsn)
-	if err != nil || !present || version != 4 {
+	if err != nil || !present || version != 5 {
 		t.Fatalf("migration history = %t, %d, %v", present, version, err)
 	}
 
@@ -35,26 +36,37 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = admin.Close() })
 
 	var groupCount int
-	if err := admin.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.outbox_groups").Scan(&groupCount); err != nil {
+	if err := admin.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.outbox_groups").Scan(
+		&groupCount,
+	); err != nil {
 		t.Fatal(err)
 	}
+
 	if groupCount != 256 {
 		t.Fatalf("outbox group count = %d, want 256", groupCount)
 	}
 
-	app := integrationUser(t, dsn)
+	app := integrationRoleLogin(t, dsn, "tack_app")
 	eventID := uuid.New()
-	if _, err := app.ExecContext(ctx,
+	if _, err := app.ExecContext(
+		ctx,
 		"INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (0, ?, ?)",
-		eventID[:], []byte("{}"),
+		eventID[:],
+		[]byte("{}"),
 	); err != nil {
 		t.Fatalf("enqueue with app role: %v", err)
 	}
+
 	t.Cleanup(func() {
-		if _, err := admin.ExecContext(context.WithoutCancel(ctx), "DELETE FROM audit.pending_events WHERE event_id = ?", eventID[:]); err != nil {
+		if _, err := admin.ExecContext(
+			context.WithoutCancel(ctx),
+			"DELETE FROM audit.pending_events WHERE event_id = ?",
+			eventID[:],
+		); err != nil {
 			t.Error(err)
 		}
 	})
@@ -66,16 +78,48 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 		"INSERT INTO audit.events (event_id) VALUES (?)",
 	} {
 		_, err := app.ExecContext(ctx, query, eventID[:])
-		var denied *mysql.MySQLError
-		if !errors.As(err, &denied) || (denied.Number != 1142 && denied.Number != 1143) {
+		if !accessDenied(err) {
 			t.Errorf("app role %s: got %v, want access denied", query, err)
 		}
 	}
+
+	reader := integrationRoleLogin(t, dsn, "tack_audit_reader")
+	var pending int
+	const count = "SELECT COUNT(created_at) FROM audit.pending_events"
+	if err := reader.QueryRowContext(ctx, count).Scan(&pending); err != nil || pending == 0 {
+		t.Fatalf("reader count of pending events = %d, %v", pending, err)
+	}
+
+	if _, err := reader.ExecContext(ctx, "SELECT event FROM audit.pending_events"); !accessDenied(
+		err,
+	) {
+		t.Fatalf("reader query for pending event bodies: got %v, want access denied", err)
+	}
 }
 
-func integrationUser(t *testing.T, dsn string) *sql.DB {
+func accessDenied(err error) bool {
+	var denied *mysql.MySQLError
+
+	return errors.As(err, &denied) && (denied.Number == 1142 || denied.Number == 1143)
+}
+
+func integrationRoleLogin(t *testing.T, dsn, role string) *sql.DB {
 	t.Helper()
 
+	return integrationLogin(
+		t,
+		dsn,
+		func(identity string) []string {
+			return []string{
+				"GRANT '" + role + "' TO " + identity,
+				"SET DEFAULT ROLE '" + role + "' TO " + identity,
+			}
+		},
+	)
+}
+
+func integrationLogin(t *testing.T, dsn string, grants func(string) []string) *sql.DB {
+	t.Helper()
 	ctx := t.Context()
 	config, err := connectionConfig(dsn)
 	if err != nil {
@@ -86,6 +130,7 @@ func integrationUser(t *testing.T, dsn string) *sql.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = admin.Close() })
 
 	name := "qa_" + uuid.New().String()[:8]
@@ -93,18 +138,19 @@ func integrationUser(t *testing.T, dsn string) *sql.DB {
 	identity := fmt.Sprintf("'%s'@'%%'", name)
 	create := fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, password)
 	if _, err := admin.ExecContext(ctx, create); err != nil {
-		t.Fatal("create disposable app login")
+		t.Fatal("create disposable SQL login")
 	}
+
 	t.Cleanup(func() {
-		if _, err := admin.ExecContext(context.WithoutCancel(ctx), "DROP USER "+identity); err != nil {
+		if _, err := admin.ExecContext(
+			context.WithoutCancel(ctx),
+			"DROP USER "+identity,
+		); err != nil {
 			t.Error(err)
 		}
 	})
 
-	for _, query := range []string{
-		"GRANT 'tack_app' TO " + identity,
-		"SET DEFAULT ROLE 'tack_app' TO " + identity,
-	} {
+	for _, query := range grants(identity) {
 		if _, err := admin.ExecContext(ctx, query); err != nil {
 			t.Fatal(err)
 		}
@@ -115,6 +161,8 @@ func integrationUser(t *testing.T, dsn string) *sql.DB {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = app.Close() })
+
 	return app
 }
