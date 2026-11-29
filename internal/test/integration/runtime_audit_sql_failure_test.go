@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -190,7 +191,7 @@ func TestRuntimeAuditSQLFailedTokenRevoke(t *testing.T) {
 	before := sqlRows(t, admin, userIDs)
 
 	ctx, commandID := sqlOperatorContext(t.Context(), principal)
-	_, err = ops.RevokeAuthToken(ctx, changeOnlyPool(t, admin), tokens[0].ID)
+	_, err = ops.RevokeAuthToken(ctx, accounts.NewYugabyte(changeOnlyPool(t, admin)), tokens[0].ID)
 	requireAuditWriteFailure(t, "RevokeAuthToken", err)
 	requireSQLUnchanged(t, admin, userIDs, before, commandID)
 }

@@ -8,6 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/auth"
 	"goodkind.io/tack/internal/config"
 )
@@ -40,6 +41,10 @@ func generateToken() (string, error) {
 // the organization nodes. It returns false if migrations have not
 // created org_members.
 func orgsExist(ctx context.Context, cfg *config.Config) (bool, error) {
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		return tiDBOrgsExist(ctx, cfg.DatabaseURL)
+	}
+
 	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
 	if err != nil {
 		slog.ErrorContext(ctx, "seed.orgs_exist_open_failed", slog.String("err", err.Error()))
@@ -59,6 +64,23 @@ func orgsExist(ctx context.Context, cfg *config.Config) (bool, error) {
 		slog.ErrorContext(ctx, "seed.orgs_exist_query_failed", slog.String("err", err.Error()))
 
 		return false, fmt.Errorf("orgsExist: query: %w", err)
+	}
+
+	return exists, nil
+}
+
+func tiDBOrgsExist(ctx context.Context, dsn string) (bool, error) {
+	database, err := tidb.NewPool(ctx, dsn)
+	if err != nil {
+		return false, fmt.Errorf("open TiDB to check for existing organizations: %w", err)
+	}
+
+	defer func() { _ = database.Close() }()
+
+	const query = "SELECT EXISTS(SELECT 1 FROM tack.org_members LIMIT 1)"
+	var exists bool
+	if err := database.QueryRowContext(ctx, query).Scan(&exists); err != nil {
+		return false, fmt.Errorf("check TiDB organizations after running server migrate: %w", err)
 	}
 
 	return exists, nil

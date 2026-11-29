@@ -2,32 +2,30 @@ package ops
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
 	"time"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/telemetry"
 )
 
-// authTokenPool opens the auth database using DATABASE_URL. Token commands
+// authTokenRepositories opens the auth database using DATABASE_URL. Token commands
 // require only SQL access, including in the host-networked ops container,
 // which cannot connect to FoundationDB.
-func authTokenPool(ctx context.Context, factory *cli.Factory) (*pgxpool.Pool, error) {
-	pool, err := postgres.NewPool(ctx, factory.Cfg.DatabaseURL, &telemetry.QueryTracer{})
+func authTokenRepositories(
+	ctx context.Context,
+	factory *cli.Factory,
+) (*accounts.Repositories, error) {
+	repos, err := accounts.Open(ctx, factory.Cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "auth.token.pool_failed", slog.String("err", err.Error()))
 		return nil, fmt.Errorf("open the auth database for the token command: %w", err)
 	}
 
-	return pool, nil
+	return repos, nil
 }
 
 func writeAuthTokenResult(
@@ -50,11 +48,11 @@ func runAuthTokenCreate(
 	sink clispec.ResultSink,
 	execute bool,
 ) error {
-	pool, err := authTokenPool(ctx, factory)
+	repos, err := authTokenRepositories(ctx, factory)
 	if err != nil {
 		return err
 	}
-	defer pool.Close()
+	defer repos.Close()
 	result := authTokenCreateResult{
 		ResultMarker: clispec.ResultMarker{},
 		Command:      "ops.auth.token-create",
@@ -73,12 +71,12 @@ func runAuthTokenCreate(
 			return errTokenLabelRequired
 		}
 
-		holder, err := authTokenHolder(ctx, pool, input.Email, false)
+		holder, err := authTokenHolder(ctx, repos, input.Email, false)
 		if err != nil {
 			return err
 		}
 
-		orgID, err := authTokenOrg(ctx, postgres.NewOrgMemberRepo(pool), holder.ID)
+		orgID, err := authTokenOrg(ctx, repos.Members, holder.ID)
 		if err != nil {
 			return err
 		}
@@ -88,7 +86,7 @@ func runAuthTokenCreate(
 		return writeAuthTokenResult(ctx, sink, result)
 	}
 
-	issue, err := IssueAuthToken(ctx, pool, input.Email, input.Label)
+	issue, err := IssueAuthToken(ctx, repos, input.Email, input.Label)
 	if err != nil {
 		return err
 	}
@@ -103,7 +101,7 @@ func runAuthTokenCreate(
 		// Revoke the credential with an audit record if reporting fails.
 		return withdrawUnconfirmedToken(
 			ctx,
-			pool,
+			repos,
 			issue.Token.ID,
 			fmt.Errorf("the token value could not be reported: %w", writeErr),
 		)
@@ -118,17 +116,17 @@ func runAuthTokenList(
 	input authTokenListInput,
 	sink clispec.ResultSink,
 ) error {
-	pool, err := authTokenPool(ctx, factory)
+	repos, err := authTokenRepositories(ctx, factory)
 	if err != nil {
 		return err
 	}
-	defer pool.Close()
-	holder, err := authTokenHolder(ctx, pool, input.Email, true)
+	defer repos.Close()
+	holder, err := authTokenHolder(ctx, repos, input.Email, true)
 	if err != nil {
 		return err
 	}
 
-	tokens, err := postgres.NewTokenRepo(pool).List(ctx, holder.ID)
+	tokens, err := repos.Tokens.List(ctx, holder.ID)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -169,62 +167,6 @@ func runAuthTokenList(
 			UserID:       holder.ID.String(),
 			Email:        holder.Email,
 			Tokens:       entries,
-		},
-	)
-}
-
-func runAuthTokenRevoke(
-	ctx context.Context,
-	factory *cli.Factory,
-	input authTokenRevokeInput,
-	sink clispec.ResultSink,
-	execute bool,
-) error {
-	// Do not echo input.TokenID. An operator may paste a raw bearer instead
-	// of an ID. Logging it would expose the bearer in logs and audit errors.
-	tokenID, err := uuid.Parse(input.TokenID)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"auth.token.id_invalid",
-			slog.String("err", "--id is not a token id"),
-		)
-
-		return errors.New(
-			"--id is not a token id; pass the id from token-list or token-create, never the bearer value",
-		)
-	}
-
-	pool, err := authTokenPool(ctx, factory)
-	if err != nil {
-		return err
-	}
-	defer pool.Close()
-	var revocation AuthTokenRevocation
-	if execute {
-		revocation, err = RevokeAuthToken(ctx, pool, tokenID)
-		if err != nil {
-			return err
-		}
-	} else {
-		revocation, err = lookupAuthToken(ctx, pool, tokenID)
-		if err != nil {
-			return err
-		}
-	}
-
-	return writeAuthTokenResult(
-		ctx,
-		sink,
-		authTokenRevokeResult{
-			ResultMarker: clispec.ResultMarker{},
-			Command:      "ops.auth.token-revoke",
-			DryRun:       !execute,
-			TokenID:      revocation.Token.ID.String(),
-			UserID:       revocation.Holder.ID.String(),
-			Email:        revocation.Holder.Email,
-			Label:        revocation.Token.Label,
-			OrgID:        revocation.OrgID.String(),
 		},
 	)
 }

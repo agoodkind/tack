@@ -8,9 +8,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/auth"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/token"
@@ -39,7 +38,7 @@ type AuthTokenIssue struct {
 // The seed command creates users.
 func authTokenHolder(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	repos *accounts.Repositories,
 	email string,
 	includeInactive bool,
 ) (*user.User, error) {
@@ -48,7 +47,7 @@ func authTokenHolder(
 		return nil, errTokenEmailRequired
 	}
 
-	users := postgres.NewUserRepo(pool)
+	users := repos.Users
 	var holder *user.User
 	var err error
 	if includeInactive {
@@ -86,7 +85,7 @@ func authTokenHolder(
 // stores only its hash.
 func IssueAuthToken(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	repos *accounts.Repositories,
 	email string,
 	label string,
 ) (AuthTokenIssue, error) {
@@ -95,12 +94,12 @@ func IssueAuthToken(
 		return AuthTokenIssue{}, errTokenLabelRequired
 	}
 
-	holder, err := authTokenHolder(ctx, pool, email, false)
+	holder, err := authTokenHolder(ctx, repos, email, false)
 	if err != nil {
 		return AuthTokenIssue{}, err
 	}
 
-	orgID, err := authTokenOrg(ctx, postgres.NewOrgMemberRepo(pool), holder.ID)
+	orgID, err := authTokenOrg(ctx, repos.Members, holder.ID)
 	if err != nil {
 		return AuthTokenIssue{}, err
 	}
@@ -112,14 +111,7 @@ func IssueAuthToken(
 	}
 
 	tokenID := uuid.Must(uuid.NewV7())
-	issued, err := postgres.NewTokenRepo(pool).CreateWithID(
-		ctx,
-		orgID,
-		tokenID,
-		holder.ID,
-		raw,
-		trimmedLabel,
-	)
+	issued, err := repos.Tokens.CreateWithID(ctx, orgID, tokenID, holder.ID, raw, trimmedLabel)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -131,7 +123,7 @@ func IssueAuthToken(
 
 		return AuthTokenIssue{}, failIssue(
 			ctx,
-			pool,
+			repos,
 			tokenID,
 			fmt.Errorf("issue token %s for %s: %w", tokenID, holder.Email, err),
 		)
@@ -146,82 +138,6 @@ func IssueAuthToken(
 	)
 
 	return AuthTokenIssue{Token: issued, Holder: holder, OrgID: orgID, Raw: raw}, nil
-}
-
-// failIssue reconciles an insert error that may follow a commit by calling
-// RevokeAuthToken for tokenID on a context detached with
-// [context.WithoutCancel]. Successful revocation confirms deletion;
-// domain.ErrNotFound confirms that the token does not exist. Other errors leave
-// its state unknown and direct the operator to token-list.
-func failIssue(
-	ctx context.Context,
-	pool *pgxpool.Pool,
-	tokenID uuid.UUID,
-	cause error,
-) error {
-	reconcileCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), authTokenRecordTimeout)
-	defer cancel()
-	_, revokeErr := RevokeAuthToken(reconcileCtx, pool, tokenID)
-	switch {
-	case revokeErr == nil:
-		slog.WarnContext(
-			ctx,
-			"auth.token.create_committed_despite_error",
-			slog.String("token_id", tokenID.String()),
-		)
-
-		return fmt.Errorf(
-			"issue token %s: creation returned an error; cleanup revoked the token: %w",
-			tokenID,
-			cause,
-		)
-	case errors.Is(revokeErr, domain.ErrNotFound):
-		return cause
-	default:
-		slog.ErrorContext(
-			ctx,
-			"auth.token.create_unverified",
-			slog.String("token_id", tokenID.String()),
-			slog.String("err", revokeErr.Error()),
-		)
-
-		return fmt.Errorf(
-			"issue token %s: revocation failed; check token-list and revoke it by ID if present: %w",
-			tokenID,
-			errors.Join(cause, revokeErr),
-		)
-	}
-}
-
-// withdrawUnconfirmedToken revokes tokenID through RevokeAuthToken when the
-// command cannot report the bearer value. It uses [context.WithoutCancel] with
-// a timeout and includes tokenID in any error from revocation.
-func withdrawUnconfirmedToken(
-	ctx context.Context,
-	pool *pgxpool.Pool,
-	tokenID uuid.UUID,
-	cause error,
-) error {
-	withdrawCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), authTokenRecordTimeout)
-	defer cancel()
-	if _, revokeErr := RevokeAuthToken(withdrawCtx, pool, tokenID); revokeErr != nil {
-		slog.ErrorContext(
-			ctx,
-			"auth.token.unconfirmed_token_remains",
-			slog.String("token_id", tokenID.String()),
-			slog.String("err", revokeErr.Error()),
-		)
-
-		return fmt.Errorf(
-			"token %s was issued and could not be withdrawn; revoke it by id: %w",
-			tokenID,
-			errors.Join(cause, revokeErr),
-		)
-	}
-
-	slog.WarnContext(ctx, "auth.token.withdrawn", slog.String("token_id", tokenID.String()))
-
-	return fmt.Errorf("token %s withdrawn: %w", tokenID, cause)
 }
 
 type tokenUserMissingError struct {
