@@ -66,11 +66,18 @@ func (r *Reader) queryLedger(ctx context.Context, query string, arguments ...any
 }
 
 var ledgerParameter = regexp.MustCompile(`\$([1-9][0-9]*)`)
+var ledgerLineComment = regexp.MustCompile(`(?m)^[\t ]*--.*$`)
 
 var ledgerTiDBExpressions = strings.NewReplacer(
 	"context->>'request_id'", "BINARY JSON_UNQUOTE(JSON_EXTRACT(CONVERT(context USING utf8mb4), '$.request_id'))",
 	"context->>'trace_id'", "BINARY JSON_UNQUOTE(JSON_EXTRACT(CONVERT(context USING utf8mb4), '$.trace_id'))",
 	"context->>'operation_class'", "BINARY JSON_UNQUOTE(JSON_EXTRACT(CONVERT(context USING utf8mb4), '$.operation_class'))",
+	"context->>'phase'", "BINARY JSON_UNQUOTE(JSON_EXTRACT(CONVERT(context USING utf8mb4), '$.phase'))",
+	"context->'target'->>'node_type'", "BINARY JSON_UNQUOTE(JSON_EXTRACT(CONVERT(context USING utf8mb4), '$.target.node_type'))",
+	"context->'target'->>'kind' = 'relationship'", "relationship_source IS NOT NULL",
+	"context->'target'->>'source_id' = ?", "relationship_source = UNHEX(REPLACE(?, '-', ''))",
+	"context->'target'->>'source_id' <> ?", "relationship_source <> UNHEX(REPLACE(?, '-', ''))",
+	"context->'target'->>'target_id' = ?", "relationship_target = UNHEX(REPLACE(?, '-', ''))",
 	`"offset"`, "`offset`",
 )
 
@@ -80,7 +87,7 @@ var ledgerPartitionColumn = regexp.MustCompile(`\bpartition\b`)
 // statement order. PostgreSQL can reuse or reorder a numbered argument.
 func bindTiDBLedgerQuery(query string, arguments []any) (string, []any) {
 	values := make([]any, 0, len(arguments))
-	statement := ledgerParameter.ReplaceAllStringFunc(query, func(reference string) string {
+	statement := ledgerParameter.ReplaceAllStringFunc(ledgerLineComment.ReplaceAllString(query, ""), func(reference string) string {
 		position, _ := strconv.Atoi(reference[1:])
 		value := arguments[position-1]
 		switch typed := value.(type) {

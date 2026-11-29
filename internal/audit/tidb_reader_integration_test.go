@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"testing"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
@@ -46,12 +48,58 @@ func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
 		t.Fatalf("TiDB stream returned %d rows, want 2", count)
 	}
 
+	history, err := reader.ReadNodeHistory(ctx, NodeHistoryFilter{
+		OrgID: event.Context.OrgID, NodeID: event.Entity.ID, Oldest: filter.Oldest, Latest: filter.Latest,
+	}, "", func(Row) error { return nil })
+	requireTiDBSuccess(t, err)
+	if history.RowsRead != 2 {
+		t.Fatalf("TiDB node history returned %d rows, want 2", history.RowsRead)
+	}
+
 	parts, err := reader.ManifestParts(ctx, event.Context.OrgID, event.EventID)
 	requireTiDBSuccess(t, err)
 	if len(parts) != 0 {
 		t.Fatalf("TiDB reported %d unexpected event parts", len(parts))
 	}
 	verifyTiDBNotarization(t, pool, reader, event)
+	verifyTiDBPIIRedaction(t, pool, reader, event)
+}
+
+func verifyTiDBPIIRedaction(t *testing.T, pool *sql.DB, reader *Reader, event Event) {
+	t.Helper()
+	ctx := t.Context()
+	orgID := event.Context.OrgID
+	actorID := event.Actor.ID
+	ref := uuid.New()
+	otherOrg := uuid.New()
+	otherRef := uuid.New()
+	_, err := pool.ExecContext(ctx, `
+		INSERT INTO audit.pii (pii_ref, org_id, subject_id, payload) VALUES (?, ?, ?, X'0102'), (?, ?, ?, X'0304')
+	`, ref[:], orgID[:], actorID[:], otherRef[:], otherOrg[:], actorID[:])
+	requireTiDBSuccess(t, err)
+	t.Cleanup(func() {
+		_, err := pool.ExecContext(context.Background(), "DELETE FROM audit.pii WHERE pii_ref IN (?, ?)", ref[:], otherRef[:])
+		requireTiDBSuccess(t, err)
+	})
+
+	redactor, err := NewTiDBRedactor(ctx, pool)
+	requireTiDBSuccess(t, err)
+	plan, err := PlanActorRedaction(ctx, reader, redactor, orgID, actorID)
+	requireTiDBSuccess(t, err)
+	if plan.Unredacted != 1 {
+		t.Fatalf("TiDB redaction planned %d payloads, want 1", plan.Unredacted)
+	}
+	result, err := RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
+	requireTiDBSuccess(t, err)
+	if result.Redacted != 1 {
+		t.Fatalf("TiDB redaction changed %d payloads, want 1", result.Redacted)
+	}
+	unredacted, err := redactor.CountUnredacted(ctx, []uuid.UUID{ref, otherRef})
+	requireTiDBSuccess(t, err)
+	if unredacted != 1 {
+		t.Fatalf("TiDB redaction left %d payloads across both organizations, want 1", unredacted)
+	}
+	requireTiDBSuccess(t, VerifyTiDBChains(ctx, pool))
 }
 
 func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event Event) {
