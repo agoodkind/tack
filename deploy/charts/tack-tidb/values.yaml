@@ -13,3 +13,18 @@ tikv:
 tidb:
   replicas: 2
   requests: {}
+backup:
+  schedule: ""
+  retention: ""
+  snapshotName: ""
+  endpoint: ""
+  bucket: ""
+  prefix: ""
+  region: ""
+  secretName: ""
+restore:
+  name: ""
+  sourceCluster: ""
+  snapshotPrefix: ""
+  logPrefix: ""
+  restoredAt: ""

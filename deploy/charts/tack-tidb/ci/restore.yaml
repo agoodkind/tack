@@ -1,0 +1,9 @@
+backup:
+  schedule: ""
+  snapshotName: ""
+restore:
+  name: tack-tidb-rehearsal
+  sourceCluster: tack-tidb
+  snapshotPrefix: qa/tidb/snapshots/full-backup
+  logPrefix: qa/tidb/logs/log-backup
+  restoredAt: "2026-11-28 12:00:00"

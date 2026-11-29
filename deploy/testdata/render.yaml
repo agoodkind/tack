@@ -5,6 +5,14 @@ alertmanagerVolumeSize: 1Gi
 tidb:
   enabled: true
   faultDomainLabel: topology.kubernetes.io/zone
+  backup:
+    schedule: "0 3 * * *"
+    retention: 168h
+    endpoint: http://tack-seaweedfs-s3:8333
+    bucket: tack-backups
+    prefix: qa/tidb
+    region: us-east-1
+    secretName: tack-tidb-backup
 tack:
   environment: qa
   app:
