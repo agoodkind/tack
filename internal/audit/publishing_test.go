@@ -104,6 +104,7 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 			)
 			if err != nil {
 				errs <- err
+
 				return
 			}
 
