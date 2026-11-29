@@ -31,6 +31,15 @@ func NewBatchAppendOutbox(appender OutboxBatchAppender) BatchAppendOutbox {
 	return BatchAppendOutbox{appender: appender}
 }
 
+// WriteOutbox commits one operator event before returning.
+//
+// WriteOutbox applies the same size limit as a request batch.
+//
+//	err := outbox.WriteOutbox(ctx, event)
+func (outbox BatchAppendOutbox) WriteOutbox(ctx context.Context, event Event) error {
+	return outbox.WriteOutboxBatch(ctx, []Event{event})
+}
+
 // WriteOutboxBatch commits the events in slice order.
 //
 // If any event exceeds the outbox record size, it rejects the whole batch.
