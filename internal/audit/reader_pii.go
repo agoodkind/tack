@@ -31,7 +31,7 @@ func (r *Reader) PIIRefsForActor(
 		),
 	)
 	defer span.End()
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, errors.New("audit reader not configured")
 	}
 
@@ -43,17 +43,15 @@ func (r *Reader) PIIRefsForActor(
 		return nil, errors.New("audit pii refs: actor_id required")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT DISTINCT pii_ref
 		  FROM audit.events
 		 WHERE org_id = $1 AND actor_id = $2 AND pii_ref IS NOT NULL
 	`,
-			orgID,
-			actorID,
-		),
+		orgID,
+		actorID,
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.pii_refs.query_failed", slog.String("err", err.Error()))

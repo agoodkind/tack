@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,6 +20,7 @@ import (
 // data changes. Ledger policies also prohibit row updates and deletion.
 type Reader struct {
 	pool *readerPool
+	tidb *sql.DB `exhaustruct:"optional"`
 }
 
 // NewReader opens a pool against the audit_reader DSN.
@@ -48,6 +50,9 @@ func NewReader(ctx context.Context, dsn string) (*Reader, error) {
 }
 
 func (r *Reader) Close() {
+	if r != nil && r.tidb != nil {
+		_ = r.tidb.Close()
+	}
 	if r != nil && r.pool != nil {
 		r.pool.Close()
 	}
@@ -96,7 +101,7 @@ func (f QueryFilter) Validate() error {
 // checkQueryFilter checks reader configuration and shared filter validation
 // for Query and StreamQuery.
 func (r *Reader) checkQueryFilter(f QueryFilter) error {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return errors.New("audit reader not configured")
 	}
 
@@ -127,7 +132,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 
 	q, args := buildAuditQuery(f)
 
-	rows, err := r.pool.Rows(r.pool.unsanitized.Query(ctx, q, args...))
+	rows, err := r.queryLedger(ctx, q, args...)
 	if err != nil {
 		return nil, fmt.Errorf("audit query: %w", err)
 	}
@@ -157,14 +162,13 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 	)
 	defer span.End()
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("event_id", eventID.String()))
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, errors.New("audit reader not configured")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT org_id, event_time, event_id, seq, shard,
 		       actor_id, actor_kind, action, outcome, entity_kind, entity_id,
 		       context, delta, error, extra, pii_ref, prev_hash, row_hash, hash_version,
@@ -173,8 +177,7 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 		WHERE event_id = $1
 		LIMIT 1
 	`,
-			eventID,
-		),
+		eventID,
 	)
 	if err != nil {
 		slog.ErrorContext(

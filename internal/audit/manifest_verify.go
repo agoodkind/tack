@@ -26,15 +26,11 @@ func (r *Reader) VerifyManifest(
 	eventID uuid.UUID,
 ) (ManifestVerification, error) {
 	var result ManifestVerification
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			readStatement("manifest_evidence"),
-			orgID,
-			eventID,
-			EventPartMaxBytes+1,
-		),
-	)
+	evidenceQuery := readStatement("manifest_evidence")
+	if r != nil && r.tidb != nil {
+		evidenceQuery = readStatement("tidb_manifest_evidence")
+	}
+	rows, err := r.queryLedger(ctx, evidenceQuery, orgID, eventID, EventPartMaxBytes+1)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest evidence for event %s", eventID)
 	}
@@ -80,15 +76,7 @@ func (r *Reader) VerifyManifest(
 		return result, err
 	}
 
-	rows, err = r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			readStatement("manifest_payloads"),
-			orgID,
-			eventID,
-			EventPartMaxBytes+1,
-		),
-	)
+	rows, err = r.queryLedger(ctx, readStatement("manifest_payloads"), orgID, eventID, EventPartMaxBytes+1)
 	if err != nil {
 		return result, fmt.Errorf("cannot read manifest parts for event %s", eventID)
 	}

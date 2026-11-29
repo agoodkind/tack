@@ -13,21 +13,19 @@ import (
 // ListDeadLetters reads payloads ordered by fewest replay attempts, then oldest
 // receipt and Kafka position. Unrecoverable rows must not starve untried rows.
 func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT topic, partition, "offset", received_at, payload, error, attempt_count, last_attempt_at
 		  FROM audit.events_dlq
 		 ORDER BY attempt_count ASC, received_at ASC, topic ASC, partition ASC, "offset" ASC
 		 LIMIT $1
 	`,
-			limit,
-		),
+		limit,
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.dlq.list_failed", slog.String("err", err.Error()))
@@ -65,20 +63,18 @@ func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, 
 
 // SummarizeDeadLetters groups the dead-letter table by failure text.
 func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]DeadLetterSummary, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT error, count(*), min(received_at), max(received_at)
 		  FROM audit.events_dlq
 		 GROUP BY error
 		 ORDER BY count(*) DESC, error ASC
 	`,
-		),
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.dlq.summary_failed", slog.String("err", err.Error()))
