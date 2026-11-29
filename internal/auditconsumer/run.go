@@ -48,13 +48,21 @@ func Run(cfg config.AuditConsumerSettings) error {
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer cancel()
 
-	metricsServer := startMetricsServer(ctx, cfg.MetricsAddr)
-
-	opened, err := newAuditRelay(ctx, cfg)
+	pools, err := openTiDBPools(ctx, cfg)
 	if err != nil {
 		return err
 	}
-	defer opened.Pool.Close()
+	defer pools.close()
+
+	opened, err := newAuditRelay(ctx, cfg, pools.publisher)
+	if err != nil {
+		return err
+	}
+
+	if opened.Pool != nil {
+		defer opened.Pool.Close()
+	}
+
 	relay, relayRecorder := opened.Relay, opened.Recorder
 
 	slog.InfoContext(
@@ -64,7 +72,7 @@ func Run(cfg config.AuditConsumerSettings) error {
 		slog.String("group", cfg.GroupID),
 	)
 
-	consumer, err := newAuditConsumer(ctx, cfg)
+	consumer, err := newAuditConsumer(ctx, cfg, pools.writer)
 	if err != nil {
 		if closeErr := relayRecorder.CloseContext(ctx); closeErr != nil {
 			slog.ErrorContext(
@@ -77,6 +85,7 @@ func Run(cfg config.AuditConsumerSettings) error {
 		return err
 	}
 
+	metricsServer := startMetricsServer(ctx, cfg.MetricsAddr)
 	consumer.Start(ctx)
 	relay.Start(ctx)
 	slog.InfoContext(ctx, "audit_consumer.started")

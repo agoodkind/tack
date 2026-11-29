@@ -24,6 +24,8 @@ var serviceSecretNames = []string{
 	"TACK_BACKUP_S3_ACCESS_KEY_ID",
 	"TACK_BACKUP_S3_SECRET_ACCESS_KEY",
 	"AUDIT_CONSUMER_YUGABYTE_DSN",
+	"AUDIT_CONSUMER_TIDB_WRITER_DSN",
+	"AUDIT_CONSUMER_TIDB_PUBLISHER_DSN",
 }
 
 // secretEnvironment resolves explicit secret references without changing the

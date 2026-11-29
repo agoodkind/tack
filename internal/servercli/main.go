@@ -91,7 +91,10 @@ func Run() int {
 		configureAuditOutbox(factory)
 	}
 
-	configureAuditInfrastructureProbe(factory)
+	if cfg.SQLBackend != config.SQLBackendTiDB {
+		configureAuditInfrastructureProbe(factory)
+	}
+
 	defer factory.CloseAuditOutbox()
 	ctx, span := telemetry.StartSpan(context.Background(), "cli")
 	defer span.End()

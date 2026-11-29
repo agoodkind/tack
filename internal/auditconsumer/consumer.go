@@ -2,6 +2,7 @@ package auditconsumer
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"os"
@@ -15,22 +16,28 @@ import (
 func newAuditRelay(
 	ctx context.Context,
 	cfg config.AuditConsumerSettings,
+	pool *sql.DB,
 ) (auditrelay.Opened, error) {
-	opened, err := auditrelay.Open(
-		ctx,
-		auditrelay.Config{
-			Brokers:               splitBrokers(cfg.Brokers),
-			Topic:                 cfg.Topic,
-			YugabyteDSN:           cfg.YugabyteDSN,
-			FDBClusterFile:        cfg.FDBClusterFile,
-			FDBTransactionTimeout: cfg.FDBTransactionTimeout,
-			PollInterval:          cfg.PollInterval,
-			BatchSize:             cfg.BatchSize,
-			LeaseDuration:         0,
-			AfterProduce:          nil,
-			AfterLeaseAcquired:    nil,
-		},
-	)
+	relayConfig := auditrelay.Config{
+		Brokers:               splitBrokers(cfg.Brokers),
+		Topic:                 cfg.Topic,
+		YugabyteDSN:           cfg.YugabyteDSN,
+		FDBClusterFile:        cfg.FDBClusterFile,
+		FDBTransactionTimeout: cfg.FDBTransactionTimeout,
+		PollInterval:          cfg.PollInterval,
+		BatchSize:             cfg.BatchSize,
+		LeaseDuration:         0,
+		AfterProduce:          nil,
+		AfterLeaseAcquired:    nil,
+	}
+	var opened auditrelay.Opened
+	var err error
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		opened, err = auditrelay.OpenTiDB(ctx, relayConfig, pool)
+	} else {
+		opened, err = auditrelay.Open(ctx, relayConfig)
+	}
+
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.relay_open_failed", slog.String("err", err.Error()))
 
@@ -43,6 +50,7 @@ func newAuditRelay(
 func newAuditConsumer(
 	ctx context.Context,
 	cfg config.AuditConsumerSettings,
+	pool *sql.DB,
 ) (*audit.Consumer, error) {
 	signingHost := cfg.SigningHost
 	if signingHost == "" {
@@ -60,24 +68,29 @@ func newAuditConsumer(
 		signingHost = hostname
 	}
 
-	consumer, err := audit.NewConsumer(
-		ctx,
-		audit.ConsumerConfig{
-			Brokers:         splitBrokers(cfg.Brokers),
-			Topic:           cfg.Topic,
-			GroupID:         cfg.GroupID,
-			BatchSize:       cfg.BatchSize,
-			PollInterval:    cfg.PollInterval,
-			YugabyteDSN:     cfg.YugabyteDSN,
-			SigningKeyPath:  cfg.SigningKeyPath,
-			NotarizerPeriod: cfg.NotarizerPeriod,
-			SigningHost:     signingHost,
-			LagWarnMessages: cfg.LagWarnMessages,
-			SummaryEvery:    cfg.SummaryEvery,
-			PartitionPeriod: cfg.PartitionPeriod,
-			TopicRetention:  cfg.TopicRetention,
-		},
-	)
+	consumerConfig := audit.ConsumerConfig{
+		Brokers:         splitBrokers(cfg.Brokers),
+		Topic:           cfg.Topic,
+		GroupID:         cfg.GroupID,
+		BatchSize:       cfg.BatchSize,
+		PollInterval:    cfg.PollInterval,
+		YugabyteDSN:     cfg.YugabyteDSN,
+		SigningKeyPath:  cfg.SigningKeyPath,
+		NotarizerPeriod: cfg.NotarizerPeriod,
+		SigningHost:     signingHost,
+		LagWarnMessages: cfg.LagWarnMessages,
+		SummaryEvery:    cfg.SummaryEvery,
+		PartitionPeriod: cfg.PartitionPeriod,
+		TopicRetention:  cfg.TopicRetention,
+	}
+	var consumer *audit.Consumer
+	var err error
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		consumer, err = audit.NewTiDBConsumer(ctx, consumerConfig, pool)
+	} else {
+		consumer, err = audit.NewConsumer(ctx, consumerConfig)
+	}
+
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.consumer_failed", slog.String("err", err.Error()))
 

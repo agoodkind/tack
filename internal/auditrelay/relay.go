@@ -177,11 +177,8 @@ func Open(ctx context.Context, cfg Config) (Opened, error) {
 
 	var relayFoundationDB audit.FoundationDBOutbox
 	if cfg.FDBClusterFile != "" {
-		stores, storesErr := foundationdb.NewStores(
-			cfg.FDBClusterFile,
-			cfg.FDBTransactionTimeout,
-			pool,
-		)
+		var storesErr error
+		relayFoundationDB, storesErr = openFoundationDBOutbox(cfg)
 		if storesErr != nil {
 			pool.Close()
 			slog.ErrorContext(
@@ -193,22 +190,9 @@ func Open(ctx context.Context, cfg Config) (Opened, error) {
 			return none, fmt.Errorf("open relay FoundationDB stores: %w", storesErr)
 		}
 
-		leaseDuration := cfg.LeaseDuration
-		if leaseDuration <= 0 {
-			leaseDuration = DefaultLeaseDuration
-		}
-
-		relayFoundationDB = foundationDBOutbox{
-			store: stores.OpsOutbox.Leased(uuid.New(), leaseDuration),
-		}
 	}
 
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
-		Brokers:        cfg.Brokers,
-		Topic:          cfg.Topic,
-		ClientID:       "tack-audit-relay",
-		ProduceTimeout: 0,
-	})
+	recorder, err := newRelayRecorder(cfg)
 	if err != nil {
 		pool.Close()
 		slog.ErrorContext(
@@ -245,4 +229,36 @@ func Open(ctx context.Context, cfg Config) (Opened, error) {
 	}
 
 	return Opened{Relay: relay, Pool: pool, Recorder: recorder}, nil
+}
+
+func openFoundationDBOutbox(cfg Config) (foundationDBOutbox, error) {
+	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	if err != nil {
+		slog.Error("audit.relay_fdb_open_failed", slog.Any("err", err))
+
+		return foundationDBOutbox{}, fmt.Errorf("open FoundationDB outbox: %w", err)
+	}
+
+	leaseDuration := cfg.LeaseDuration
+	if leaseDuration <= 0 {
+		leaseDuration = DefaultLeaseDuration
+	}
+
+	return foundationDBOutbox{store: stores.OpsOutbox.Leased(uuid.New(), leaseDuration)}, nil
+}
+
+func newRelayRecorder(cfg Config) (*audit.KafkaRecorder, error) {
+	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+		Brokers:        cfg.Brokers,
+		Topic:          cfg.Topic,
+		ClientID:       "tack-audit-relay",
+		ProduceTimeout: 0,
+	})
+	if err != nil {
+		slog.Error("audit.relay_kafka_open_failed", slog.Any("err", err))
+
+		return nil, fmt.Errorf("open Kafka relay recorder: %w", err)
+	}
+
+	return recorder, nil
 }
