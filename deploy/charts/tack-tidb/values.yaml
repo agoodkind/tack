@@ -1,0 +1,15 @@
+storageClass: ""
+faultDomainLabel: ""
+tidb-operator:
+  scheduler:
+    create: false
+pd:
+  storage: 10Gi
+  requests: {}
+tikv:
+  replicas: 3
+  storage: 100Gi
+  requests: {}
+tidb:
+  replicas: 2
+  requests: {}

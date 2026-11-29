@@ -1,5 +1,15 @@
 [
   {
+    "path": "charts/tack-tidb/charts/tidb-operator-v1.6.6.tgz",
+    "url": "https://charts.pingcap.com/tidb-operator-v1.6.6.tgz",
+    "sha256": "4b223f79a00cf73998d9ad8341eace64aa947cf51cc108f29d76f2de02867bb4"
+  },
+  {
+    "path": "charts/tack-tidb/crds/pingcap.yaml",
+    "url": "https://raw.githubusercontent.com/pingcap/tidb-operator/edf76fd646cbbb0c97e4eed51456bfedc24a4ca7/manifests/crd.yaml",
+    "sha256": "2161e0789cf415dc29ebbcc1a8a0b9818dc3d076eef2796b7834e95679d2d32e"
+  },
+  {
     "path": "charts/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
     "url": "https://github.com/strimzi/strimzi-kafka-operator/releases/download/1.3.1/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz",
     "sha256": "a244949a63447acc2630f00b89d3854f013cf84601654ae27b1c687cf1d70dfe"

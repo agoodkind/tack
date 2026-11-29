@@ -33,4 +33,4 @@ jobs:
           helmfile-version: v1.8.6
           helm-plugins: ''
           helmfile-workdirectory: ${{ runner.temp }}/tack-kubernetes
-          helmfile-args: --state-values-file testdata/render.yaml template --include-crds --output-dir rendered
+          helmfile-args: --state-values-file testdata/render.yaml template --skip-deps --include-crds --output-dir rendered

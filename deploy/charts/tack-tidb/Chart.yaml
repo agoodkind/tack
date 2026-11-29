@@ -1,0 +1,9 @@
+apiVersion: v2
+name: tack-tidb
+description: Tack SQL cluster on Kubernetes
+version: 0.1.0
+appVersion: v8.5.7
+dependencies:
+  - name: tidb-operator
+    repository: https://charts.pingcap.com
+    version: v1.6.6

@@ -2,6 +2,7 @@
 {{- $images := readFile "images.json" | fromYaml }}
 {{- $foundationdb := .Values.foundationdb }}
 {{- $seaweedfs := .Values.seaweedfs }}
+{{- $tidb := .Values | get "tidb" (dict) }}
 {{- $kafkaCluster := .Values.kafka | get "clusterName" "tack-kafka" }}
 {{- $storageClass := required "set storageClass to the retained data storage class" (.Values | get "storageClass" "") }}
 {{- $searchConfig := index (.Values.opensearch | get "config" (dict)) "opensearch.yml" | default "{}" | fromYaml }}
@@ -13,6 +14,15 @@ helmDefaults:
   timeout: 600
 
 releases:
+{{- if ($tidb | get "enabled" false) }}
+  - name: tack-tidb
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack-tidb
+    values:
+      - {{ $tidb | toYaml | nindent 8 | trim }}
+      - storageClass: {{ $storageClass | quote }}
+{{- end }}
+
   - name: foundationdb-operator
     namespace: {{ $namespace | quote }}
     chart: ./charts/foundationdb-operator

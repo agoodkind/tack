@@ -2,6 +2,9 @@ namespace: tack-qa
 storageClass: proxmox-retain
 seaweedfsVolumeSize: 10Gi
 alertmanagerVolumeSize: 1Gi
+tidb:
+  enabled: true
+  faultDomainLabel: topology.kubernetes.io/zone
 tack:
   environment: qa
   app:
