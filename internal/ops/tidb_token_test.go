@@ -31,12 +31,14 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(repositories.Close)
 
 	admin, err := tidb.NewPool(ctx, dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	t.Cleanup(func() { _ = admin.Close() })
 
 	actor := audit.Actor{Type: audit.ActorSystem, ID: uuid.New()}
@@ -44,6 +46,7 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	mutation, err := audit.WithMutationContext(ctx, operation)
 	if err != nil {
 		t.Fatal(err)
@@ -59,13 +62,21 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 		if _, err := admin.ExecContext(cleanup, deleteEvents, operationID); err != nil {
 			t.Error(err)
 		}
-		if _, err := admin.ExecContext(cleanup, "DELETE FROM tack.users WHERE id = ?", userID[:]); err != nil {
+
+		if _, err := admin.ExecContext(
+			cleanup,
+			"DELETE FROM tack.users WHERE id = ?",
+			userID[:],
+		); err != nil {
 			t.Error(err)
 		}
 	})
 
 	email := userID.String() + "@example.test"
-	if _, err := repositories.Users.Create(mutation, &user.User{ID: userID, Email: email}); err != nil {
+	if _, err := repositories.Users.Create(
+		mutation,
+		&user.User{ID: userID, Email: email},
+	); err != nil {
 		t.Fatal(err)
 	}
 
@@ -73,6 +84,7 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+
 	list, err := repositories.Tokens.List(ctx, userID)
 	if err != nil || len(list) != 1 || list[0].ID != issued.Token.ID {
 		t.Fatalf("list issued token: %v", err)
@@ -82,7 +94,11 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 	if err != nil || revoked.Holder.ID != userID {
 		t.Fatalf("revoke issued token: %v", err)
 	}
-	if _, err := repositories.Tokens.GetByID(ctx, issued.Token.ID); !errors.Is(err, domain.ErrNotFound) {
+
+	if _, err := repositories.Tokens.GetByID(ctx, issued.Token.ID); !errors.Is(
+		err,
+		domain.ErrNotFound,
+	) {
 		t.Fatalf("read revoked token: %v", err)
 	}
 }

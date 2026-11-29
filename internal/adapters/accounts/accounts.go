@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -57,12 +58,22 @@ type Repositories struct {
 	closePool func()
 }
 
-// Open connects to the account database selected in the server configuration.
+// Open connects to the SQL backend selected for the server.
+//
+// The returned repositories share one pool for the command.
+//
+//	repos, err := Open(ctx, cfg)
 func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 	switch cfg.SQLBackend {
 	case config.SQLBackendTiDB:
 		pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 		if err != nil {
+			slog.ErrorContext(
+				ctx,
+				"account.tidb_open_failed",
+				slog.String("err", fmt.Sprintf("%T", err)),
+			)
+
 			return nil, fmt.Errorf("open TiDB operator accounts: %w", err)
 		}
 
@@ -75,6 +86,12 @@ func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 	case "", config.SQLBackendYugabyte:
 		pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, &telemetry.QueryTracer{})
 		if err != nil {
+			slog.ErrorContext(
+				ctx,
+				"account.yugabyte_open_failed",
+				slog.String("err", fmt.Sprintf("%T", err)),
+			)
+
 			return nil, fmt.Errorf("open Yugabyte operator accounts: %w", err)
 		}
 
@@ -84,7 +101,11 @@ func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 	}
 }
 
-// NewYugabyte builds operator repositories using an existing Yugabyte pool.
+// NewYugabyte builds operator repositories for an existing pool.
+//
+// The caller can release the pool through Repositories.Close.
+//
+//	repos := NewYugabyte(pool)
 func NewYugabyte(pool *pgxpool.Pool) *Repositories {
 	return &Repositories{
 		Users:     postgres.NewUserRepo(pool),
@@ -95,6 +116,10 @@ func NewYugabyte(pool *pgxpool.Pool) *Repositories {
 }
 
 // Close releases the account database connection pool.
+//
+// Each repository returned with this set uses the same pool.
+//
+//	defer repos.Close()
 func (repos *Repositories) Close() {
 	repos.closePool()
 }

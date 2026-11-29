@@ -68,11 +68,7 @@ func authTokenHolder(
 	}
 
 	if holder == nil || errors.Is(err, domain.ErrNotFound) {
-		if includeInactive {
-			return nil, fmt.Errorf("no user %q exists", trimmed)
-		}
-
-		return nil, tokenUserMissingError{Email: trimmed}
+		return nil, tokenUserMissingError{Email: trimmed, IncludeInactive: includeInactive}
 	}
 
 	return holder, nil
@@ -83,6 +79,8 @@ func authTokenHolder(
 // UUIDv7 ID. The repository reads the audit operation from ctx. IssueAuthToken
 // returns the bearer in Raw for the command to display once; the database
 // stores only its hash.
+//
+//	issued, err := IssueAuthToken(ctx, repositories, email, label)
 func IssueAuthToken(
 	ctx context.Context,
 	repos *accounts.Repositories,
@@ -107,6 +105,7 @@ func IssueAuthToken(
 	raw, err := auth.NewBearerToken()
 	if err != nil {
 		slog.ErrorContext(ctx, "auth.token.generate_failed", slog.String("err", err.Error()))
+
 		return AuthTokenIssue{}, fmt.Errorf("issue token for %s: %w", holder.Email, err)
 	}
 
@@ -141,10 +140,15 @@ func IssueAuthToken(
 }
 
 type tokenUserMissingError struct {
-	Email string
+	Email           string
+	IncludeInactive bool
 }
 
 func (failure tokenUserMissingError) Error() string {
+	if failure.IncludeInactive {
+		return fmt.Sprintf("no user %q exists", failure.Email)
+	}
+
 	return fmt.Sprintf(
 		"no active user %q exists; token issuance requires an existing user",
 		failure.Email,

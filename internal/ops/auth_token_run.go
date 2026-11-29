@@ -12,9 +12,8 @@ import (
 	"goodkind.io/tack/internal/clispec"
 )
 
-// authTokenRepositories opens the auth database using DATABASE_URL. Token commands
-// require only SQL access, including in the host-networked ops container,
-// which cannot connect to FoundationDB.
+// authTokenRepositories opens the account database using DATABASE_URL.
+// Token commands need only SQL access from the host network.
 func authTokenRepositories(
 	ctx context.Context,
 	factory *cli.Factory,
@@ -22,6 +21,7 @@ func authTokenRepositories(
 	repos, err := accounts.Open(ctx, factory.Cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "auth.token.pool_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("open the auth database for the token command: %w", err)
 	}
 
@@ -35,6 +35,7 @@ func writeAuthTokenResult(
 ) error {
 	if err := clispec.WriteJSONValue(ctx, sink, result); err != nil {
 		slog.ErrorContext(ctx, "auth.token.report_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("write the token command report: %w", err)
 	}
 
