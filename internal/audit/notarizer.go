@@ -25,7 +25,7 @@ import (
 // chain heads and inserts notarizations under the migration grants.
 type Notarizer struct {
 	pool   *pgxpool.Pool
-	tidb   *sql.DB `exhaustruct:"optional"`
+	tidb   *sql.DB
 	signer ed25519.PrivateKey
 	keyID  string
 	host   string
@@ -85,12 +85,14 @@ func NewNotarizer(ctx context.Context, dsn string, cfg NotarizerConfig) (*Notari
 
 	return &Notarizer{
 		pool:    pool,
+		tidb:    nil,
 		signer:  priv,
 		keyID:   keyID,
 		host:    cfg.SigningHost,
 		period:  period,
 		stop:    make(chan struct{}),
 		stopped: make(chan struct{}),
+		lastAt:  atomic.Int64{},
 	}, nil
 }
 

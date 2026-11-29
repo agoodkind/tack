@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 )
 
 // Row defines the flattened record for exports and operator reads. Preserve
@@ -44,7 +45,7 @@ type Row struct {
 }
 
 // readAuditRow scans audit.events columns in the canonical ledger SELECT order.
-func readAuditRow(rows interface{ Scan(...any) error }) (Row, error) {
+func readAuditRow(rows pgx.Row) (Row, error) {
 	var row Row
 	var outcome *string
 	var contextRaw, deltaRaw, errorRaw, extraRaw []byte
