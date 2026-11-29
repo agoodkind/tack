@@ -13,13 +13,13 @@ import (
 	"goodkind.io/tack/internal/clock"
 )
 
-// AppendChanges builds one format 2 change event per audit.Change using operation.
-// It encodes each event with audit.EncodeEvent and writes the events to the outbox
-// in tr with one OutboxWriter. Callers run AppendChanges once per transaction attempt
-// after making their changes and do not write other outbox entries in that attempt.
+// AppendChanges writes one event per change. After activation, it stores both
+// record versions and writes one digest event in the same transaction.
+// Callers make their changes before calling it once per transaction attempt.
+// AppendChanges owns the outbox writes for that attempt.
 func AppendChanges(
 	ctx context.Context,
-	tr fdb.Transaction,
+	transaction fdb.Transaction,
 	operation audit.Event,
 	changes []audit.Change,
 ) error {
@@ -27,12 +27,22 @@ func AppendChanges(
 		return nil
 	}
 
-	outbox := NewOutboxWriter(tr)
+	outbox := NewOutboxWriter(transaction)
 	completedAt := clock.Now().UTC()
+	revisionMode, err := revisionAuditEnabled(ctx, transaction)
+	if err != nil {
+		return nodeOperationFailure(ctx, "read the audit revision mode", err)
+	}
 
 	for _, change := range changes {
-		encoded, err := encodeChangeEvent(operation, change, completedAt)
-		if err != nil {
+		if err := appendChange(
+			ctx,
+			outbox,
+			operation,
+			change,
+			completedAt,
+			revisionMode,
+		); err != nil {
 			slog.ErrorContext(
 				ctx,
 				"audit.changes.append_failed",
@@ -42,45 +52,45 @@ func AppendChanges(
 
 			return fmt.Errorf("append change event %s: %w", change.EventID, err)
 		}
-
-		if err := outbox.WriteEncodedEvent(ctx, encoded); err != nil {
-			return err
-		}
 	}
 
 	return nil
 }
 
-// encodeChangeEvent builds and encodes the change event for change.
-func encodeChangeEvent(
+func appendChange(
+	ctx context.Context,
+	outbox *OutboxWriter,
 	operation audit.Event,
 	change audit.Change,
 	completedAt time.Time,
-) (audit.EncodedEvent, error) {
+	revisionMode bool,
+) error {
+	if revisionMode {
+		return appendRevisionChange(ctx, outbox, operation, change, completedAt)
+	}
+
 	event, err := audit.ChangeEvent(operation, change, completedAt)
 	if err != nil {
-		return audit.EncodedEvent{}, changeEncodeFailure("build", change, err)
+		return changeEncodingFailure(ctx, "build", change.EventID, err)
 	}
 
 	encoded, err := audit.EncodeEvent(event, nil)
 	if err != nil {
-		return audit.EncodedEvent{}, changeEncodeFailure("encode", change, err)
+		return changeEncodingFailure(ctx, "encode", change.EventID, err)
 	}
 
-	return encoded, nil
+	return outbox.WriteEncodedEvent(ctx, encoded)
 }
 
-// changeEncodeFailure logs and wraps err with the failed step and the event
-// ID of change.
-func changeEncodeFailure(step string, change audit.Change, err error) error {
-	slog.Error(
-		"audit.changes.encode_failed",
-		slog.String("step", step),
-		slog.String("event_id", change.EventID.String()),
-		slog.String("err", err.Error()),
+func changeEncodingFailure(ctx context.Context, step string, eventID uuid.UUID, err error) error {
+	slog.ErrorContext(
+		ctx,
+		"audit.change.encode_failed",
+		slog.String("event_id", eventID.String()),
+		slog.Any("err", err),
 	)
 
-	return fmt.Errorf("%s the change event %s: %w", step, change.EventID, err)
+	return fmt.Errorf("%s change event %s: %w", step, eventID, err)
 }
 
 // mutationAudit records changes for one write using one operation and base event ID.

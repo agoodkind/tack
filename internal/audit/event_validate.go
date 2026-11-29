@@ -37,14 +37,22 @@ func validateStoredEvent(event Event) error {
 // protected values against delta references.
 func validateEventContract(event Event, pairProtected bool) error {
 	var err error
-	switch event.Context.AuditFormatVersion {
-	case AuditFormatLegacy:
+	switch format := event.Context.AuditFormatVersion; {
+	case format != AuditFormatRevision && hasRevisionDigest(event.Delta):
+		err = errRevisionFormat
+	case format == AuditFormatLegacy:
 		err = validateLegacyEvent(event)
-	case AuditFormatComplete:
+	case format == AuditFormatComplete:
 		err = validateCompleteEvent(event)
+		if err == nil {
+			err = validateClassEvidence(event)
+		}
+
 		if err == nil && pairProtected {
 			err = validateProtected(event)
 		}
+	case format == AuditFormatRevision:
+		err = validateRevisionEvent(event)
 	default:
 		err = fmt.Errorf("audit format version %d is unsupported", event.Context.AuditFormatVersion)
 	}
@@ -154,11 +162,7 @@ func validateCompleteEvent(event Event) error {
 		return err
 	}
 
-	if err := validateOutcomeFields(event); err != nil {
-		return err
-	}
-
-	return validateClassEvidence(event)
+	return validateOutcomeFields(event)
 }
 
 func validatePhase(class OperationClass, phase Phase, outcome Outcome) error {
