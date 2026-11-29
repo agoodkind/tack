@@ -62,8 +62,10 @@ func buildYugabyteAccounts(ctx context.Context, dsn string) (accountRuntime, err
 		members:      postgres.NewOrgMemberRepo(pool),
 		databaseName: config.SQLBackendYugabyte,
 		postgresPool: pool,
-		ping:         func(ctx context.Context) error { return postgres.PingFreshConnection(ctx, pool) },
-		close:        pool.Close,
+		ping: func(ctx context.Context) error {
+			return postgres.PingFreshConnection(ctx, pool)
+		},
+		close: pool.Close,
 	}, nil
 }
 
@@ -94,6 +96,22 @@ func (accounts accountRuntime) readRecovery(productReads audit.ReadLifecycle) *a
 	return newAuditReadRecovery(productReads, audit.NewPoolReadLifecycle(accounts.postgresPool))
 }
 
+func (accounts accountRuntime) cachedPrincipals(
+	cfg *config.Config,
+	members *auth.CachedMembers,
+) (*auth.CachedTokenValidator, *auth.CachedUsers) {
+	tokens := auth.NewCachedTokenValidator(
+		accounts.tokens,
+		cfg.AuthTokenCacheLifetime,
+		cfg.AuthTokenCacheSize,
+	)
+	users := auth.NewCachedUsers(accounts.users, cfg.AuthUserCacheLifetime, cfg.AuthUserCacheSize)
+	// A cold request reads the token and its holder's org set in one query.
+	tokens.PrimeMembers(members)
+
+	return tokens, users
+}
+
 func buildAuthMiddleware(
 	cfg *config.Config,
 	tokenRepo auth.TokenValidator,
@@ -102,6 +120,7 @@ func buildAuthMiddleware(
 ) func(http.Handler) http.Handler {
 	if cfg.Env == "development" {
 		slog.Warn("dev_auth.enabled")
+
 		return auth.DevBearer(orgMembers, recorder)
 	}
 
