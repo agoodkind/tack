@@ -136,9 +136,13 @@ func Available(ctx context.Context, migrationsFS fs.FS) ([]Migration, error) {
 // exists and considers only rows with is_applied when reading the highest
 // applied version.
 func Read(ctx context.Context, dsn string, migrationsFS fs.FS) (Status, error) {
-	return readStatus(ctx, migrationsFS, func() (bool, int64, error) {
-		return readApplied(ctx, dsn)
-	})
+	return readStatus(
+		ctx,
+		migrationsFS,
+		func() (bool, int64, error) {
+			return readApplied(ctx, dsn)
+		},
+	)
 }
 
 func readStatus(
