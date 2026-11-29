@@ -16,6 +16,10 @@ import (
 	"goodkind.io/tack/internal/domain/user"
 )
 
+var errInvalidAuthTokenID = errors.New(
+	"--id is not a token id; pass the id from token-list or token-create, never the bearer value",
+)
+
 // AuthTokenRevocation is what one revocation removed.
 type AuthTokenRevocation struct {
 	Token  *token.Token
@@ -26,6 +30,8 @@ type AuthTokenRevocation struct {
 // RevokeAuthToken looks up the token, its user regardless of active status,
 // and its organization, then deletes it through TokenRepo.Delete. The
 // repository reads the audit operation from ctx.
+//
+//	revoked, err := RevokeAuthToken(ctx, repositories, tokenID)
 func RevokeAuthToken(
 	ctx context.Context,
 	repos *accounts.Repositories,
@@ -123,9 +129,7 @@ func runAuthTokenRevoke(
 			slog.String("err", "--id is not a token id"),
 		)
 
-		return errors.New(
-			"--id is not a token id; pass the id from token-list or token-create, never the bearer value",
-		)
+		return errInvalidAuthTokenID
 	}
 
 	repos, err := authTokenRepositories(ctx, factory)

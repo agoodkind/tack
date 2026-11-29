@@ -80,6 +80,12 @@ func tiDBOrgsExist(ctx context.Context, dsn string) (bool, error) {
 	const query = "SELECT EXISTS(SELECT 1 FROM tack.org_members LIMIT 1)"
 	var exists bool
 	if err := database.QueryRowContext(ctx, query).Scan(&exists); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"seed.tidb_org_check_failed",
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
 		return false, fmt.Errorf("check TiDB organizations after running server migrate: %w", err)
 	}
 
