@@ -2,6 +2,7 @@ package runtime
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -16,6 +17,8 @@ import (
 	"goodkind.io/tack/internal/domain/user"
 	"goodkind.io/tack/internal/telemetry"
 )
+
+var errAccountBackend = errors.New("unsupported SQL backend")
 
 type accountRuntime struct {
 	users        user.Repository
@@ -34,13 +37,22 @@ func buildAccounts(ctx context.Context, cfg *config.Config) (accountRuntime, err
 	case "", config.SQLBackendYugabyte:
 		return buildYugabyteAccounts(ctx, cfg.DatabaseURL)
 	default:
-		return accountRuntime{}, fmt.Errorf("unsupported SQL backend %q", cfg.SQLBackend)
+		err := fmt.Errorf("SQL backend %q: %w", cfg.SQLBackend, errAccountBackend)
+		slog.ErrorContext(ctx, "server.account_backend_invalid", slog.Any("err", err))
+
+		return accountRuntime{}, err
 	}
 }
 
 func buildYugabyteAccounts(ctx context.Context, dsn string) (accountRuntime, error) {
-	pool, err := postgres.NewPool(ctx, dsn, &telemetry.CountingQueryTracer{Next: &telemetry.QueryTracer{}})
+	pool, err := postgres.NewPool(
+		ctx,
+		dsn,
+		&telemetry.CountingQueryTracer{Next: &telemetry.QueryTracer{}},
+	)
 	if err != nil {
+		slog.ErrorContext(ctx, "server.yugabyte_accounts_failed", slog.Any("err", err))
+
 		return accountRuntime{}, fmt.Errorf("open Yugabyte accounts: %w", err)
 	}
 
@@ -58,6 +70,8 @@ func buildYugabyteAccounts(ctx context.Context, dsn string) (accountRuntime, err
 func buildTiDBAccounts(ctx context.Context, dsn string) (accountRuntime, error) {
 	pool, err := tidb.NewPool(ctx, dsn)
 	if err != nil {
+		slog.ErrorContext(ctx, "server.tidb_accounts_failed", slog.Any("err", err))
+
 		return accountRuntime{}, fmt.Errorf("open TiDB accounts: %w", err)
 	}
 
