@@ -4,7 +4,9 @@ package tidb
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"log/slog"
 	"time"
 
 	"github.com/go-sql-driver/mysql"
@@ -16,13 +18,17 @@ const (
 	connectionLifetime = 5 * time.Minute
 )
 
+var errMissingConnectionString = errors.New("set a TiDB connection string")
+
 func connectionConfig(dsn string) (*mysql.Config, error) {
 	if dsn == "" {
-		return nil, fmt.Errorf("set a TiDB connection string")
+		return nil, errMissingConnectionString
 	}
 
 	config, err := mysql.ParseDSN(dsn)
 	if err != nil {
+		slog.Error("tidb.connection_config_failed", slog.String("err", databaseErrorKind(err)))
+
 		return nil, fmt.Errorf("parse TiDB connection string: %w", err)
 	}
 
@@ -34,10 +40,15 @@ func connectionConfig(dsn string) (*mysql.Config, error) {
 
 	config.Params["time_zone"] = "'+00:00'"
 	config.Params["tidb_txn_mode"] = "'pessimistic'"
+
 	return config, nil
 }
 
-// NewPool opens and checks a TiDB connection pool without applying migrations.
+// NewPool opens a TiDB pool without applying migrations.
+//
+// The pool reads timestamps in UTC and uses pessimistic transactions.
+//
+//	database, err := NewPool(ctx, dsn)
 func NewPool(ctx context.Context, dsn string) (*sql.DB, error) {
 	config, err := connectionConfig(dsn)
 	if err != nil {
@@ -50,6 +61,12 @@ func NewPool(ctx context.Context, dsn string) (*sql.DB, error) {
 func openPool(ctx context.Context, config *mysql.Config) (*sql.DB, error) {
 	connector, err := mysql.NewConnector(config)
 	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"tidb.connection_open_failed",
+			slog.String("err", databaseErrorKind(err)),
+		)
+
 		return nil, fmt.Errorf("create TiDB connector: %w", err)
 	}
 
@@ -60,8 +77,45 @@ func openPool(ctx context.Context, config *mysql.Config) (*sql.DB, error) {
 
 	if err := database.PingContext(ctx); err != nil {
 		_ = database.Close()
+
 		return nil, fmt.Errorf("ping TiDB: %w", err)
 	}
 
 	return database, nil
+}
+
+// PingFreshConnection probes TiDB outside the shared pool.
+//
+// The probe opens a separate connection and closes it after the check.
+//
+//	err := PingFreshConnection(ctx, dsn)
+func PingFreshConnection(ctx context.Context, dsn string) error {
+	pool, err := NewPool(ctx, dsn)
+	if err != nil {
+		return err
+	}
+
+	if err := pool.Close(); err != nil {
+		slog.ErrorContext(
+			ctx,
+			"tidb.probe_close_failed",
+			slog.String("err", databaseErrorKind(err)),
+		)
+
+		return fmt.Errorf("close TiDB probe connection: %w", err)
+	}
+
+	return nil
+}
+
+func databaseErrorKind(err error) string {
+	if databaseError, ok := errors.AsType[*mysql.MySQLError](err); ok {
+		return fmt.Sprintf(
+			"SQLSTATE %s (%d)",
+			string(databaseError.SQLState[:]),
+			databaseError.Number,
+		)
+	}
+
+	return fmt.Sprintf("%T", err)
 }
