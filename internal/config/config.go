@@ -29,6 +29,9 @@ type Config struct {
 	// ops backfill once-node-integrity to this directory.
 	RepairDir string `env:"TACK_REPAIR_DIR"`
 
+	// TiDBCutoverSourceDSN connects to the frozen source during import.
+	TiDBCutoverSourceDSN string `env:"TACK_TIDB_CUTOVER_SOURCE_DSN"`
+
 	// telemetry.Setup passes these settings to gklog without branching on ENV.
 	// Empty log paths use the XDG state directory. A path of "-" disables its
 	// file handler. Zero backup and age limits retain append-only history.
