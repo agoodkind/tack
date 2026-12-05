@@ -31,13 +31,14 @@ spec:
             - --operator-service
             - {{ required "app.identity is required" .Values.app.identity | quote }}
           {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" .) "PORT" "8000" "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "DATABASE_URL_FILE" "/run/tack/DATABASE_URL" "AUDIT_OPERATOR_DSN_FILE" "/run/tack/AUDIT_OPERATOR_DSN" "AUDIT_KAFKA_BROKERS" (required "kafkaBootstrap is required" .Values.kafkaBootstrap) "AUDIT_KAFKA_TOPIC" .Values.auditTopic }}
-          {{- if or .Values.settings.OPENSEARCH_ENDPOINT .Values.app.settings.OPENSEARCH_ENDPOINT }}
+          {{- $settings := mergeOverwrite (deepCopy .Values.settings) .Values.app.settings }}
+          {{- if $settings.OPENSEARCH_ENDPOINT }}
           {{- $_ := set $fixed "OPENSEARCH_PASSWORD_FILE" "/run/tack/OPENSEARCH_PASSWORD" }}
           {{- $_ := set $fixed "OPENSEARCH_CURSOR_KEY_FILE" "/run/tack/OPENSEARCH_CURSOR_KEY" }}
           {{- $_ := set $fixed "OPENSEARCH_CA" "/run/tack/search-ca.crt" }}
           {{- end }}
           env:
-            {{- include "tack.environment" (dict "shared" .Values.settings "workload" .Values.app.settings "fixed" $fixed) | nindent 12 }}
+            {{- include "tack.environment" (dict "shared" $settings "workload" (dict) "fixed" $fixed) | nindent 12 }}
           ports:
             - name: http
               containerPort: 8000
