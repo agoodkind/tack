@@ -17,7 +17,9 @@ import (
 //
 // A missing token returns domain.ErrNotFound.
 //
-//	err := tokens.Delete(ctx, orgID, tokenID)
+// For an existing token labeled "CI":
+//   - A successful commit deletes the token and queues auth.token_revoke.
+//   - If the audit insert fails, the transaction restores the token row.
 func (repo *TokenRepo) Delete(ctx context.Context, orgID, tokenID uuid.UUID) error {
 	operation, err := accountOperation(ctx, audit.VerbAuthTokenRevoke, orgID)
 	if err != nil {

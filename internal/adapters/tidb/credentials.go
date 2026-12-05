@@ -16,7 +16,9 @@ import (
 //
 // Each record contains token metadata without the bearer value.
 //
-//	records, err := tokens.List(ctx, userID)
+// For a user with tokens created at 09:00 and 10:00 UTC:
+//   - The 10:00 UTC token appears first.
+//   - An expired token still appears until an operator revokes it.
 func (repo *TokenRepo) List(ctx context.Context, userID uuid.UUID) ([]*token.Token, error) {
 	const query = "SELECT " + authFields + " FROM tack.api_tokens WHERE user_id = ? ORDER BY created_at DESC"
 	rows, err := repo.db.QueryContext(ctx, query, userID[:])
@@ -57,7 +59,9 @@ func (repo *TokenRepo) List(ctx context.Context, userID uuid.UUID) ([]*token.Tok
 //
 // The read leaves the last used timestamp unchanged.
 //
-//	record, err := tokens.GetByID(ctx, tokenID)
+// Looking up a token that expired yesterday has these results:
+//   - GetByID returns its metadata for inspection or revocation.
+//   - Validate rejects its bearer value with domain.ErrUnauthenticated.
 func (repo *TokenRepo) GetByID(ctx context.Context, tokenID uuid.UUID) (*token.Token, error) {
 	const query = "SELECT " + authFields + " FROM tack.api_tokens WHERE id = ?"
 	record, err := readToken(ctx, repo.db.QueryRowContext(ctx, query, tokenID[:]))

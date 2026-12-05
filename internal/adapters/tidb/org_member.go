@@ -22,7 +22,9 @@ type OrgMemberRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
+//	defer database.Close()
 //	members := NewOrgMemberRepo(database)
+//	users := NewUserRepo(database)
 func NewOrgMemberRepo(db *sql.DB) *OrgMemberRepo {
 	return &OrgMemberRepo{db: db}
 }
@@ -33,7 +35,9 @@ const memberColumns = "id, org_id, user_id, role, created_at"
 //
 // The write commits with its audit event. An unchanged role skips the write.
 //
-//	err := members.AddMember(ctx, member)
+// For an existing member with role 15:
+//   - Requesting role 20 updates the membership and queues org.member_role_set.
+//   - Requesting role 15 does not write a membership change or audit event.
 func (repo *OrgMemberRepo) AddMember(ctx context.Context, member *org.Member) error {
 	operation, err := accountOperation(ctx, audit.VerbOrgMemberAdd, member.OrgID)
 	if err != nil {
@@ -134,7 +138,9 @@ func saveMember(
 //
 // A missing membership returns domain.ErrNotFound.
 //
-//	err := members.RemoveMember(ctx, orgID, userID)
+// For a user with memberships in organizations A and B:
+//   - Removing the membership in A does not delete the membership in B.
+//   - If the audit insert fails, the transaction restores the membership in A.
 func (repo *OrgMemberRepo) RemoveMember(ctx context.Context, orgID, userID uuid.UUID) error {
 	operation, err := accountOperation(ctx, audit.VerbOrgMemberRemove, orgID)
 	if err != nil {

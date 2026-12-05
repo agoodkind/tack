@@ -22,7 +22,9 @@ type TokenRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
+//	defer database.Close()
 //	tokens := NewTokenRepo(database)
+//	members := NewOrgMemberRepo(database)
 func NewTokenRepo(db *sql.DB) *TokenRepo {
 	return &TokenRepo{db: db}
 }
@@ -33,7 +35,9 @@ const authFields = "id, user_id, label, last_used, expires_at, created_at"
 //
 // The lookup uses the token's SHA-256 digest.
 //
-//	record, err := tokens.Validate(ctx, raw)
+// At 10:00 UTC, a matching token has these results:
+//   - A token that expires at 10:01 UTC authenticates.
+//   - A token that expires at 10:00 UTC returns domain.ErrUnauthenticated.
 func (repo *TokenRepo) Validate(ctx context.Context, raw string) (*token.Token, error) {
 	const query = "SELECT " + authFields + " FROM tack.api_tokens WHERE token_hash = ?" +
 		" AND (expires_at IS NULL OR expires_at > UTC_TIMESTAMP(6))"
@@ -60,7 +64,10 @@ func (repo *TokenRepo) Validate(ctx context.Context, raw string) (*token.Token, 
 //
 // The query reads both records in one statement.
 //
-//	record, orgIDs, err := tokens.ValidateWithOrgs(ctx, raw)
+// For a valid token belonging to a user in organizations A and B:
+//   - The result contains the token and both organization IDs.
+//   - After removing both memberships, the result still contains the token
+//     and an empty organization list.
 func (repo *TokenRepo) ValidateWithOrgs(
 	ctx context.Context,
 	raw string,
