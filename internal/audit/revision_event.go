@@ -25,10 +25,12 @@ var (
 
 // RevisionEvent builds an audit event with SHA-256 digests of a record change.
 //
-// The digests cover the exact JSON that the writer supplies. The event keeps
-// actor identity, target identity, and the details needed to order the change.
+// RevisionEvent hashes the exact JSON that the writer supplies. It records
+// actor and target IDs, operation IDs, and timestamps without record values.
 //
-//	event, err := RevisionEvent(operation, change, completedAt)
+//   - Creating a record sets AfterSHA256 and leaves BeforeSHA256 empty.
+//   - Updating a record sets both digests from the supplied versions.
+//   - Deleting a record sets BeforeSHA256 and leaves AfterSHA256 empty.
 func RevisionEvent(operation Event, change Change, completedAt time.Time) (Event, error) {
 	if err := ValidateChange(change); err != nil {
 		return Event{}, changeEventFailure(change, err)
