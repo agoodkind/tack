@@ -1,0 +1,194 @@
+{{- $namespace := required "set the Tack release namespace" (.Values | get "namespace" "") }}
+{{- $images := readFile "images.json" | fromYaml }}
+{{- $foundationdb := .Values.foundationdb }}
+{{- $seaweedfs := .Values.seaweedfs }}
+{{- $tidb := .Values | get "tidb" (dict) }}
+{{- $kafkaCluster := .Values.kafka | get "clusterName" "tack-kafka" }}
+{{- $storageClass := required "set storageClass to the retained data storage class" (.Values | get "storageClass" "") }}
+{{- $searchConfig := index (.Values.opensearch | get "config" (dict)) "opensearch.yml" | default "{}" | fromYaml }}
+{{- $_ := set $searchConfig "network.host" "::" }}
+{{- $_ := set $searchConfig "cluster.name" (.Values.opensearch | get "clusterName" "opensearch-cluster") }}
+helmDefaults:
+  wait: true
+  waitForJobs: true
+  timeout: 600
+
+releases:
+{{- if ($tidb | get "enabled" false) }}
+  - name: tack-tidb
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack-tidb
+    values:
+      - {{ $tidb | toYaml | nindent 8 | trim }}
+      - storageClass: {{ $storageClass | quote }}
+{{- end }}
+
+  - name: foundationdb-operator
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/foundationdb-operator
+    values:
+      - engineVersion: {{ $foundationdb | get "engine" dict | get "version" "7.4.6" | quote }}
+        backup:
+          {{- $foundationdb | get "backup" (dict "enabled" false) | toYaml | nindent 10 }}
+
+  - name: strimzi
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/strimzi-kafka-operator-helm-3-chart-1.3.1.tgz
+
+  - name: tack-fdb
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack-foundationdb
+    needs:
+      - {{ printf "%s/foundationdb-operator" $namespace | quote }}
+    values:
+      - {{ $foundationdb | toYaml | nindent 8 | trim }}
+
+  - name: tack-kafka
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack-kafka
+    needs:
+      - {{ printf "%s/strimzi" $namespace | quote }}
+    values:
+      - {{ .Values.kafka | toYaml | nindent 8 | trim }}
+
+  - name: tack-opensearch
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/opensearch-3.8.0.tgz
+    values:
+      - {{ .Values.opensearch | toYaml | nindent 8 | trim }}
+      - image:
+          tag: "3.8.0"
+        networkHost: "::"
+        config:
+          opensearch.yml: |
+            {{- $searchConfig | toYaml | nindent 12 }}
+        persistence:
+          enabled: true
+          storageClass: {{ $storageClass | quote }}
+        service:
+          ipFamilyPolicy: SingleStack
+          ipFamilies: [IPv6]
+
+  - name: tack-seaweedfs
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/seaweedfs-4.45.0.tgz
+    values:
+      - {{ $seaweedfs | toYaml | nindent 8 | trim }}
+      - master:
+          data:
+            type: persistentVolumeClaim
+            storageClass: {{ $storageClass | quote }}
+          logs:
+            type: emptyDir
+        filer:
+          data:
+            type: persistentVolumeClaim
+            storageClass: {{ $storageClass | quote }}
+          logs:
+            type: emptyDir
+        volume:
+          dataDirs:
+            - name: data
+              type: persistentVolumeClaim
+              storageClass: {{ $storageClass | quote }}
+              size: {{ required "set seaweedfsVolumeSize" (.Values | get "seaweedfsVolumeSize" "") | quote }}
+          logs:
+            type: emptyDir
+        s3:
+          enabled: true
+          enableAuth: true
+          existingConfigSecret: {{ required "set the SeaweedFS S3 credentials Secret" ($seaweedfs | get "s3.existingConfigSecret" "") | quote }}
+          logs:
+            type: emptyDir
+
+  - name: tack-migrations
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack
+    needs:
+      - {{ printf "%s/tack-fdb" $namespace | quote }}
+      - {{ printf "%s/tack-kafka" $namespace | quote }}
+      - {{ printf "%s/tack-opensearch" $namespace | quote }}
+      - {{ printf "%s/tack-seaweedfs" $namespace | quote }}
+    hooks:
+      - events: [presync]
+        command: kubectl
+        args:
+          - --namespace
+          - {{ $namespace | quote }}
+          - wait
+          - --for=jsonpath={.status.health.available}=true
+          - --timeout=600s
+          - foundationdbcluster/tack-fdb
+      - events: [presync]
+        command: kubectl
+        args:
+          - --namespace
+          - {{ $namespace | quote }}
+          - wait
+          - --for=condition=Ready
+          - --timeout=600s
+          - {{ printf "kafka/%s" $kafkaCluster | quote }}
+    values:
+      - {{ .Values.tack | toYaml | nindent 8 | trim }}
+      - images:
+          server: {{ $images.server | quote }}
+          consumer: {{ $images.consumer | quote }}
+        workloadsEnabled: false
+        migrationsEnabled: true
+        foundationdb:
+          configMap: tack-fdb-config
+
+  - name: tack
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack
+    needs:
+      - {{ printf "%s/tack-migrations" $namespace | quote }}
+    values:
+      - {{ .Values.tack | toYaml | nindent 8 | trim }}
+      - images:
+          server: {{ $images.server | quote }}
+          consumer: {{ $images.consumer | quote }}
+        workloadsEnabled: true
+        migrationsEnabled: false
+        foundationdb:
+          configMap: tack-fdb-config
+        kafkaBootstrap: {{ printf "%s-kafka-bootstrap:9092" $kafkaCluster | quote }}
+
+  - name: tack-tunnel
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/cloudflare-tunnel-remote
+    needs:
+      - {{ printf "%s/tack" $namespace | quote }}
+    values:
+      - {{ .Values.tunnel | toYaml | nindent 8 | trim }}
+      - image:
+          repository: docker.io/cloudflare/cloudflared
+          digest: sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+
+  - name: tack-monitoring
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/kube-prometheus-stack-94.2.1.tgz
+    values:
+      - {{ .Values.monitoring | toYaml | nindent 8 | trim }}
+      - nodeExporter:
+          enabled: false
+        alertmanager:
+          alertmanagerSpec:
+            storage:
+              volumeClaimTemplate:
+                spec:
+                  storageClassName: {{ $storageClass | quote }}
+                  accessModes: [ReadWriteOnce]
+                  resources:
+                    requests:
+                      storage: {{ required "set alertmanagerVolumeSize" (.Values | get "alertmanagerVolumeSize" "") | quote }}
+{{- $seaweedfsBackup := .Values | get "seaweedfsBackup" (dict) }}
+{{- if $seaweedfsBackup.enabled }}
+  - name: tack-seaweedfs-backup
+    namespace: {{ $namespace | quote }}
+    chart: ./charts/tack-seaweedfs-backup
+    needs:
+      - {{ printf "%s/tack-seaweedfs" $namespace | quote }}
+    values:
+      - {{ $seaweedfsBackup | toYaml | nindent 8 | trim }}
+{{- end }}

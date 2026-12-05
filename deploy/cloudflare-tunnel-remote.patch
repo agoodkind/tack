@@ -1,0 +1,85 @@
+diff -rU0 -N original/templates/deployment.yaml cloudflare-tunnel-remote/templates/deployment.yaml
+--- original/templates/deployment.yaml	2026-11-28 19:17:24
++++ cloudflare-tunnel-remote/templates/deployment.yaml	2026-11-28 19:33:20
+@@ -11,0 +12 @@
++      app.kubernetes.io/instance: {{ .Release.Name | quote }}
+@@ -14,0 +16 @@
++      {{- with .Values.podAnnotations }}
+@@ -16,3 +17,0 @@
+-        # These are here so the deployment rolls when the config or secret change.
+-        checksum/secret: {{ .Values.cloudflare.tunnel_token | sha256sum }}
+-        {{- with .Values.podAnnotations }}
+@@ -20 +19 @@
+-        {{- end }}
++      {{- end }}
+@@ -22,0 +22 @@
++        app.kubernetes.io/instance: {{ .Release.Name | quote }}
+@@ -27,0 +28,3 @@
++      automountServiceAccountToken: false
++      securityContext:
++        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+@@ -30 +33 @@
+-        image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default "latest" }}"
++        image: {{ printf "%s@%s" .Values.image.repository (required "image.digest is required" .Values.image.digest) | quote }}
+@@ -36,0 +40,2 @@
++          - --edge-ip-version
++          - auto
+@@ -38 +42,0 @@
+-          # The address 0.0.0.0:2000 allows any pod in the namespace.
+@@ -40 +44 @@
+-          - 0.0.0.0:2000
++          - "[::]:2000"
+@@ -46,3 +50,3 @@
+-              name: {{ include "cloudflare-tunnel-remote.fullname" . }}
+-              key: tunnelToken
+-        livenessProbe:
++              name: {{ required "cloudflare.existingSecret is required" .Values.cloudflare.existingSecret | quote }}
++              key: {{ .Values.cloudflare.existingSecretKey | quote }}
++        startupProbe:
+@@ -49,0 +54,6 @@
++            path: /ready
++            port: 2000
++          failureThreshold: 30
++          periodSeconds: 5
++        readinessProbe:
++          httpGet:
+@@ -54,2 +64,7 @@
+-          failureThreshold: 1
+-          initialDelaySeconds: 10
++          failureThreshold: 3
++          periodSeconds: 5
++        livenessProbe:
++          httpGet:
++            path: /ready
++            port: 2000
++          failureThreshold: 6
+@@ -56,0 +72,4 @@
++        securityContext:
++          {{- toYaml .Values.securityContext | nindent 10 }}
++        resources:
++          {{- toYaml .Values.resources | nindent 10 }}
+diff -rU0 -N original/templates/secret.yaml cloudflare-tunnel-remote/templates/secret.yaml
+--- original/templates/secret.yaml	2026-11-28 19:17:24
++++ cloudflare-tunnel-remote/templates/secret.yaml	1969-12-31 16:00:00
+@@ -1,10 +0,0 @@
+-# This credentials secret allows cloudflared to authenticate itself
+-# to the Cloudflare infrastructure.
+-apiVersion: v1
+-kind: Secret
+-metadata:
+-  name: {{ include "cloudflare-tunnel-remote.fullname" . }}
+-  labels:
+-    {{- include "cloudflare-tunnel-remote.labels" . | nindent 4 }}
+-stringData:
+-  tunnelToken: {{ .Values.cloudflare.tunnel_token }}
+diff -rU0 -N original/values.yaml cloudflare-tunnel-remote/values.yaml
+--- original/values.yaml	2026-11-28 19:17:24
++++ cloudflare-tunnel-remote/values.yaml	2026-11-28 19:17:36
+@@ -5 +5,2 @@
+-  tunnel_token: ""
++  existingSecret: ""
++  existingSecretKey: tunnelToken
+@@ -10,2 +11 @@
+-  # If supplied, this overrides "latest"
+-  tag: ""
++  digest: ""
