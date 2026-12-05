@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain"
@@ -24,7 +25,7 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 
 	issue, err := ops.IssueAuthToken(
 		operatorContext(t.Context(), principal),
-		env.Ops.Pool,
+		accounts.NewYugabyte(env.Ops.Pool),
 		holder.Email,
 		"  integration ",
 	)
@@ -57,7 +58,7 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 
 	revocation, err := ops.RevokeAuthToken(
 		operatorContext(t.Context(), principal),
-		env.Ops.Pool,
+		accounts.NewYugabyte(env.Ops.Pool),
 		issue.Token.ID,
 	)
 	if err != nil || revocation.Holder.ID != holder.ID {
@@ -83,7 +84,7 @@ func TestAuthTokenIssueRefusesAnUnknownUser(t *testing.T) {
 
 	_, err := ops.IssueAuthToken(
 		operatorContext(t.Context(), authTokenTestPrincipal()),
-		env.Ops.Pool,
+		accounts.NewYugabyte(env.Ops.Pool),
 		"nobody-"+uuid.NewString()+"@example.invalid",
 		"integration",
 	)

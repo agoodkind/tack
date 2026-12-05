@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
 
+	"goodkind.io/tack/internal/adapters/accounts"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/adapters/postgres/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -101,14 +101,6 @@ func seedOp(factory *cli.Factory) clispec.Operation[seedInput] {
 	}
 }
 
-// enableSeedSearchWork turns on search work scheduling in the seed stores
-// when OPENSEARCH_ENDPOINT is set.
-func enableSeedSearchWork(cfg *config.Config, stores *fdbadapter.Stores) {
-	if cfg.SearchEndpoint != "" {
-		stores.EnableSearchWork()
-	}
-}
-
 // execSeed creates the initial user, org, and workspace using the generic Node
 // primitives. This is the one place in the system that references specific
 // NodeType names (via service.Seeder constants). It returns any fatal error to
@@ -119,44 +111,39 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("command", "seed"))
 	log := telemetry.L(ctx)
 
-	if err := migration.Migrate(ctx, cfg.DatabaseURL, migrations.FS); err != nil {
-		slog.ErrorContext(ctx, "seed.migrate_failed", slog.String("err", err.Error()))
+	if cfg.SQLBackend != config.SQLBackendTiDB {
+		if err := migration.Migrate(ctx, cfg.DatabaseURL, migrations.FS); err != nil {
+			slog.ErrorContext(ctx, "seed.migrate_failed", slog.String("err", err.Error()))
 
-		return fmt.Errorf("seed: migrate: %w", err)
+			return fmt.Errorf("seed: migrate: %w", err)
+		}
 	}
 
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, &telemetry.QueryTracer{})
+	accountRepos, err := accounts.Open(ctx, cfg)
 	if err != nil {
-		slog.ErrorContext(ctx, "seed.postgres_failed", slog.String("err", err.Error()))
-
-		return fmt.Errorf("seed: postgres: %w", err)
+		return fmt.Errorf("open seed account repositories: %w", err)
 	}
-	defer pool.Close()
+	defer accountRepos.Close()
 
-	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, pool)
+	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
 	if err != nil {
 		slog.ErrorContext(ctx, "seed.foundationdb_failed", slog.String("err", err.Error()))
 
 		return fmt.Errorf("seed: foundationdb: %w", err)
 	}
 
-	enableSeedSearchWork(cfg, fdbStores)
+	if cfg.SearchEndpoint != "" {
+		fdbStores.EnableSearchWork()
+	}
 
-	userRepo := postgres.NewUserRepo(pool)
-	tokenRepo := postgres.NewTokenRepo(pool)
-	members := postgres.NewOrgMemberRepo(pool)
 	seeder := service.NewSeeder(fdbStores.PropertyDefs, fdbStores.NodeTypes)
 
-	seededUser, err := ensureSeedUser(ctx, cfg, userRepo)
+	seededUser, err := ensureSeedUser(ctx, cfg, accountRepos.Users)
 	if err != nil {
 		return err
 	}
 
-	// An org does not have a parent; its orgID equals its node ID. Looking up
-	// an existing org by slug in node_by_property requires an orgID from the
-	// user's existing membership. First-time seeding creates an org when
-	// the user does not have any memberships.
-	existingOrgIDs, memberErr := members.ListOrgIDsForUser(ctx, seededUser.ID)
+	existingOrgIDs, memberErr := accountRepos.Members.ListOrgIDsForUser(ctx, seededUser.ID)
 	if memberErr != nil {
 		log.WarnContext(ctx, "seed.list_memberships_failed", "err", memberErr)
 	}
@@ -171,7 +158,7 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 		return err
 	}
 
-	if err := seedMembership(ctx, members, orgID, seededUser.ID); err != nil {
+	if err := seedMembership(ctx, accountRepos.Members, orgID, seededUser.ID); err != nil {
 		return err
 	}
 
@@ -192,7 +179,7 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	// Production authentication looks up the bearer's SHA-256 hash in api_tokens.
 	// ENV=development uses the raw user UUID without a token lookup.
 	// Print both credentials for selecting the one the environment requires.
-	if err := seedToken(ctx, cfg, tokenRepo, seededUser, orgID); err != nil {
+	if err := seedToken(ctx, cfg, accountRepos.Tokens, seededUser, orgID); err != nil {
 		return err
 	}
 
@@ -208,52 +195,4 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	)
 
 	return nil
-}
-
-// ensureSeedOrg returns the org that the node_by_property index of knownOrgID
-// lists for the seed slug, or the ID of a new org. It seeds the org's node
-// types and property definitions with SeedOrg before it creates a new org
-// node. After strict validation activates, CreateAtomic validates the org node
-// against the node type org of that org and refuses it when the type does not
-// exist.
-func ensureSeedOrg(
-	ctx context.Context,
-	stores *fdbadapter.Stores,
-	seeder *service.Seeder,
-	cfg *config.Config,
-	knownOrgID uuid.UUID,
-) (uuid.UUID, error) {
-	existing, err := findSeedNode(ctx, stores, "org", cfg.SeedOrgSlug, knownOrgID)
-	if err != nil {
-		return uuid.Nil, err
-	}
-
-	orgID := existing
-	if orgID == uuid.Nil {
-		orgID = seedNodeID("org", cfg.SeedOrgSlug, uuid.Nil)
-	}
-
-	if err := seeder.SeedOrg(ctx, orgID); err != nil {
-		slog.ErrorContext(ctx, "seed.org_definitions_failed", slog.String("err", err.Error()))
-
-		return uuid.Nil, fmt.Errorf("seed: seed org definitions: %w", err)
-	}
-
-	if existing != uuid.Nil {
-		return existing, nil
-	}
-
-	if err := createSeedNode(
-		ctx,
-		stores,
-		orgID,
-		"org",
-		cfg.SeedOrgSlug,
-		cfg.SeedOrgName,
-		uuid.Nil,
-	); err != nil {
-		return uuid.Nil, err
-	}
-
-	return orgID, nil
 }
