@@ -79,6 +79,10 @@ func MetadataOnlyAdmission(event Event) Event {
 		target := *event.Context.Target
 		target.Name = ""
 		target.Reference = ""
+		if target.Kind == TargetKindExternal {
+			target.Reference = event.Verb
+		}
+
 		if target.Kind == TargetKindResource && target.ID != uuid.Nil {
 			target.URI = revisionResourceURI + target.ID.String()
 		}
