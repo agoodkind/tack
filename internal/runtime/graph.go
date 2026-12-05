@@ -56,11 +56,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, fmt.Errorf("runtime: open accounts: %w", err)
 	}
 
-	fdbStores, err := fdbadapter.NewStores(
-		cfg.FDBClusterFile,
-		cfg.FDBTransactionTimeout,
-		accounts.postgresPool,
-	)
+	fdbStores, err := openRuntimeStores(ctx, cfg, accounts)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.foundationdb_failed", slog.String("err", err.Error()))
 		accounts.close()
