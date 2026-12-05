@@ -20,9 +20,8 @@ var migrationFiles embed.FS
 //
 // Migration previews read these files without opening a database.
 //
-//   - fs.ReadDir(files, ".") lists migration files at the returned root.
-//   - fs.ReadFile(files, "001_accounts.sql") reads the account
-//     schema migration.
+//   - [fs.ReadDir] with "." lists migration files at the returned root.
+//   - [fs.ReadFile] with "001_accounts.sql" reads the account schema migration.
 func Migrations() (fs.FS, error) {
 	migrations, err := fs.Sub(migrationFiles, "migrations")
 	if err != nil {
