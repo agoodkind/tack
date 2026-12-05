@@ -117,7 +117,7 @@ func readDatagenVerbPresence(
 	if err := requireDatagenLedgerReader(ctx, f); err != nil {
 		return report, err
 	}
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,

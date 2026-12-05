@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -41,17 +42,15 @@ func (r *Reader) ManifestParts(
 	orgID uuid.UUID,
 	eventID uuid.UUID,
 ) ([]ManifestPart, error) {
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT part_index, digest, payload FROM audit.event_parts
 		 WHERE org_id = $1 AND event_id = $2
 		 ORDER BY part_index ASC
 	`,
-			orgID,
-			eventID,
-		),
+		sql.Named("", orgID),
+		sql.Named("", eventID),
 	)
 	if err != nil {
 		slog.ErrorContext(

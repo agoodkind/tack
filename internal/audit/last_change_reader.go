@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"errors"
 	"fmt"
@@ -137,7 +138,7 @@ func (r *Reader) ReadNodeHistory(
 }
 
 func (r *Reader) checkNodeHistoryFilter(filter NodeHistoryFilter) error {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return errors.New("audit reader not configured")
 	}
 
@@ -159,19 +160,17 @@ func (r *Reader) nodeHistoryPage(
 	position historyPosition,
 	limit int,
 ) ([]Row, error) {
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			nodeHistoryPageStatement,
-			filter.OrgID,
-			filter.NodeID,
-			filter.NodeID.String(),
-			filter.Oldest,
-			position.eventTime,
-			position.seq,
-			position.eventID,
-			limit,
-		),
+	rows, err := r.queryLedger(
+		ctx,
+		nodeHistoryPageStatement,
+		sql.Named("", filter.OrgID),
+		sql.Named("", filter.NodeID),
+		sql.Named("", filter.NodeID.String()),
+		sql.Named("", filter.Oldest),
+		sql.Named("", position.eventTime),
+		sql.Named("", position.seq),
+		sql.Named("", position.eventID),
+		sql.Named("", limit),
 	)
 	if err != nil {
 		slog.ErrorContext(

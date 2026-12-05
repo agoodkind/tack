@@ -186,7 +186,7 @@ func runAuditExport(
 			return fmt.Errorf("audit export: --latest must be RFC3339: %w", err)
 		}
 
-		reader, err := audit.NewReader(ctx, factory.Cfg.AuditReaderDSN)
+		reader, err := factory.OpenAuditReader(ctx)
 		if err != nil {
 			slog.ErrorContext(ctx, "audit.export_reader_failed", slog.String("err", err.Error()))
 

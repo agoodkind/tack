@@ -135,7 +135,7 @@ func auditDLQReader(ctx context.Context, f *cli.Factory) (*audit.Reader, error) 
 		return nil, err
 	}
 
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.dlq.reader_open_failed", slog.String("err", err.Error()))
 
