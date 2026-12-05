@@ -42,7 +42,7 @@ func seedToken(
 		slog.ErrorContext(ctx, "seed.create_token_failed", slog.String("err", err.Error()))
 
 		return fmt.Errorf("seed: create token: %w", err)
-	default:
+	case cfg.SeedAPIToken == "":
 		_, _ = fmt.Fprintf(
 			os.Stdout,
 			"\nProduction-mode API token (copy now; not shown again):\n  %s\n",
@@ -56,8 +56,10 @@ func seedToken(
 		cfg.SeedEmail,
 		seededUser.ID,
 	)
-	_, _ = fmt.Fprintln(os.Stdout, "Add to MCP config:")
-	_, _ = fmt.Fprintln(os.Stdout, "  \"Authorization\": \"Bearer <token-above>\"")
+	if cfg.SeedAPIToken == "" {
+		_, _ = fmt.Fprintln(os.Stdout, "Add to MCP config:")
+		_, _ = fmt.Fprintln(os.Stdout, "  \"Authorization\": \"Bearer <token-above>\"")
+	}
 
 	return nil
 }
