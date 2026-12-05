@@ -26,14 +26,16 @@ type TableCopy struct {
 	Target int64  `json:"target"`
 }
 
-// Copy previews or copies a stopped source into a quiescent TiDB database.
+// Copy previews or copies YugabyteDB accounts and audit history into TiDB.
 //
-// The function reads a consistent source snapshot and commits one target page
-// at a time. A retry checks existing rows and inserts any missing rows.
+// Callers must stop source and target writers before calling Copy. Copy reads a
+// consistent source snapshot and commits one target page at a time.
 //
-// Example:
-//
-//	report, err := Copy(ctx, source, target, true)
+//   - With execute=false and 200 source rows versus 128 target rows, Copy
+//     reports both counts without inserting the remaining rows.
+//   - With execute=true, Copy verifies the existing 128 rows and inserts the
+//     remaining 72 rows. It rejects an existing row that differs from
+//     the source.
 func Copy(
 	ctx context.Context,
 	source *pgxpool.Pool,

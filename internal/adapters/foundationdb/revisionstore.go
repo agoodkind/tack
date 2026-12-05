@@ -54,7 +54,11 @@ func (s *Stores) EnableRevisionAudit(ctx context.Context) error {
 //
 // A TiDB application checks the marker before serving writes.
 //
-//	err := stores.RequireRevisionAudit(ctx)
+//   - With the marker absent, RequireRevisionAudit returns an error
+//     that tells the operator to finish the TiDB ledger cutover.
+//   - After EnableRevisionAudit commits, RequireRevisionAudit returns nil.
+//   - If the marker contains an unsupported value, RequireRevisionAudit
+//     rejects it.
 func (s *Stores) RequireRevisionAudit(ctx context.Context) error {
 	check := func(transaction fdb.Transaction) error {
 		enabled, err := revisionAuditEnabled(ctx, transaction)
