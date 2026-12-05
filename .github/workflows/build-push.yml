@@ -178,6 +178,77 @@ jobs:
           DIGEST_DIRECTORY: ${{ runner.temp }}/digests
         run: bash scripts/image-manifest.sh
 
+  publish-latest:
+    name: Images / Publish latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: tack-image-latest
+      queue: max
+    outputs:
+      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' }}
+    steps:
+      - name: Read protected main
+        id: main
+        uses: octokit/request-action@v3.0.0
+        with:
+          route: GET /repos/${{ github.repository }}/branches/main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish tack-server latest
+        id: server
+        if: >-
+          fromJSON(steps.main.outputs.data).protected == true &&
+          fromJSON(steps.main.outputs.data).commit.sha == github.sha
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-server
+          target: ${{ github.sha }}
+          tags: latest
+      - name: Publish tack-audit-consumer latest
+        id: audit
+        if: steps.server.outcome == 'success'
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-audit-consumer
+          target: ${{ github.sha }}
+          tags: latest
+
+  request-deployments:
+    name: Deployment / Request Terrakube deployments
+    needs: publish-latest
+    if: >-
+      needs.publish-latest.outputs.published == 'true' &&
+      vars.TERRAKUBE_IMAGE_DEPLOYMENT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      CONFIGS_REPOSITORY: configs
+    steps:
+      - name: Authorize Configs workflow dispatch
+        id: dispatch
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.TERRAKUBE_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TERRAKUBE_DISPATCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ env.CONFIGS_REPOSITORY }}
+          permission-actions: write
+
+      - name: Request deployment after both images publish
+        uses: octokit/request-action@v3.0.0
+        with:
+          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/terrakube-queue.yml/dispatches
+          ref: main
+          inputs: '{"source_repository":"${{ github.repository }}"}'
+        env:
+          GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
+
   release:
     name: Release
     needs: build
