@@ -60,10 +60,14 @@ fetch_image_digest() {
 
 resolve_image_reference() {
     local image_repository="$1"
+    local image_name="${image_repository##*/}"
     local image_digest
 
-    if ! image_digest="$(fetch_image_digest "${image_repository}:${GITHUB_SHA}")"; then
-        return 1
+    if [[ -n "${RELEASE_INDEX_DIRECTORY:-}" ]]; then
+        image_digest=$(jq --exit-status --raw-output '."containerimage.descriptor".digest' \
+            "${RELEASE_INDEX_DIRECTORY}/${image_name}.json")
+    else
+        image_digest=$(fetch_image_digest "${image_repository}:${GITHUB_SHA}")
     fi
     if [[ ! "$image_digest" =~ ^sha256:[0-9a-f]{64}$ ]]; then
         printf 'The image %s did not return a SHA-256 digest.\n' "$image_repository" >&2
@@ -126,6 +130,10 @@ main() {
         publish_release_notes "$notes"
     fi
     verify_release
+    if [[ -n "${KUBERNETES_IMAGES:-}" ]]; then
+        jq --null-input --arg server "$server_reference" --arg consumer "$audit_reference" \
+            '{$server, $consumer}' > "$KUBERNETES_IMAGES"
+    fi
 }
 
 main
