@@ -16,9 +16,11 @@ const TiDBOutboxGroupCount = 256
 
 // TiDBOutboxGroup assigns every event in one org and shard to the same group.
 //
-// The publisher locks the returned group before it reads pending events.
+// A publisher locks the returned group before reading pending events.
 //
-//	group := TiDBOutboxGroup(orgID, shard)
+//   - Two events with the same organization and shard use the same lock.
+//   - Different organizations can share a group; a group does not identify
+//     one organization.
 func TiDBOutboxGroup(orgID uuid.UUID, shard int16) int16 {
 	return int16((int64(crc32.ChecksumIEEE(orgID[:])) + int64(shard)) % TiDBOutboxGroupCount)
 }
@@ -27,9 +29,12 @@ const insertTiDBEvent = "INSERT INTO audit.pending_events (group_id, event_id, e
 
 // QueueTiDBEvent inserts an event inside an account change transaction.
 //
-// The caller commits the change and its audit event together.
+// QueueTiDBEvent does not commit the transaction; the caller decides whether
+// to save the account change and its event.
 //
-//	err := QueueTiDBEvent(ctx, transaction, event)
+//   - Committing a token creation transaction saves the token and its
+//     pending event.
+//   - Rolling back that transaction discards both inserts.
 func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event Event) error {
 	group, raw, err := prepareTiDBEvent(ctx, event)
 	if err != nil {
@@ -58,9 +63,11 @@ func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event Event) error
 
 // WriteTiDBEvent inserts one event without an account change.
 //
-// The caller records an attempt before it performs the audited operation.
+// Callers record an attempt before performing the audited operation.
 //
-//	err := WriteTiDBEvent(ctx, database, event)
+//   - A valid event inserts one row into audit.pending_events.
+//   - An event that fails validation returns an error before issuing
+//     the insert.
 func WriteTiDBEvent(ctx context.Context, database *sql.DB, event Event) error {
 	group, raw, err := prepareTiDBEvent(ctx, event)
 	if err != nil {
