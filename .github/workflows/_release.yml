@@ -68,7 +68,7 @@ jobs:
         with:
           version: v3.18.6
       - id: publish
-        name: Publish the verified chart to GHCR
+        name: Publish Tack TiDB Helm chart to GHCR
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: |

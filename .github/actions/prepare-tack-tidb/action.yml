@@ -1,0 +1,22 @@
+name: Prepare Tack TiDB dependencies
+description: Install Helm and verify TiDB Operator files for Tack TiDB.
+runs:
+  using: composite
+  steps:
+    - uses: azure/setup-helm@v4
+      with:
+        version: v3.18.6
+    - name: Download TiDB Operator Helm chart
+      shell: bash
+      working-directory: deploy/charts/tack-tidb
+      run: |
+        mkdir -p charts
+        helm pull tidb-operator --repo https://charts.pingcap.com --version v1.6.6 --destination charts
+    - name: Download TiDB Operator resource definitions
+      shell: bash
+      working-directory: deploy/charts/tack-tidb
+      run: curl --fail --location --retry 3 --create-dirs --output crds/pingcap.yaml https://raw.githubusercontent.com/pingcap/tidb-operator/edf76fd646cbbb0c97e4eed51456bfedc24a4ca7/manifests/crd.yaml
+    - name: Verify TiDB Operator checksums
+      shell: bash
+      working-directory: deploy/charts/tack-tidb
+      run: sha256sum --check upstream.sha256
