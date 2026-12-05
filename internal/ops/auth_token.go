@@ -74,13 +74,16 @@ func authTokenHolder(
 	return holder, nil
 }
 
-// IssueAuthToken finds an active user and organization, generates a bearer
-// value, and creates the token through TokenRepo.CreateWithID with a new
-// UUIDv7 ID. The repository reads the audit operation from ctx. IssueAuthToken
-// returns the bearer in Raw for the command to display once; the database
-// stores only its hash.
+// IssueAuthToken creates a token for an active user and returns its bearer
+// value.
 //
-//	issued, err := IssueAuthToken(ctx, repositories, email, label)
+// TokenRepo.CreateWithID assigns the supplied UUIDv7 and records the audit
+// operation from ctx. The database stores the bearer hash; Raw contains the
+// bearer value for the command to display once.
+//
+// For alex@example.test and the label " CI ":
+//   - An active account with an organization receives a token labeled "CI".
+//   - An inactive account cannot receive a new token.
 func IssueAuthToken(
 	ctx context.Context,
 	repos *accounts.Repositories,
