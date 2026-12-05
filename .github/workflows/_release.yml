@@ -64,11 +64,11 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           name: tack-tidb-chart
-      - uses: azure/setup-helm@v4
+      - uses: azure/setup-helm@v5
         with:
-          version: v3.18.6
+          version: v4.3.2
       - id: publish
-        name: Publish the verified chart to GHCR
+        name: Publish Tack TiDB Helm chart to GHCR
         env:
           GHCR_TOKEN: ${{ github.token }}
         run: |

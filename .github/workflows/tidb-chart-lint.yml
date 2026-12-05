@@ -1,0 +1,24 @@
+name: Lint Tack TiDB Helm chart
+
+on:
+  pull_request:
+    paths:
+      - deploy/charts/tack-tidb/**
+      - .github/actions/prepare-tack-tidb/action.yml
+      - .github/workflows/tidb-chart-lint.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare-tack-tidb
+      - name: Lint Tack TiDB Helm chart
+        working-directory: deploy/charts/tack-tidb
+        run: helm lint . -f ci/values.yaml
