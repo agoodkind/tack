@@ -51,11 +51,11 @@ func NewReader(ctx context.Context, dsn string) (*Reader, error) {
 
 // Close releases the ledger reader's connection pool.
 //
-// Close accepts a nil reader.
+// Command cleanup can call Close after successful or incomplete initialization.
 //
-// Example:
-//
-//	defer reader.Close()
+//   - After NewTiDBReader succeeds, Close closes the supplied SQL pool.
+//   - After NewReader succeeds, Close closes its PostgreSQL pool.
+//   - If initialization leaves the reader nil, Close returns without a panic.
 func (r *Reader) Close() {
 	if r != nil && r.tidb != nil {
 		_ = r.tidb.Close()

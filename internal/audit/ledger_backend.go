@@ -24,11 +24,15 @@ var (
 
 // NewTiDBReader opens the ledger with a TiDB reader pool.
 //
-// The reader owns the pool after a successful call. Close releases it.
-//
-// Example:
+// Reader.Close closes the supplied pool after successful initialization.
+// Callers must close the pool themselves if the startup ping fails.
 //
 //	reader, err := NewTiDBReader(ctx, readerPool)
+//	if err != nil {
+//		_ = readerPool.Close()
+//		return err
+//	}
+//	defer reader.Close()
 func NewTiDBReader(ctx context.Context, pool *sql.DB) (*Reader, error) {
 	if pool == nil {
 		return nil, errTiDBReaderPool
