@@ -214,8 +214,8 @@ jobs:
           TACK_MAIN_SHA: ${{ steps.main.outputs.sha }}
         run: go run ./cmd/ci/image publish-latest >> "$GITHUB_OUTPUT"
 
-  queue-deployment:
-    name: Deployment / Queue Configs workspace runs
+  request-deployments:
+    name: Deployment / Request Terrakube deployments
     needs: publish-latest
     if: >-
       needs.publish-latest.outputs.published == 'true' &&
@@ -244,7 +244,6 @@ jobs:
           --repo "$GITHUB_REPOSITORY_OWNER/$CONFIGS_REPOSITORY"
           --ref main
           --raw-field "source_repository=$GITHUB_REPOSITORY"
-          --raw-field "publication=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
 
   release:
     name: Release
