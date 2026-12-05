@@ -15,9 +15,12 @@ type AdmissionOutbox struct {
 
 // NewAdmissionOutbox removes customer data before recording access events.
 //
-// It preserves the underlying writer's atomic batch boundary and errors.
+// AdmissionOutbox passes the complete batch to the underlying writer only
+// after every event passes validation.
 //
-//	outbox := NewAdmissionOutbox(NewBatchAppendOutbox(stores.OpsOutbox))
+//   - Wrapping NewBatchAppendOutbox records each request batch in
+//     one transaction.
+//   - If that writer fails, AdmissionOutbox returns the error to the caller.
 func NewAdmissionOutbox(outbox BatchOutboxWriter) AdmissionOutbox {
 	return AdmissionOutbox{outbox: outbox}
 }
@@ -26,7 +29,10 @@ func NewAdmissionOutbox(outbox BatchOutboxWriter) AdmissionOutbox {
 //
 // Each event retains the action, actor identity, target identity, and time.
 //
-//	err := outbox.WriteOutboxBatch(ctx, events)
+//   - With valid events for two organizations, the underlying writer receives
+//     one batch of two events.
+//   - If the second event fails validation, the underlying writer does not
+//     receive either event.
 func (writer AdmissionOutbox) WriteOutboxBatch(ctx context.Context, events []Event) error {
 	admissions := make([]Event, 0, len(events))
 	for _, event := range events {
@@ -56,9 +62,12 @@ func (writer AdmissionOutbox) WriteOutboxBatch(ctx context.Context, events []Eve
 
 // MetadataOnlyAdmission returns an access event with identity and timing.
 //
-// It removes request details, record values, personal data, and result data.
+// MetadataOnlyAdmission removes request details, record values, personal data,
+// and result data without changing the input event.
 //
-//	attempt = MetadataOnlyAdmission(attempt)
+//   - An actor with an ID and email retains the ID but loses the email.
+//   - An error with a code and message retains the code but loses the message.
+//   - A target retains its ID but loses its display name and reference.
 func MetadataOnlyAdmission(event Event) Event {
 	var actor Actor
 	actor.Type, actor.ID = event.Actor.Type, event.Actor.ID
