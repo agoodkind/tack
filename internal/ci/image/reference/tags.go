@@ -7,6 +7,8 @@ import (
 	"goodkind.io/tack/internal/ci/image/environment"
 )
 
+const latestTag = "latest"
+
 // tagInputs stores the workflow values used to form image references.
 type tagInputs struct {
 	registry, owner, image, shortCommit, commit, refType string
@@ -14,7 +16,8 @@ type tagInputs struct {
 
 // WriteTags writes one image reference per line to IMAGE_TAG_FILE.
 //
-// Each build writes short and full commit tags and its branch or Git tag.
+// Each build writes short and full commit tags. It also writes its branch
+// or Git tag unless it is latest.
 // A separate publication step updates latest after both image indexes exist.
 //
 // A main branch build produces this layout:
@@ -53,14 +56,18 @@ func WriteTags() error {
 			return &os.PathError{Op: "read image tag ref name", Path: "GITHUB_REF_NAME", Err: err}
 		}
 
-		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
+		if name != latestTag {
+			references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
+		}
 	} else {
 		name, err := environment.Required("BRANCH_NAME")
 		if err != nil {
 			return &os.PathError{Op: "read image tag branch name", Path: "BRANCH_NAME", Err: err}
 		}
 
-		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
+		if name != latestTag {
+			references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
+		}
 	}
 
 	path, err := environment.Required("IMAGE_TAG_FILE")

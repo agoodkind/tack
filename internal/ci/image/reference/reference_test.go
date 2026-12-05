@@ -9,6 +9,8 @@ import (
 	"goodkind.io/tack/internal/ci/image/imagetest"
 )
 
+const latestTag = "latest"
+
 func TestDigestCommand(t *testing.T) {
 	valid := "sha256:" + strings.Repeat("a1", 32)
 
@@ -99,6 +101,20 @@ func TestTagsCommand(t *testing.T) {
 			"",
 			"feature/a",
 			registryPrefix + "abc\n" + registryPrefix + "abcdef\n" + registryPrefix + "feature-a\n",
+		},
+		{
+			"latest branch",
+			branchRefType,
+			"",
+			latestTag,
+			registryPrefix + "abc\n" + registryPrefix + "abcdef\n",
+		},
+		{
+			"latest Git tag",
+			tagRefType,
+			latestTag,
+			"",
+			registryPrefix + "abc\n" + registryPrefix + "abcdef\n",
 		},
 		{
 			"duplicate",
