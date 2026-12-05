@@ -15,7 +15,7 @@ import (
 const commandName = "ci-image"
 
 var errUsage = errors.New(
-	"usage: ci-image digest|tags|verify-native-runner|metadata|publish-latest",
+	"usage: ci-image digest|tags|verify-native-runner|metadata",
 )
 
 // operationError prefixes an error with the operation name and exposes
@@ -66,17 +66,6 @@ func NewCommand() *cobra.Command {
 	root.AddCommand(
 		fileOperation("digest", "Write the image digest file", reference.WriteDigest),
 		fileOperation("tags", "Write the image tag file", reference.WriteTags),
-		&cobra.Command{
-			Use:   "publish-latest",
-			Short: "Publish both latest image tags for protected main",
-			Args:  cobra.NoArgs,
-			RunE: func(cmd *cobra.Command, _ []string) error {
-				return newOperationError(
-					cmd.Name(),
-					reference.PublishLatest(cmd.Context(), cmd.OutOrStdout()),
-				)
-			},
-		},
 		outputOperation(
 			"verify-native-runner",
 			"Check the runner machine type against IMAGE_ARCH and print it",
