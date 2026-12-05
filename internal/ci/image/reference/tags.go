@@ -14,16 +14,14 @@ type tagInputs struct {
 
 // WriteTags writes one image reference per line to IMAGE_TAG_FILE.
 //
-// Every build includes the short and full commit tags. A tag build also
-// includes its reference name and latest. A branch build also includes
-// its branch name; among branch builds, only main includes latest.
+// Each build writes short and full commit tags and its branch or Git tag.
+// A separate publication step updates latest after both image indexes exist.
 //
 // A main branch build produces this layout:
 //
 //	<registry>/<owner>/<image>:<short commit>
 //	<registry>/<owner>/<image>:<full commit>
 //	<registry>/<owner>/<image>:main
-//	<registry>/<owner>/<image>:latest
 func WriteTags() error {
 	var input tagInputs
 
@@ -55,7 +53,7 @@ func WriteTags() error {
 			return &os.PathError{Op: "read image tag ref name", Path: "GITHUB_REF_NAME", Err: err}
 		}
 
-		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"), base+":latest")
+		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
 	} else {
 		name, err := environment.Required("BRANCH_NAME")
 		if err != nil {
@@ -63,9 +61,6 @@ func WriteTags() error {
 		}
 
 		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
-		if name == "main" {
-			references = append(references, base+":latest")
-		}
 	}
 
 	path, err := environment.Required("IMAGE_TAG_FILE")

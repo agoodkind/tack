@@ -176,6 +176,76 @@ jobs:
           DIGEST_DIRECTORY: ${{ runner.temp }}/digests
         run: bash scripts/image-manifest.sh
 
+  publish-latest:
+    name: Images / Publish latest
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    concurrency:
+      group: tack-image-latest
+      queue: max
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+      - name: Read protected main
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >-
+          gh api "repos/$GITHUB_REPOSITORY/branches/main"
+          --jq 'if .protected then "sha=" + .commit.sha else error("Protect main before publishing latest") end'
+          >> "$GITHUB_OUTPUT"
+      - name: Publish both latest tags
+        id: publish
+        env:
+          TACK_MAIN_SHA: ${{ steps.main.outputs.sha }}
+        run: go run ./cmd/ci/image publish-latest >> "$GITHUB_OUTPUT"
+
+  queue-deployment:
+    name: Deployment / Queue Configs workspace runs
+    needs: publish-latest
+    if: >-
+      needs.publish-latest.outputs.published == 'true' &&
+      vars.TERRAKUBE_IMAGE_DEPLOYMENT_ENABLED == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    env:
+      CONFIGS_REPOSITORY: configs
+    steps:
+      - name: Authorize Configs workflow dispatch
+        id: dispatch
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.TERRAKUBE_DISPATCH_APP_CLIENT_ID }}
+          private-key: ${{ secrets.TERRAKUBE_DISPATCH_APP_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ env.CONFIGS_REPOSITORY }}
+          permission-actions: write
+
+      - name: Request deployment after both images publish
+        env:
+          GH_TOKEN: ${{ steps.dispatch.outputs.token }}
+        run: >-
+          gh workflow run terrakube-queue.yml
+          --repo "$GITHUB_REPOSITORY_OWNER/$CONFIGS_REPOSITORY"
+          --ref main
+          --raw-field "source_repository=$GITHUB_REPOSITORY"
+          --raw-field "publication=$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+
   release:
     name: Release
     needs: build

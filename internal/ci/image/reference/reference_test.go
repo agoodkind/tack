@@ -83,7 +83,7 @@ func TestTagsCommand(t *testing.T) {
 			"release/v1",
 			"",
 			registryPrefix + "abc\n" + registryPrefix + "abcdef\n" +
-				registryPrefix + "release-v1\n" + registryPrefix + "latest\n",
+				registryPrefix + "release-v1\n",
 		},
 		{
 			mainBranch,
@@ -91,7 +91,7 @@ func TestTagsCommand(t *testing.T) {
 			"",
 			mainBranch,
 			registryPrefix + "abc\n" + registryPrefix + "abcdef\n" +
-				registryPrefix + "main\n" + registryPrefix + "latest\n",
+				registryPrefix + "main\n",
 		},
 		{
 			branchRefType,
