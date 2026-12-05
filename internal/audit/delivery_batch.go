@@ -1,0 +1,179 @@
+package audit
+
+import (
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/go-sql-driver/mysql"
+	"github.com/twmb/franz-go/pkg/kgo"
+)
+
+const (
+	tiDBDuplicateKey uint16 = 1062
+	tiDBLockTimeout  uint16 = 1205
+	tiDBDeadlock     uint16 = 1213
+)
+
+var (
+	errAuditOffsetGap       = errors.New("audit delivery offset gap")
+	errLegacyAuditTransport = errors.New("legacy audit transport must finish before TiDB cutover")
+)
+
+// projectTiDBBatch commits a Kafka position with its ledger events and heads.
+func (c *Consumer) projectTiDBBatch(
+	ctx context.Context,
+	partition topicPartition,
+	records []*kgo.Record,
+) error {
+	const maxAttempts = 8
+
+	for attempt := 1; ; attempt++ {
+		err := c.projectTiDBBatchOnce(ctx, partition, records)
+		var mysqlError *mysql.MySQLError
+		if attempt < maxAttempts && errors.As(err, &mysqlError) &&
+			(mysqlError.Number == tiDBDeadlock || mysqlError.Number == tiDBLockTimeout) {
+			continue
+		}
+
+		return err
+	}
+}
+
+func (c *Consumer) projectTiDBBatchOnce(
+	ctx context.Context,
+	partition topicPartition,
+	records []*kgo.Record,
+) error {
+	transaction, err := c.tidbpool.BeginTx(ctx, nil)
+	if err != nil {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"begin audit partition %s/%d: %w",
+				partition.Topic,
+				partition.Partition,
+				err,
+			),
+		)
+	}
+
+	defer func() { _ = transaction.Rollback() }()
+
+	next, err := lockTiDBConsumerOffset(ctx, transaction, c.cfg.GroupID, partition)
+	if err != nil {
+		return err
+	}
+
+	for _, record := range records {
+		if record.Offset < next {
+			continue
+		}
+
+		if record.Offset != next {
+			return logAuditStorageFailure(
+				ctx,
+				fmt.Errorf(
+					"%w: partition %s/%d is missing offset %d before %d",
+					errAuditOffsetGap,
+					partition.Topic,
+					partition.Partition,
+					next,
+					record.Offset,
+				),
+			)
+		}
+
+		if err := projectTiDBRecord(ctx, transaction, record); err != nil {
+			return err
+		}
+
+		next++
+	}
+
+	if _, err := transaction.ExecContext(
+		ctx,
+		tiDBAdvanceOffset,
+		next,
+		c.cfg.GroupID,
+		partition.Topic,
+		partition.Partition,
+	); err != nil {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf("advance audit offset %s/%d: %w", partition.Topic, partition.Partition, err),
+		)
+	}
+
+	if err := transaction.Commit(); err != nil {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"commit audit partition %s/%d: %w",
+				partition.Topic,
+				partition.Partition,
+				err,
+			),
+		)
+	}
+
+	return nil
+}
+
+func projectTiDBRecord(ctx context.Context, transaction *sql.Tx, record *kgo.Record) error {
+	prepared, err := unmarshalRecord(ctx, record)
+	if err == nil {
+		err = ValidateEvent(prepared.Event)
+		if err != nil {
+			err = fmt.Errorf("%w: %w", errMalformedPayload, err)
+		}
+	}
+
+	if errors.Is(err, errMalformedPayload) {
+		if _, multipart, transportErr := decodeTransportMessage(record.Value); multipart &&
+			transportErr == nil {
+			return logAuditStorageFailure(
+				ctx,
+				fmt.Errorf(
+					"%w: %s/%d/%d",
+					errLegacyAuditTransport,
+					record.Topic,
+					record.Partition,
+					record.Offset,
+				),
+			)
+		}
+
+		return deadLetterTiDBRecord(ctx, transaction, record, err)
+	}
+
+	if err != nil {
+		return err
+	}
+
+	if len(prepared.Event.Protected) != 0 {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"%w: event %s contains protected values",
+				errLegacyAuditTransport,
+				prepared.EventID,
+			),
+		)
+	}
+
+	if err := appendTiDBEvent(ctx, transaction, prepared); err != nil {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"append audit event %s at offset %d: %w",
+				prepared.EventID,
+				record.Offset,
+				err,
+			),
+		)
+	}
+
+	return resolveTiDBDeadLetter(ctx, transaction, record)
+}
