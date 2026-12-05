@@ -11,6 +11,7 @@ import (
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/internal/config"
 )
 
 // OperatorRead reads state for an operator command and returns the exact
@@ -71,6 +72,10 @@ func RunAuditedRead(
 
 	runContext := audit.WithOperatorPrincipal(audit.WithOpID(ctx, operationID), principal)
 	template.Outcome = audit.OutcomeAttempted
+	if f.Cfg != nil && f.Cfg.SQLBackend == config.SQLBackendTiDB {
+		template = audit.MetadataOnlyAdmission(template)
+	}
+
 	payload, err := audit.RecordOperatorRead(runContext, f.AuditOutbox(), template, read)
 	if err == nil {
 		return payload, nil

@@ -57,6 +57,8 @@ const (
 	// AuditFormatComplete is the event format that requires evidence for the
 	// event's operation class.
 	AuditFormatComplete uint16 = 2
+	// AuditFormatRevision records a digest for each stored revision.
+	AuditFormatRevision uint16 = 3
 )
 
 const (
