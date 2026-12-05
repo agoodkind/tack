@@ -22,6 +22,16 @@ func ReadOutput(
 	jsonOutput bool,
 ) (audit.OperatorReadOutput, error) {
 	status, err := Read(ctx, dsn, migrationsFS)
+
+	return formatOutput(ctx, status, err, jsonOutput)
+}
+
+func formatOutput(
+	ctx context.Context,
+	status Status,
+	err error,
+	jsonOutput bool,
+) (audit.OperatorReadOutput, error) {
 	if err != nil {
 		return audit.OperatorReadOutput{}, err
 	}

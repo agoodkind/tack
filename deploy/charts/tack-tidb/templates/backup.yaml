@@ -1,0 +1,42 @@
+{{- $backup := .Values.backup }}
+{{- if and .Values.restore.name (or $backup.schedule $backup.snapshotName) }}
+{{- fail "disable backups while restoring the recovery cluster" }}
+{{- end }}
+{{- if $backup.schedule }}
+{{- $prefix := required "set backup.prefix to the cluster's dedicated S3 prefix" $backup.prefix }}
+apiVersion: pingcap.com/v1alpha1
+kind: BackupSchedule
+metadata:
+  name: {{ .Release.Name }}
+spec:
+  schedule: {{ $backup.schedule | quote }}
+  maxReservedTime: {{ required "set backup.retention to the backup retention duration" $backup.retention | quote }}
+  backupTemplate:
+    backupMode: snapshot
+    backupType: full
+    cleanPolicy: Delete
+    {{- include "tack-tidb.backup-br" . | nindent 4 }}
+    s3:
+      {{- include "tack-tidb.backup-s3" (dict "storage" $backup "prefix" (printf "%s/snapshots" $prefix)) | nindent 6 }}
+  logBackupTemplate:
+    backupMode: log
+    cleanPolicy: Retain
+    {{- include "tack-tidb.backup-br" . | nindent 4 }}
+    s3:
+      {{- include "tack-tidb.backup-s3" (dict "storage" $backup "prefix" (printf "%s/logs" $prefix)) | nindent 6 }}
+{{- end }}
+{{- if $backup.snapshotName }}
+{{- $prefix := required "set backup.prefix to the cluster's dedicated S3 prefix" $backup.prefix }}
+---
+apiVersion: pingcap.com/v1alpha1
+kind: Backup
+metadata:
+  name: {{ $backup.snapshotName | quote }}
+spec:
+  backupMode: snapshot
+  backupType: full
+  cleanPolicy: Retain
+  {{- include "tack-tidb.backup-br" . | nindent 2 }}
+  s3:
+    {{- include "tack-tidb.backup-s3" (dict "storage" $backup "prefix" (printf "%s/manual/%s" $prefix $backup.snapshotName)) | nindent 4 }}
+{{- end }}

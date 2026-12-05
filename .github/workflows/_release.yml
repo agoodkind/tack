@@ -10,6 +10,12 @@ env:
   REGISTRY: ghcr.io
 
 jobs:
+  tidb-chart:
+    name: TiDB chart
+    uses: ./.github/workflows/tidb-chart.yml
+    permissions:
+      contents: read
+
   provider:
     name: Providers
     uses: agoodkind/go-makefile/.github/workflows/_release.yml@main
@@ -24,7 +30,7 @@ jobs:
 
   image-references:
     name: Image references
-    needs: provider
+    needs: [provider, tidb-chart-publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {contents: write, packages: read}
@@ -42,4 +48,35 @@ jobs:
           RELEASE_TAG: ${{ needs.provider.outputs.tag }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          TACK_TIDB_CHART: ${{ needs.tidb-chart-publish.outputs.reference }}
         run: bash scripts/release-images.sh
+
+  tidb-chart-publish:
+    name: Publish TiDB chart
+    needs: tidb-chart
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    outputs:
+      reference: ${{ steps.publish.outputs.reference }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: tack-tidb-chart
+      - uses: azure/setup-helm@v4
+        with:
+          version: v3.18.6
+      - id: publish
+        name: Publish the verified chart to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum --check tack-tidb.sha256
+          printf '%s' "$GHCR_TOKEN" | helm registry login "$REGISTRY" --username "$GITHUB_ACTOR" --password-stdin
+          registry="oci://$REGISTRY/$GITHUB_REPOSITORY_OWNER"
+          output="$(helm push tack-tidb-*.tgz "$registry" 2>&1)"
+          printf '%s\n' "$output"
+          digest="$(awk '$1 == "Digest:" { print $2 }' <<< "$output")"
+          [[ "$digest" =~ ^sha256:[0-9a-f]{64}$ ]]
+          printf 'reference=%s/tack-tidb@%s\n' "$registry" "$digest" >> "$GITHUB_OUTPUT"

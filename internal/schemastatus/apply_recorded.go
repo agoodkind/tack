@@ -78,7 +78,23 @@ func ApplyRecorded(
 	guard Guard,
 	steps audit.StepRecorder,
 ) (int64, audit.OutcomeDetails, error) {
-	before, err := Read(ctx, dsn, migrationsFS)
+	return applyRecorded(
+		ctx,
+		guard,
+		steps,
+		func() (Status, error) { return Read(ctx, dsn, migrationsFS) },
+		func(target int64) error { return migration.MigrateTo(ctx, dsn, migrationsFS, target) },
+	)
+}
+
+func applyRecorded(
+	ctx context.Context,
+	guard Guard,
+	steps audit.StepRecorder,
+	read func() (Status, error),
+	migrate func(int64) error,
+) (int64, audit.OutcomeDetails, error) {
+	before, err := read()
 	if err != nil {
 		return 0, failedOutcome(audit.OutcomeFailed, statusUnreadableCode, err), err
 	}
@@ -128,8 +144,8 @@ func ApplyRecorded(
 		slog.Int64("applied_version", before.AppliedVersion),
 		slog.Int64("target_version", target),
 	)
-	migrateErr := migration.MigrateTo(ctx, dsn, migrationsFS, target)
-	after, readErr := Read(ctx, dsn, migrationsFS)
+	migrateErr := migrate(target)
+	after, readErr := read()
 	if readErr != nil {
 		return 0, failedOutcome(
 			audit.OutcomeIncomplete,

@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 
-# Add container image references to a published Tack release.
+# Add container image and TiDB chart references to a published Tack release.
 #
 # The image workflow publishes tack-server and tack-audit-consumer before the
 # provider workflow publishes its binaries. This script adds both image
-# references by SHA-256 digest to the provider release notes.
+# references and the TiDB chart by SHA-256 digest to the provider release notes.
 #
 # GitHub prevents changes to immutable release assets and tags, but permits
 # release note edits. This script preserves existing notes, skips repeated
@@ -21,6 +21,7 @@
 #     RELEASE_TAG=202610180456-2-419c723 \
 #     TACK_SERVER_IMAGE=ghcr.io/agoodkind/tack-server \
 #     TACK_AUDIT_CONSUMER_IMAGE=ghcr.io/agoodkind/tack-audit-consumer \
+#     TACK_TIDB_CHART=oci://ghcr.io/agoodkind/tack-tidb@sha256:<manifest-digest> \
 #     bash scripts/release-images.sh
 #
 # To verify the release attestation separately, run:
@@ -33,6 +34,7 @@ set -euo pipefail
 : "${RELEASE_TAG:?Set RELEASE_TAG to the published release tag.}"
 : "${TACK_SERVER_IMAGE:?Set TACK_SERVER_IMAGE to the server image repository.}"
 : "${TACK_AUDIT_CONSUMER_IMAGE:?Set TACK_AUDIT_CONSUMER_IMAGE to the audit consumer image repository.}"
+: "${TACK_TIDB_CHART:?Set TACK_TIDB_CHART to the published TiDB chart by digest.}"
 
 fetch_release_commit() {
     gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" \
@@ -87,10 +89,10 @@ append_image_notes() {
     local audit_reference="$3"
     local marker="$4"
 
-    printf '%s\n\n## Container images\n\n%s\n%s\n%s\n%s\n\n%s\n' \
+    printf '%s\n\n## Container images\n\n%s\n%s\n%s\n%s\n\n## Helm chart\n\n%s\n\n%s\n' \
         "$notes" '| Image | Reference |' '| --- | --- |' \
         "| tack-server | ${server_reference} |" \
-        "| tack-audit-consumer | ${audit_reference} |" "$marker"
+        "| tack-audit-consumer | ${audit_reference} |" "\`$TACK_TIDB_CHART\`" "$marker"
 }
 
 publish_release_notes() {
@@ -114,11 +116,11 @@ main() {
     check_release_commit "$release_commit" "$GITHUB_SHA"
     server_reference="$(resolve_image_reference "$TACK_SERVER_IMAGE")"
     audit_reference="$(resolve_image_reference "$TACK_AUDIT_CONSUMER_IMAGE")"
-    marker="<!-- tack-images:${GITHUB_SHA}:${server_reference}:${audit_reference} -->"
+    marker="<!-- tack-release:${GITHUB_SHA}:${server_reference}:${audit_reference}:${TACK_TIDB_CHART} -->"
     notes="$(fetch_release_notes)"
 
     if notes_include_marker "$notes" "$marker"; then
-        printf 'Release %s already includes both container image references.\n' "$RELEASE_TAG"
+        printf 'Release %s already includes the deployment references.\n' "$RELEASE_TAG"
     else
         notes="$(append_image_notes "$notes" "$server_reference" "$audit_reference" "$marker")"
         publish_release_notes "$notes"

@@ -6,6 +6,8 @@ import "time"
 
 // Config defines the server and operator environment settings.
 type Config struct {
+	// SQLBackend selects the database driver for DATABASE_URL.
+	SQLBackend     string `env:"TACK_SQL_BACKEND"      envDefault:"yugabyte"`
 	DatabaseURL    string `env:"DATABASE_URL,required"`
 	FDBClusterFile string `env:"FDB_CLUSTER_FILE"      envDefault:"/etc/foundationdb/fdb.cluster"`
 	// FDBTransactionTimeout bounds a transaction and all its retries,
