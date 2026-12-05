@@ -27,11 +27,14 @@ type AuthTokenRevocation struct {
 	OrgID  uuid.UUID
 }
 
-// RevokeAuthToken looks up the token, its user regardless of active status,
-// and its organization, then deletes it through TokenRepo.Delete. The
-// repository reads the audit operation from ctx.
+// RevokeAuthToken deletes a token and returns its account and organization.
 //
-//	revoked, err := RevokeAuthToken(ctx, repositories, tokenID)
+// TokenRepo.Delete records the audit operation from ctx. The account lookup
+// includes inactive users because their existing tokens still authenticate.
+//
+// After deactivating alex@example.test:
+//   - RevokeAuthToken can still delete the account's token by its ID.
+//   - A second revocation of that ID returns domain.ErrNotFound.
 func RevokeAuthToken(
 	ctx context.Context,
 	repos *accounts.Repositories,

@@ -62,7 +62,9 @@ type Repositories struct {
 //
 // The returned repositories share one pool for the command.
 //
-//	repos, err := Open(ctx, cfg)
+// For these SQLBackend values:
+//   - "tidb" opens Users, Tokens, and Members with TiDB repositories.
+//   - "sqlite" returns an unsupported SQL backend error before connecting.
 func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 	switch cfg.SQLBackend {
 	case config.SQLBackendTiDB:
@@ -106,6 +108,8 @@ func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 // The caller can release the pool through Repositories.Close.
 //
 //	repos := NewYugabyte(pool)
+//	defer repos.Close() // Close also releases the supplied pool.
+//	tokens, err := repos.Tokens.List(ctx, userID)
 func NewYugabyte(pool *pgxpool.Pool) *Repositories {
 	return &Repositories{
 		Users:     postgres.NewUserRepo(pool),
@@ -119,7 +123,9 @@ func NewYugabyte(pool *pgxpool.Pool) *Repositories {
 //
 // Each repository returned with this set uses the same pool.
 //
-//	defer repos.Close()
+// After a token command calls Close:
+//   - Users, Tokens, and Members cannot start another database query.
+//   - A later command must call Open to obtain a new pool.
 func (repos *Repositories) Close() {
 	repos.closePool()
 }
