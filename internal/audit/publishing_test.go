@@ -45,7 +45,7 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 	outbox := tiDBRelayOutbox{pool: publisher}
 	group := TiDBOutboxGroup(organizationID, shardOf(first.Actor.ID, first.EventID))
 	refused := errors.New("fixture producer stopped before acknowledgment")
-	count, err := outbox.claim(
+	count, _, err := outbox.claim(
 		ctx,
 		group,
 		2,
@@ -92,7 +92,7 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 
 	for range 2 {
 		workers.Go(func() {
-			count, err := outbox.claim(
+			count, _, err := outbox.claim(
 				ctx,
 				group,
 				1,

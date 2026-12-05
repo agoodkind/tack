@@ -45,12 +45,12 @@ func (r *Relay) tiDBLoop(ctx context.Context) {
 	start := r.tidb.startGroup
 
 	for {
-		_, err := r.tidb.claim(ctx, start, r.batchSize, r.produceTiDBEvent)
+		_, next, err := r.tidb.claim(ctx, start, r.batchSize, r.produceTiDBEvent)
 		if err != nil && !errors.Is(err, errRelayStopped) && !errors.Is(err, context.Canceled) {
 			slog.ErrorContext(ctx, "audit.relay.tidb_claim_failed", slog.Any("err", err))
 		}
 
-		start = (start + 1) % TiDBOutboxGroupCount
+		start = next
 
 		select {
 		case <-ctx.Done():
