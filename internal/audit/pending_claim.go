@@ -22,19 +22,20 @@ func (o *tiDBRelayOutbox) claim(
 	start int16,
 	limit int,
 	publish func(context.Context, tiDBPendingEvent) error,
-) (int, error) {
+) (int, int16, error) {
 	group, err := nextTiDBPendingGroup(ctx, o.pool, start)
 	if errors.Is(err, sql.ErrNoRows) {
-		return 0, nil
+		return 0, start, nil
 	}
 
 	if err != nil {
-		return 0, err
+		return 0, start, err
 	}
 
+	next := (group + 1) % TiDBOutboxGroupCount
 	transaction, err := o.pool.BeginTx(ctx, nil)
 	if err != nil {
-		return 0, logAuditStorageFailure(
+		return 0, next, logAuditStorageFailure(
 			ctx,
 			fmt.Errorf("begin TiDB relay group %d: %w", group, err),
 		)
@@ -50,7 +51,7 @@ func (o *tiDBRelayOutbox) claim(
 	).Scan(
 		&locked,
 	); err != nil {
-		return 0, logAuditStorageFailure(
+		return 0, next, logAuditStorageFailure(
 			ctx,
 			fmt.Errorf("lock TiDB relay group %d: %w", group, err),
 		)
@@ -58,7 +59,7 @@ func (o *tiDBRelayOutbox) claim(
 
 	rows, err := readTiDBPendingEvents(ctx, transaction, locked, limit)
 	if err != nil {
-		return 0, err
+		return 0, next, err
 	}
 
 	published := 0
@@ -76,7 +77,7 @@ func (o *tiDBRelayOutbox) claim(
 			locked,
 			row.event.EventID[:],
 		); err != nil {
-			return 0, logAuditStorageFailure(
+			return 0, next, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf("delete published TiDB audit event %s: %w", row.event.EventID, err),
 			)
@@ -86,13 +87,13 @@ func (o *tiDBRelayOutbox) claim(
 	}
 
 	if err := transaction.Commit(); err != nil {
-		return 0, logAuditStorageFailure(
+		return 0, next, logAuditStorageFailure(
 			ctx,
 			fmt.Errorf("commit TiDB relay group %d: %w", group, err),
 		)
 	}
 
-	return published, publishError
+	return published, next, publishError
 }
 
 func nextTiDBPendingGroup(ctx context.Context, pool *sql.DB, start int16) (int16, error) {

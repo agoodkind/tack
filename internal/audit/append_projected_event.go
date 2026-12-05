@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/go-sql-driver/mysql"
+	"github.com/google/uuid"
 )
 
 func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared preparedEvent) error {
@@ -47,7 +48,7 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 		EventID:     prepared.EventID,
 		Shard:       prepared.Shard,
 		Seq:         sequence,
-		PIIRef:      prepared.PIIRef,
+		PIIRef:      uuid.Nil,
 		ContextJSON: prepared.ContextJSON,
 		DeltaJSON:   prepared.DeltaJSON,
 		LastHash:    previous,
