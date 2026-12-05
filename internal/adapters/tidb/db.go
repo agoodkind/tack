@@ -46,9 +46,11 @@ func connectionConfig(dsn string) (*mysql.Config, error) {
 
 // NewPool opens a TiDB pool without applying migrations.
 //
-// The pool reads timestamps in UTC and uses pessimistic transactions.
+// Each connection reads timestamps in UTC and uses pessimistic transactions.
 //
-//	database, err := NewPool(ctx, dsn)
+//   - An empty connection string returns an error before opening a connection.
+//   - A failed initial ping closes the pool and returns an error.
+//   - A successful call returns a pool that the caller must close.
 func NewPool(ctx context.Context, dsn string) (*sql.DB, error) {
 	config, err := connectionConfig(dsn)
 	if err != nil {
@@ -86,9 +88,12 @@ func openPool(ctx context.Context, config *mysql.Config) (*sql.DB, error) {
 
 // PingFreshConnection probes TiDB outside the shared pool.
 //
-// The probe opens a separate connection and closes it after the check.
+// A fresh connection checks whether TiDB accepts a new login, even when an
+// application already has authenticated connections in its pool.
 //
-//	err := PingFreshConnection(ctx, dsn)
+//   - After a password change, passing the old password reports a
+//     login failure.
+//   - Passing valid credentials opens, pings, and closes a separate pool.
 func PingFreshConnection(ctx context.Context, dsn string) error {
 	pool, err := NewPool(ctx, dsn)
 	if err != nil {

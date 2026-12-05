@@ -11,9 +11,11 @@ import (
 
 // ApplyTiDBRecorded saves the planned and observed TiDB migration versions.
 //
-// ApplyTiDBRecorded applies the version guard before it records the range.
+// ApplyTiDBRecorded checks the expected starting version before recording
+// or applying a migration range.
 //
-//	applied, details, err := ApplyTiDBRecorded(ctx, dsn, guard, steps)
+//   - Guard{ExpectFrom: 2, To: 3} refuses a database at version 1.
+//   - For a database at version 2, that guard records and applies migration 3.
 func ApplyTiDBRecorded(
 	ctx context.Context,
 	dsn string,
@@ -30,7 +32,8 @@ func ApplyTiDBRecorded(
 //
 // ReadTiDBOutput formats the report without changing migration state.
 //
-//	output, err := ReadTiDBOutput(ctx, dsn, true)
+//   - With jsonOutput true, Payload contains a JSON status object.
+//   - With jsonOutput false, Payload contains a text summary for the operator.
 func ReadTiDBOutput(
 	ctx context.Context,
 	dsn string,

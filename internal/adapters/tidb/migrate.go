@@ -20,7 +20,9 @@ var migrationFiles embed.FS
 //
 // Migration previews read these files without opening a database.
 //
-//	files, err := Migrations()
+//   - fs.ReadDir(files, ".") lists migration files at the returned root.
+//   - fs.ReadFile(files, "001_accounts.sql") reads the account
+//     schema migration.
 func Migrations() (fs.FS, error) {
 	migrations, err := fs.Sub(migrationFiles, "migrations")
 	if err != nil {
@@ -34,9 +36,12 @@ func Migrations() (fs.FS, error) {
 
 // AppliedVersion reads the newest recorded TiDB migration.
 //
-// The first result reports whether the migration history table exists.
+// A missing migration history table differs from a connection or query failure.
 //
-//	present, version, err := AppliedVersion(ctx, dsn)
+//   - A database without migration history returns false, 0, nil.
+//   - A database with version 3 as its highest applied migration returns
+//     true, 3, nil.
+//   - A connection or query failure returns a nonnil error.
 func AppliedVersion(ctx context.Context, dsn string) (bool, int64, error) {
 	config, err := connectionConfig(dsn)
 	if err != nil {
@@ -82,18 +87,21 @@ func AppliedVersion(ctx context.Context, dsn string) (bool, int64, error) {
 
 // Migrate applies all pending TiDB schema migrations.
 //
-// The supplied connection uses the migration identity.
+// Callers supply credentials that permit schema changes.
 //
-//	err := Migrate(ctx, dsn)
+//   - With versions 1 and 2 applied, a successful run applies every later
+//     embedded migration.
+//   - Repeating a completed run does not apply those migrations again.
 func Migrate(ctx context.Context, dsn string) error {
 	return MigrateTo(ctx, dsn, goose.MaxVersion)
 }
 
 // MigrateTo applies TiDB migrations through a requested version.
 //
-// The provider locks the migration table while it applies changes.
+// Goose acquires the migration lock before applying pending migrations.
 //
-//	err := MigrateTo(ctx, dsn, target)
+//   - With version 1 applied, target 3 applies pending versions 2 and 3.
+//   - With version 3 applied, target 3 does not apply another migration.
 func MigrateTo(ctx context.Context, dsn string, target int64) error {
 	config, err := connectionConfig(dsn)
 	if err != nil {
