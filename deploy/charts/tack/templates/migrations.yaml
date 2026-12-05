@@ -1,0 +1,70 @@
+{{- if .Values.migrationsEnabled }}
+{{- if .Values.workloadsEnabled }}
+{{- fail "run migration Jobs in a separate Helm release before deploying workloads" }}
+{{- end }}
+{{- $backend := include "tack.sqlBackend" . }}
+{{- $identity := required "migrations.identity is required" .Values.migrations.identity }}
+{{- $operations := list (dict "name" "migrate" "args" (list "migrate") "secret" .Values.migrations.secret) }}
+{{- if .Values.migrations.initializeRoles }}
+{{- if eq $backend "tidb" }}
+{{- fail "set migrations.initializeRoles to false for TiDB and provision its database roles separately" }}
+{{- end }}
+{{- $operations = append $operations (dict "name" "seed-roles" "args" (list "ops" "audit" "seed-roles") "secret" .Values.migrations.roleSecret) }}
+{{- end }}
+{{- if .Values.migrations.seed }}
+{{- $operations = append $operations (dict "name" "seed" "args" (list "seed") "secret" .Values.migrations.seedSecret) }}
+{{- end }}
+{{- range $index, $operation := $operations }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ $.Release.Name }}-{{ $operation.name }}
+  annotations:
+    helm.sh/hook: post-install,post-upgrade
+    helm.sh/hook-weight: {{ $index | toString | quote }}
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 0
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      {{- with $.Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- include "tack.clusterFileInit" $ | nindent 8 }}
+      containers:
+        - name: {{ $operation.name }}
+          image: {{ include "tack.image" $.Values.images.server }}
+          args:
+            {{- toYaml (concat $operation.args (list "--execute" "--operator-service" $identity)) | nindent 12 }}
+          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" $) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "DATABASE_URL_FILE" "/run/tack/DATABASE_URL" "TACK_SQL_BACKEND" $backend }}
+          {{- if eq $backend "yugabyte" }}
+          {{- $_ := set $fixed "AUDIT_OPERATOR_DSN_FILE" "/run/tack/AUDIT_OPERATOR_DSN" }}
+          {{- end }}
+          {{- $settings := $.Values.migrations.settings }}
+          {{- if eq $operation.name "seed" }}
+          {{- $_ := set $fixed "SEED_API_TOKEN_FILE" "/run/tack/SEED_API_TOKEN" }}
+          {{- $settings = mergeOverwrite (deepCopy $settings) $.Values.migrations.seedSettings }}
+          {{- end }}
+          {{- if eq $operation.name "seed-roles" }}
+          {{- range $key := list "AUDIT_WRITER_PASSWORD" "AUDIT_READER_PASSWORD" "AUDIT_REDACTOR_PASSWORD" "AUDIT_OPERATOR_PASSWORD" "TACK_APP_PASSWORD" "TACK_MIGRATOR_PASSWORD" }}
+          {{- $_ := set $fixed (printf "%s_FILE" $key) (printf "/run/tack/%s" $key) }}
+          {{- end }}
+          {{- end }}
+          env:
+            {{- include "tack.environment" (dict "shared" $.Values.settings "workload" $settings "fixed" $fixed) | nindent 12 }}
+          resources:
+            {{- toYaml $.Values.migrations.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tack.roleSecretMounts" $ | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        {{- include "tack.clusterFileVolumes" $ | nindent 8 }}
+        {{- include "tack.secretVolume" $operation.secret | nindent 8 }}
+{{- end }}
+{{- end }}

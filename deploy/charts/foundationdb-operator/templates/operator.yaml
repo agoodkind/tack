@@ -1,0 +1,28 @@
+{{- $manifest := required "stage the locked FoundationDB operator assets before rendering" (.Files.Get "operator.yaml") -}}
+{{- $manifest = $manifest | replace "namespace: metadata.namespace" (printf "namespace: %s" .Release.Namespace) | replace "foundationdb/fdb-kubernetes-monitor:7.4.5" (printf "foundationdb/fdb-kubernetes-monitor:%s" .Values.engineVersion) -}}
+{{- $backup := .Values.backup -}}
+{{- range $document := splitList "\n---\n" $manifest }}
+{{- $object := fromYaml $document }}
+{{- if and $backup.enabled (eq $object.kind "Deployment") }}
+{{- $spec := $object.spec.template.spec }}
+{{- $manager := index $spec.containers 0 }}
+{{- $credentials := dict "secretName" $backup.credentials.secretName "items" (list (dict "key" $backup.credentials.key "path" "credentials")) }}
+{{- $_ := set $spec "volumes" (append $spec.volumes (dict "name" "backup-credentials" "secret" $credentials)) }}
+{{- $_ := set $manager "volumeMounts" (append $manager.volumeMounts (dict "name" "backup-credentials" "mountPath" "/var/backup-credentials" "readOnly" true)) }}
+{{- $_ := set $manager "env" (append $manager.env (dict "name" "FDB_BLOB_CREDENTIALS" "value" "/var/backup-credentials/credentials")) }}
+{{- if $backup.tls.secretName }}
+{{- $files := dict "cert.pem" $backup.tls.certificateKey "key.pem" $backup.tls.privateKeyKey "ca.pem" $backup.tls.caKey }}
+{{- $items := list }}
+{{- range $path, $key := $files }}
+{{- $items = append $items (dict "key" $key "path" $path) }}
+{{- end }}
+{{- $_ := set $spec "volumes" (append $spec.volumes (dict "name" "fdb-certs" "secret" (dict "secretName" $backup.tls.secretName "items" $items))) }}
+{{- $_ := set $manager "volumeMounts" (append $manager.volumeMounts (dict "name" "fdb-certs" "mountPath" "/var/fdb-certs" "readOnly" true)) }}
+{{- range $name, $path := dict "FDB_TLS_CERTIFICATE_FILE" "cert.pem" "FDB_TLS_KEY_FILE" "key.pem" "FDB_TLS_CA_FILE" "ca.pem" }}
+{{- $_ := set $manager "env" (append $manager.env (dict "name" $name "value" (printf "/var/fdb-certs/%s" $path))) }}
+{{- end }}
+{{- end }}
+{{- end }}
+---
+{{ toYaml $object }}
+{{- end }}

@@ -1,0 +1,32 @@
+name: Stage Tack Kubernetes release
+description: Copy the Helmfile and verify its upstream dependency packages
+
+inputs:
+  directory:
+    description: Destination directory
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+    - name: Copy the release files
+      shell: bash
+      env:
+        BUNDLE_DIRECTORY: ${{ inputs.directory }}
+      run: cp -R deploy "$BUNDLE_DIRECTORY"
+    - name: Fetch and verify the upstream packages
+      shell: bash
+      env:
+        BUNDLE_DIRECTORY: ${{ inputs.directory }}
+      run: go run ./cmd/ci/fetch-deploy-dependencies "$BUNDLE_DIRECTORY"
+    - name: Unpack Cloudflare's chart
+      shell: bash
+      working-directory: ${{ inputs.directory }}/charts
+      run: tar -xzf cloudflare-tunnel-remote-0.1.2.tgz
+    - name: Apply the Cloudflare chart patch
+      shell: bash
+      working-directory: ${{ inputs.directory }}/charts/cloudflare-tunnel-remote
+      run: patch --batch --fuzz=0 -p1 -i ../../cloudflare-tunnel-remote.patch

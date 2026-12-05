@@ -1,0 +1,48 @@
+engine:
+  version: "7.4.6"
+redundancyMode: ""
+storage:
+  class: ""
+  size: ""
+resources:
+  requests:
+    cpu: ""
+    memory: ""
+processCounts: {}
+nodeSelector: {}
+tolerations: []
+backup:
+  enabled: false
+  state: Running
+  agentCount: 0
+  snapshotPeriodSeconds: 0
+  blobStoreConfiguration:
+    accountName: ""
+    bucket: ""
+    backupName: ""
+    urlParameters: []
+  credentials:
+    secretName: ""
+    key: ""
+  tls:
+    secretName: ""
+    certificateKey: cert.pem
+    privateKeyKey: key.pem
+    caKey: ca.pem
+  resources:
+    requests:
+      cpu: ""
+      memory: ""
+  nodeSelector: {}
+  tolerations: []
+retention:
+  enabled: false
+  suspend: true
+  schedule: ""
+  backupURL: ""
+  deleteBeforeDays: 0
+  minRestorableDays: 0
+  resources:
+    requests:
+      cpu: ""
+      memory: ""
