@@ -51,11 +51,11 @@ func NewRedactor(ctx context.Context, dsn string) (*Redactor, error) {
 
 // Close releases the pool used to read and erase audit payloads.
 //
-// Close accepts a nil redactor.
+// Command cleanup can call Close after successful or incomplete initialization.
 //
-// Example:
-//
-//	defer redactor.Close()
+//   - After NewTiDBRedactor succeeds, Close closes the supplied SQL pool.
+//   - After NewRedactor succeeds, Close closes its PostgreSQL pool.
+//   - If initialization leaves the redactor nil, Close returns without a panic.
 func (r *Redactor) Close() {
 	if r != nil && r.tidb != nil {
 		_ = r.tidb.Close()

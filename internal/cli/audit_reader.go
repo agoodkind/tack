@@ -16,7 +16,12 @@ import (
 // OpenAuditReader uses the same backend selection as the server. The caller
 // closes the returned reader after processing the results.
 //
-//	reader, err := factory.OpenAuditReader(ctx)
+//   - With TACK_SQL_BACKEND=tidb, AUDIT_READER_DSN must use the MySQL
+//     DSN format.
+//   - With TACK_SQL_BACKEND=yugabyte, AUDIT_READER_DSN must use the
+//     PostgreSQL DSN format.
+//   - If AUDIT_READER_DSN is empty, OpenAuditReader fails instead of using
+//     DATABASE_URL.
 func (f *Factory) OpenAuditReader(ctx context.Context) (*audit.Reader, error) {
 	var reader *audit.Reader
 	var err error
