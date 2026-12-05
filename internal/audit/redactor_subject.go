@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -16,19 +15,11 @@ func (r *Redactor) PIIRefsForSubject(
 	orgID uuid.UUID,
 	subjectID uuid.UUID,
 ) ([]uuid.UUID, error) {
-	if r == nil || r.pool == nil {
-		return nil, errors.New("audit redactor not configured")
+	if !r.configured() {
+		return nil, errRedactorMissing
 	}
 
-	rows, err := r.pool.Query(
-		ctx,
-		`
-		SELECT pii_ref FROM audit.pii
-		 WHERE org_id = $1 AND subject_id = $2
-	`,
-		orgID,
-		subjectID,
-	)
+	rows, err := r.querySubjectRefs(ctx, orgID, subjectID)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.pii.subject_refs_failed", slog.String("err", err.Error()))
 

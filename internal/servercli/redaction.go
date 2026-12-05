@@ -94,7 +94,7 @@ func runAuditRedactActor(
 		return err
 	}
 	defer reader.Close()
-	redactor, err := audit.NewRedactor(ctx, factory.Cfg.AuditRedactorDSN)
+	redactor, err := openAuditRedactor(ctx, factory.Cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.redactor_open_failed", slog.String("err", err.Error()))
 
