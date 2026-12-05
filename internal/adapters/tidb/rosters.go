@@ -15,7 +15,9 @@ import (
 //
 // Each record includes the user ID and role.
 //
-//	roster, err := members.ListMembers(ctx, orgID)
+// For an organization with Alex at role 15 and Sam at role 20:
+//   - Both membership records appear, with their respective roles.
+//   - The query does not guarantee which member appears first.
 func (repo *OrgMemberRepo) ListMembers(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -62,7 +64,9 @@ func (repo *OrgMemberRepo) ListMembers(
 //
 // The authorization layer uses these IDs to check organization access.
 //
-//	orgIDs, err := members.ListOrgIDsForUser(ctx, userID)
+// For a user with memberships in organizations A and B:
+//   - The result includes both organization IDs without their roles.
+//   - Removing the membership in A leaves only B in the next result.
 func (repo *OrgMemberRepo) ListOrgIDsForUser(
 	ctx context.Context,
 	userID uuid.UUID,

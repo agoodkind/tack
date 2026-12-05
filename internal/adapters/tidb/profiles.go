@@ -16,7 +16,9 @@ import (
 //
 // A missing or inactive account returns domain.ErrNotFound.
 //
-//	record, err := users.GetByID(ctx, userID)
+// When an operator deactivates an existing account:
+//   - GetByID returns domain.ErrNotFound for its ID.
+//   - GetByIDIncludingInactive still returns the account.
 func (repo *UserRepo) GetByID(ctx context.Context, userID uuid.UUID) (*user.User, error) {
 	const query = "SELECT " + userColumns + " FROM tack.users WHERE id = ? AND is_active"
 	record, err := readUser(ctx, repo.db.QueryRowContext(ctx, query, userID[:]))
@@ -37,7 +39,9 @@ func (repo *UserRepo) GetByID(ctx context.Context, userID uuid.UUID) (*user.User
 //
 // Token revocation uses this lookup for inactive accounts.
 //
-//	record, err := users.GetByIDIncludingInactive(ctx, userID)
+// For a token owned by an inactive account:
+//   - GetByIDIncludingInactive returns the account for a revocation check.
+//   - GetByID returns domain.ErrNotFound instead.
 func (repo *UserRepo) GetByIDIncludingInactive(
 	ctx context.Context,
 	userID uuid.UUID,
@@ -65,7 +69,9 @@ func (repo *UserRepo) GetByIDIncludingInactive(
 //
 // TiDB compares the email bytes without case folding.
 //
-//	record, err := users.GetByEmail(ctx, email)
+// For an active account registered as alex@example.test:
+//   - Looking up alex@example.test returns the account.
+//   - Looking up Alex@example.test returns domain.ErrNotFound.
 func (repo *UserRepo) GetByEmail(ctx context.Context, email string) (*user.User, error) {
 	const query = "SELECT " + userColumns + " FROM tack.users WHERE email = ? AND is_active"
 	record, err := readUser(ctx, repo.db.QueryRowContext(ctx, query, email))
@@ -90,7 +96,9 @@ func (repo *UserRepo) GetByEmail(ctx context.Context, email string) (*user.User,
 //
 // Operators can list credentials for inactive accounts.
 //
-//	record, err := users.GetByEmailIncludingInactive(ctx, email)
+// After deactivating the account registered as alex@example.test:
+//   - This lookup still returns the account for alex@example.test.
+//   - GetByEmail returns domain.ErrNotFound for that address.
 func (repo *UserRepo) GetByEmailIncludingInactive(
 	ctx context.Context,
 	email string,

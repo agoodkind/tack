@@ -36,7 +36,9 @@ func tokenRevisionFor(record *token.Token) *tokenRevision {
 //
 // The repository assigns a new UUIDv7 to the token.
 //
-//	record, err := tokens.Create(ctx, orgID, userID, raw, label)
+// For a new token labeled "CI":
+//   - A successful commit stores its digest and queues auth.token_create.
+//   - If the audit insert fails, the transaction rolls back the token insert.
 func (repo *TokenRepo) Create(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -51,7 +53,9 @@ func (repo *TokenRepo) Create(
 //
 // The caller can use this ID to reconcile an uncertain commit.
 //
-//	record, err := tokens.CreateWithID(ctx, orgID, tokenID, userID, raw, label)
+// If a connection fails during commit after creating token ID T:
+//   - GetByID(T) can find the committed token.
+//   - Creating T again fails if the first transaction committed.
 func (repo *TokenRepo) CreateWithID(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -67,7 +71,9 @@ func (repo *TokenRepo) CreateWithID(
 //
 // The repository converts the expiry to UTC before storing it.
 //
-//	record, err := tokens.CreateExpiring(ctx, orgID, userID, raw, label, expiry)
+// For an expiry of 09:00 at UTC-08:00:
+//   - The returned token reports 17:00 UTC as its expiry.
+//   - Validate rejects the token at or after 17:00 UTC.
 func (repo *TokenRepo) CreateExpiring(
 	ctx context.Context,
 	orgID uuid.UUID,

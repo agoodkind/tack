@@ -21,7 +21,9 @@ type UserRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
+//	defer database.Close()
 //	users := NewUserRepo(database)
+//	tokens := NewTokenRepo(database)
 func NewUserRepo(db *sql.DB) *UserRepo {
 	return &UserRepo{db: db}
 }
@@ -38,7 +40,9 @@ type userRevision struct {
 //
 // The repository generates a UUIDv7 if the caller omits the user ID.
 //
-//	created, err := users.Create(ctx, record)
+// For a new account registered as alex@example.test:
+//   - A successful commit stores the account and queues user.create.
+//   - If the audit insert fails, the transaction rolls back the account insert.
 func (repo *UserRepo) Create(ctx context.Context, record *user.User) (*user.User, error) {
 	userID := record.ID
 	if userID == uuid.Nil {
