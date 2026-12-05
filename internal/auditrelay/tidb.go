@@ -14,7 +14,10 @@ import (
 //
 // OpenTiDB uses pool for the publisher. The caller closes the pool.
 //
-//	opened, err := OpenTiDB(ctx, cfg, publisherPool)
+// For example, the FoundationDB cluster setting selects the event sources:
+//   - With FDBClusterFile empty, the relay reads only TiDB pending events.
+//   - With FDBClusterFile set to a valid cluster file, the relay also reads the
+//     FoundationDB outbox after acquiring its lease.
 func OpenTiDB(ctx context.Context, cfg Config, pool *sql.DB) (Opened, error) {
 	var outbox audit.FoundationDBOutbox
 	if cfg.FDBClusterFile != "" {

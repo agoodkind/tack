@@ -20,9 +20,11 @@ type tiDBRelayOutbox struct {
 // The caller retains the publisher pool. The relay also reads the configured
 // FoundationDB outbox.
 //
-// Example:
-//
-//	relay, err := NewTiDBRelay(ctx, config, publisherPool)
+// For example, when Start processes pending events A and B in one group:
+//   - If Kafka acknowledges A and rejects B, the relay deletes A and leaves B
+//     pending when the database transaction commits.
+//   - If that commit fails, both events remain pending and a later attempt can
+//     publish A again.
 func NewTiDBRelay(ctx context.Context, cfg RelayConfig, pool *sql.DB) (*Relay, error) {
 	if err := pool.PingContext(ctx); err != nil {
 		return nil, logAuditStorageFailure(ctx, fmt.Errorf("connect TiDB audit publisher: %w", err))

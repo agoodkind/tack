@@ -18,9 +18,10 @@ var errTiDBBrokersRequired = errors.New("TiDB audit consumer requires Kafka brok
 // The consumer uses the committed database position for each assigned Kafka
 // partition. The caller retains the TiDB pool.
 //
-// Example:
-//
-//	consumer, err := NewTiDBConsumer(ctx, config, writerPool)
+// For example, after restoring a database backup:
+//   - If TiDB records offset 42 for partition 3, consumption starts at 42 even
+//     when Kafka records the consumer group's offset as 100.
+//   - If TiDB lacks a checkpoint for partition 3, consumption starts at zero.
 func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Consumer, error) {
 	cfg = applyConsumerDefaults(cfg)
 	if len(cfg.Brokers) == 0 {

@@ -17,9 +17,9 @@ var errTiDBChainVerification = errors.New("TiDB audit chain verification failed"
 // Use the ledger reader pool after an import or restore. Verification compares
 // each event with its stored hash and predecessor and checks each final head.
 //
-// Example:
-//
-//	err := VerifyTiDBChains(ctx, readerPool)
+// For example, verification rejects these incomplete imports:
+//   - A chain contains sequences 1 and 3 but omits sequence 2.
+//   - A chain ends at sequence 3 but its chain head records sequence 2.
 func VerifyTiDBChains(ctx context.Context, pool *sql.DB) error {
 	transaction, err := pool.BeginTx(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead})
 	if err != nil {
