@@ -28,11 +28,13 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 	clusterFile := testenv.FoundationDB(t)
 	suffix := uuid.NewString()[:8]
 	email := "seed-search-" + suffix + "@example.test"
+	seedToken := uuid.NewString()
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	t.Setenv("SEED_EMAIL", email)
 	t.Setenv("SEED_NAME", "Seed Search Test")
 	t.Setenv("SEED_ORG_SLUG", "seed-search-"+suffix)
+	t.Setenv("SEED_API_TOKEN", seedToken)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
@@ -62,7 +64,7 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 		"seed",
 		"--allow-reseed",
 	})
-	printed, err := executeWithoutPrintedTokens(t, root.Execute)
+	printed, err := executeWithoutPrintedTokens(t, root.Execute, seedToken)
 	if err != nil {
 		t.Fatalf("seed: %v\n%s\n%s", err, output.String(), printed)
 	}
@@ -100,7 +102,11 @@ var seedTokenHeaders = []string{"Production-mode API token", "Dev-mode bearer"}
 // executeWithoutPrintedTokens captures seed output in a temporary file and
 // replaces each bearer value after its header before returning the text.
 // Test output must not expose bearer values.
-func executeWithoutPrintedTokens(t *testing.T, execute func() error) (string, error) {
+func executeWithoutPrintedTokens(
+	t *testing.T,
+	execute func() error,
+	seedToken string,
+) (string, error) {
 	t.Helper()
 	capture, err := os.CreateTemp(t.TempDir(), "seed-stdout")
 	if err != nil {
@@ -118,6 +124,10 @@ func executeWithoutPrintedTokens(t *testing.T, execute func() error) (string, er
 	printed, err := os.ReadFile(capture.Name())
 	if err != nil {
 		t.Fatalf("read the seed output file: %v", err)
+	}
+
+	if bytes.Contains(printed, []byte(seedToken)) {
+		t.Fatal("seed printed the configured API token")
 	}
 
 	lines := strings.Split(string(printed), "\n")

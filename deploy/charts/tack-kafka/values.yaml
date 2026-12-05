@@ -1,0 +1,15 @@
+clusterName: tack-kafka
+pauseReconciliation: false
+
+storage:
+  class: ""
+  size: 100Gi
+  selector: {}
+
+resources:
+  limits:
+    memory: 2Gi
+
+affinity: {}
+tolerations: []
+imagePullSecrets: []

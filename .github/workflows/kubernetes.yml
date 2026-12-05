@@ -1,0 +1,36 @@
+name: Kubernetes release checks
+
+on:
+  pull_request:
+    paths:
+      - deploy/**
+      - cmd/ci/fetch-deploy-dependencies/**
+      - internal/ci/deploybundle/**
+      - .github/actions/stage-kubernetes-release/**
+      - .github/workflows/kubernetes.yml
+
+permissions:
+  contents: read
+
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/stage-kubernetes-release
+        with:
+          directory: ${{ runner.temp }}/tack-kubernetes
+      - name: Supply fixture image references
+        working-directory: ${{ runner.temp }}/tack-kubernetes
+        run: cp testdata/images.json images.json
+      - name: Render the deployment
+        uses: helmfile/helmfile-action@v2.4.9
+        with:
+          helm-version: v4.3.2
+          helmfile-version: v1.8.6
+          helm-plugins: ''
+          helmfile-workdirectory: ${{ runner.temp }}/tack-kubernetes
+          helmfile-args: --state-values-file testdata/render.yaml template --skip-deps --include-crds --output-dir rendered

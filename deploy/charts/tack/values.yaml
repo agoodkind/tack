@@ -1,0 +1,40 @@
+workloadsEnabled: true
+migrationsEnabled: false
+
+images:
+  server: ""
+  consumer: ""
+imagePullSecrets: []
+
+foundationdb:
+  configMap: ""
+  key: cluster-file
+
+environment: ""
+kafkaBootstrap: ""
+auditTopic: audit.events.v1
+settings: {}
+
+app:
+  replicas: 1
+  identity: ""
+  secret: ""
+  settings: {}
+  resources: {}
+
+consumer:
+  replicas: 1
+  secret: ""
+  settings: {}
+  resources: {}
+
+migrations:
+  identity: ""
+  secret: ""
+  initializeRoles: false
+  roleSecret: ""
+  seed: false
+  seedSecret: ""
+  seedSettings: {}
+  settings: {}
+  resources: {}
