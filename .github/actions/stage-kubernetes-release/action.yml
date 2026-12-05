@@ -1,0 +1,24 @@
+name: Stage Tack Kubernetes release
+description: Copy the Helmfile and verify its upstream dependency packages
+
+inputs:
+  directory:
+    description: Destination directory
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+    - name: Copy the release files
+      shell: bash
+      env:
+        BUNDLE_DIRECTORY: ${{ inputs.directory }}
+      run: cp -R deploy "$BUNDLE_DIRECTORY"
+    - name: Fetch and verify the upstream packages
+      shell: bash
+      env:
+        BUNDLE_DIRECTORY: ${{ inputs.directory }}
+      run: go run ./cmd/ci/fetch-deploy-dependencies "$BUNDLE_DIRECTORY"
