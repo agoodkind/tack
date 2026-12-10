@@ -2,7 +2,7 @@ module goodkind.io/tack/postgresql-overlay
 
 go 1.27.1
 
-toolchain go1.27.3
+toolchain go1.27.5
 
 // The pinned upstream release requires older versions of the three modules
 // below. These versions match the root Tack module and include the fixes for
