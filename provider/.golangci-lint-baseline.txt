@@ -1,4 +1,4 @@
-# golangci-lint: generated_at=2026-11-10T13:41:58Z
+# golangci-lint: generated_at=2026-12-10T05:02:15Z
 internal/tackprovider/acceptance_check_test.go:92:4: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T08:52:21Z last_seen=2026-11-10T13:41:58Z
 internal/tackprovider/acceptance_env_test.go:132:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T08:52:21Z last_seen=2026-11-10T13:41:58Z
 internal/tackprovider/command.go:103:6: errorsastype: errors.As can be simplified using AsType[*transport.UnreachableError] (modernize)	# golangci-lint:first_added=2026-11-08T08:51:00Z last_seen=2026-11-10T13:41:58Z
