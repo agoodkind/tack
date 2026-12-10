@@ -7,7 +7,7 @@
   "dependencyDashboard": {
     "enabled": false
   },
-  "automerge": true,
+  "automerge": false,
   "automergeType": "pr",
   "automergeStrategy": "squash",
   "platformAutomerge": true,
@@ -52,15 +52,43 @@
   "prConcurrentLimit": 5,
   "packageRules": [
     {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "automerge": false,
+      "additionalBranchPrefix": "major-"
+    },
+    {
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
+      ],
+      "automerge": true
+    },
+    {
       "groupName": "foundationdb",
       "matchPackageNames": [
         "apple/foundationdb"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
       ]
     },
     {
       "groupName": "container-images",
       "matchDatasources": [
         "docker"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "pin",
+        "digest"
       ]
     }
   ]
