@@ -2,7 +2,7 @@
 # internal/testenv attaches the runner container to the test engines' network.
 # FDB reconnects use that network instead of Docker Desktop host port forwarding.
 
-ARG FDB_VERSION=7.4.6
+ARG FDB_VERSION=7.4.8
 
 FROM golang:1.27.5-bookworm
 
