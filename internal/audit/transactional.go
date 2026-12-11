@@ -31,6 +31,18 @@ func NewBatchAppendOutbox(appender OutboxBatchAppender) BatchAppendOutbox {
 	return BatchAppendOutbox{appender: appender}
 }
 
+// WriteOutbox commits one operator event before returning.
+//
+// WriteOutbox requires the complete encoded event to fit in one outbox record.
+// It does not split larger events into parts.
+//
+// For example, at the record size boundary:
+//   - An encoded event of EventPartMaxBytes bytes passes the size check.
+//   - One additional byte returns ErrEventNotRecorded without calling appender.
+func (outbox BatchAppendOutbox) WriteOutbox(ctx context.Context, event Event) error {
+	return outbox.WriteOutboxBatch(ctx, []Event{event})
+}
+
 // WriteOutboxBatch commits the events in slice order.
 //
 // If any event exceeds the outbox record size, it rejects the whole batch.
