@@ -1,4 +1,4 @@
-ARG FDB_VERSION=7.4.6
+ARG FDB_VERSION=7.4.8
 
 # ── builder ───────────────────────────────────────────────────────────────────
 FROM golang:1.27.5-bookworm AS builder
