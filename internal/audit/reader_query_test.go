@@ -40,11 +40,11 @@ func TestBuildAuditQueryFiltersContextCorrelation(t *testing.T) {
 		t.Fatalf("args len = %d, want 9", len(args))
 	}
 
-	if args[6] != filter.RequestID {
+	if args[6].Value != filter.RequestID {
 		t.Fatalf("request arg = %v, want %s", args[6], filter.RequestID)
 	}
 
-	if args[7] != filter.TraceID {
+	if args[7].Value != filter.TraceID {
 		t.Fatalf("trace arg = %v, want %s", args[7], filter.TraceID)
 	}
 }

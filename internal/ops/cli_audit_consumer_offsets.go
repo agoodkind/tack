@@ -73,7 +73,7 @@ func readAuditConsumerOffsets(
 		return report, err
 	}
 
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,

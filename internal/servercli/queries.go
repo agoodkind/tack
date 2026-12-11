@@ -280,7 +280,7 @@ func auditGetOp(factory *cli.Factory) clispec.Operation[auditGetInput] {
 
 // openAuditReader opens the audit_reader pool from AUDIT_READER_DSN.
 func openAuditReader(ctx context.Context, f *cli.Factory, command string) (*audit.Reader, error) {
-	reader, err := audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
+	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,

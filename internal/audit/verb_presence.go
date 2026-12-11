@@ -2,8 +2,10 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -25,19 +27,27 @@ func (r *Reader) VerbPresence(
 	orgID uuid.UUID,
 	verbs []string,
 ) ([]VerbPresence, error) {
-	if r == nil || r.pool == nil {
+	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`SELECT action, count(event_id), max(event_time)
-		FROM audit.events WHERE org_id = $1 AND action = ANY($2) GROUP BY action`,
-			orgID,
-			verbs,
-		),
-	)
+	if len(verbs) == 0 {
+		return []VerbPresence{}, nil
+	}
+
+	const firstVerbParameter = 2
+	args := []sql.NamedArg{sql.Named("", orgID)}
+	parameters := make([]string, len(verbs))
+
+	for index, verb := range verbs {
+		parameters[index] = fmt.Sprintf("$%d", index+firstVerbParameter)
+		args = append(args, sql.Named("", verb))
+	}
+
+	query := `SELECT action, count(event_id), max(event_time)
+		FROM audit.events WHERE org_id = $1 AND action IN (` +
+		strings.Join(parameters, ", ") + ") GROUP BY action"
+	rows, err := r.queryLedger(ctx, query, args...)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.verb_presence.query_failed", slog.String("err", err.Error()))
 		return nil, fmt.Errorf("read the presence of %d verbs: %w", len(verbs), err)
