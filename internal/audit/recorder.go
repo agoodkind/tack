@@ -147,6 +147,9 @@ type Delta struct {
 	Before  json.RawMessage `json:"before,omitempty"`
 	After   json.RawMessage `json:"after,omitempty"`
 	Changed []string        `json:"changed,omitempty"`
+	// Revision events store these digests in place of record values.
+	BeforeSHA256 string `json:"before_sha256,omitempty"` //exhaustruct:optional
+	AfterSHA256  string `json:"after_sha256,omitempty"`  //exhaustruct:optional
 }
 
 type Outcome string

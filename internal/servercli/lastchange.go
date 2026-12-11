@@ -182,7 +182,7 @@ func runAuditLastChange(
 			ctx,
 			filter,
 			strings.TrimSpace(input.Cursor),
-			deriver.Add,
+			collectLastChanges(ctx, factory, deriver),
 		)
 		if err != nil {
 			slog.ErrorContext(
