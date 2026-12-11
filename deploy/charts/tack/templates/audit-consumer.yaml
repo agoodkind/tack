@@ -1,0 +1,53 @@
+{{- if .Values.workloadsEnabled }}
+{{- $labels := dict "release" .Release.Name "component" "audit-consumer" }}
+{{- $backend := include "tack.sqlBackend" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-audit-consumer
+spec:
+  replicas: {{ .Values.consumer.replicas }}
+  selector:
+    matchLabels:
+      {{- include "tack.selector" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tack.selector" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      terminationGracePeriodSeconds: 60
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- include "tack.clusterFileInit" . | nindent 8 }}
+      containers:
+        - name: audit-consumer
+          image: {{ include "tack.image" .Values.images.consumer }}
+          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" .) "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "TACK_SQL_BACKEND" $backend "AUDIT_CONSUMER_SIGNING_KEY_PATH" "/run/tack/audit-signing.pem" "AUDIT_CONSUMER_METRICS_ADDR" "[::]:9109" "AUDIT_CONSUMER_KAFKA_BROKERS" (required "kafkaBootstrap is required" .Values.kafkaBootstrap) "AUDIT_CONSUMER_KAFKA_TOPIC" .Values.auditTopic }}
+          {{- if eq $backend "tidb" }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_TIDB_WRITER_DSN_FILE" "/run/tack/AUDIT_CONSUMER_TIDB_WRITER_DSN" }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_TIDB_PUBLISHER_DSN_FILE" "/run/tack/AUDIT_CONSUMER_TIDB_PUBLISHER_DSN" }}
+          {{- else }}
+          {{- $_ := set $fixed "AUDIT_CONSUMER_YUGABYTE_DSN_FILE" "/run/tack/AUDIT_CONSUMER_YUGABYTE_DSN" }}
+          {{- end }}
+          env:
+            {{- include "tack.environment" (dict "shared" .Values.settings "workload" .Values.consumer.settings "fixed" $fixed) | nindent 12 }}
+          ports:
+            - name: metrics
+              containerPort: 9109
+          readinessProbe:
+            tcpSocket:
+              port: metrics
+          resources:
+            {{- toYaml .Values.consumer.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tack.roleSecretMounts" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        {{- include "tack.clusterFileVolumes" . | nindent 8 }}
+        {{- include "tack.secretVolume" .Values.consumer.secret | nindent 8 }}
+{{- end }}
