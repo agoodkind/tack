@@ -48,7 +48,7 @@ func (g *Graph) RouteTable() []Route {
 
 func (g *Graph) healthHandler() http.Handler {
 	return NewHealthHandler(map[string]func(context.Context) error{
-		"yugabyte": g.PingYugabyte,
-		"fdb":      g.PingFoundationDB,
+		g.accounts.databaseName: g.pingSQL,
+		"fdb":                   g.PingFoundationDB,
 	})
 }

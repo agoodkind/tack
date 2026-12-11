@@ -5,19 +5,16 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/telemetry"
 )
 
-// PingYugabyte verifies that this instance can open a Yugabyte connection now.
-// It dials outside the pool because the pool retains a slot while the driver
-// cleans up a dead connection (see postgres.PingFreshConnection).
-func (g *Graph) PingYugabyte(ctx context.Context) error {
-	if err := postgres.PingFreshConnection(ctx, g.pool); err != nil {
-		wrapped := fmt.Errorf("ping yugabyte: %w", err)
+func (g *Graph) pingSQL(ctx context.Context) error {
+	if err := g.accounts.ping(ctx); err != nil {
+		wrapped := fmt.Errorf("ping %s: %w", g.accounts.databaseName, err)
 		telemetry.L(ctx).ErrorContext(
 			ctx,
-			"runtime.yugabyte_ping_failed",
+			"runtime.sql_ping_failed",
+			slog.String("backend", g.accounts.databaseName),
 			slog.String("err", wrapped.Error()),
 		)
 
@@ -44,7 +41,7 @@ func (g *Graph) PingFoundationDB(ctx context.Context) error {
 }
 
 // Close stops the delete resume loop and the search workers, then releases the search adapter, the
-// audit runtime, and the Postgres pool, in that order.
+// audit runtime, and the SQL connection pool, in that order.
 func (g *Graph) Close() {
 	if err := g.CloseContext(context.Background()); err != nil {
 		slog.Error("runtime.close_failed", slog.String("err", err.Error()))
@@ -79,8 +76,8 @@ func (g *Graph) CloseContext(ctx context.Context) error {
 	}
 
 	g.audit.Close()
-	if g.pool != nil {
-		g.pool.Close()
+	if g.accounts.close != nil {
+		g.accounts.close()
 	}
 
 	return closeErr
