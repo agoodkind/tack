@@ -7,12 +7,17 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/accounts"
+	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/token"
 	"goodkind.io/tack/internal/domain/user"
+)
+
+var errInvalidAuthTokenID = errors.New(
+	"--id is not a token id; pass the id from token-list or token-create, never the bearer value",
 )
 
 // AuthTokenRevocation is what one revocation removed.
@@ -22,20 +27,25 @@ type AuthTokenRevocation struct {
 	OrgID  uuid.UUID
 }
 
-// RevokeAuthToken looks up the token, its user regardless of active status,
-// and its organization, then deletes it through TokenRepo.Delete. The
-// repository reads the audit operation from ctx.
+// RevokeAuthToken deletes a token and returns its account and organization.
+//
+// TokenRepo.Delete records the audit operation from ctx. The account lookup
+// includes inactive users because their existing tokens still authenticate.
+//
+// After deactivating alex@example.test:
+//   - RevokeAuthToken can still delete the account's token by its ID.
+//   - A second revocation of that ID returns domain.ErrNotFound.
 func RevokeAuthToken(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	repos *accounts.Repositories,
 	tokenID uuid.UUID,
 ) (AuthTokenRevocation, error) {
-	revocation, err := lookupAuthToken(ctx, pool, tokenID)
+	revocation, err := lookupAuthToken(ctx, repos, tokenID)
 	if err != nil {
 		return AuthTokenRevocation{}, err
 	}
 
-	if err := postgres.NewTokenRepo(pool).Delete(ctx, revocation.OrgID, tokenID); err != nil {
+	if err := repos.Tokens.Delete(ctx, revocation.OrgID, tokenID); err != nil {
 		slog.ErrorContext(
 			ctx,
 			"auth.token.revoke_failed",
@@ -62,10 +72,10 @@ func RevokeAuthToken(
 // still authenticates and revoking it is the point.
 func lookupAuthToken(
 	ctx context.Context,
-	pool *pgxpool.Pool,
+	repos *accounts.Repositories,
 	tokenID uuid.UUID,
 ) (AuthTokenRevocation, error) {
-	stored, err := postgres.NewTokenRepo(pool).GetByID(ctx, tokenID)
+	stored, err := repos.Tokens.GetByID(ctx, tokenID)
 	if err != nil {
 		if errors.Is(err, domain.ErrNotFound) {
 			return AuthTokenRevocation{}, fmt.Errorf("no token %s exists: %w", tokenID, err)
@@ -81,7 +91,7 @@ func lookupAuthToken(
 		return AuthTokenRevocation{}, fmt.Errorf("find token %s: %w", tokenID, err)
 	}
 
-	holder, err := postgres.NewUserRepo(pool).GetByIDIncludingInactive(ctx, stored.UserID)
+	holder, err := repos.Users.GetByIDIncludingInactive(ctx, stored.UserID)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -97,10 +107,64 @@ func lookupAuthToken(
 		)
 	}
 
-	orgID, err := authTokenOrg(ctx, postgres.NewOrgMemberRepo(pool), holder.ID)
+	orgID, err := authTokenOrg(ctx, repos.Members, holder.ID)
 	if err != nil {
 		return AuthTokenRevocation{}, err
 	}
 
 	return AuthTokenRevocation{Token: stored, Holder: holder, OrgID: orgID}, nil
+}
+
+func runAuthTokenRevoke(
+	ctx context.Context,
+	factory *cli.Factory,
+	input authTokenRevokeInput,
+	sink clispec.ResultSink,
+	execute bool,
+) error {
+	// Do not echo input.TokenID. An operator may paste a raw bearer instead
+	// of an ID. Logging it would expose the bearer in logs and audit errors.
+	tokenID, err := uuid.Parse(input.TokenID)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"auth.token.id_invalid",
+			slog.String("err", "--id is not a token id"),
+		)
+
+		return errInvalidAuthTokenID
+	}
+
+	repos, err := authTokenRepositories(ctx, factory)
+	if err != nil {
+		return err
+	}
+	defer repos.Close()
+	var revocation AuthTokenRevocation
+	if execute {
+		revocation, err = RevokeAuthToken(ctx, repos, tokenID)
+		if err != nil {
+			return err
+		}
+	} else {
+		revocation, err = lookupAuthToken(ctx, repos, tokenID)
+		if err != nil {
+			return err
+		}
+	}
+
+	return writeAuthTokenResult(
+		ctx,
+		sink,
+		authTokenRevokeResult{
+			ResultMarker: clispec.ResultMarker{},
+			Command:      "ops.auth.token-revoke",
+			DryRun:       !execute,
+			TokenID:      revocation.Token.ID.String(),
+			UserID:       revocation.Holder.ID.String(),
+			Email:        revocation.Holder.Email,
+			Label:        revocation.Token.Label,
+			OrgID:        revocation.OrgID.String(),
+		},
+	)
 }
