@@ -12,6 +12,9 @@ import (
 )
 
 const (
+	// GitHubRepositoryEnv is the environment variable key for the
+	// owner/repository slug of the source repository.
+	GitHubRepositoryEnv = "GITHUB_REPOSITORY"
 	// GitHubSHAEnv is the environment variable key for the release commit SHA.
 	GitHubSHAEnv = "GITHUB_SHA"
 	// GitHubOutputEnv is the environment variable key for the Actions output
@@ -29,18 +32,19 @@ const (
 	// AuditConsumerImageEnv is the environment variable key for the
 	// tack-audit-consumer image repository.
 	AuditConsumerImageEnv = "TACK_AUDIT_CONSUMER_IMAGE"
-
-	outputFilePermBits = 0o666
 )
 
 var (
-	commitSHAPattern = regexp.MustCompile(`^[0-9a-f]{40}$`)
-	errInvalidCommit = errors.New(
+	commitSHAPattern  = regexp.MustCompile(`^[0-9a-f]{40}$`)
+	repositoryPattern = regexp.MustCompile(`^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$`)
+	errInvalidCommit  = errors.New(
 		"GITHUB_SHA must be a 40-character lowercase hexadecimal commit SHA",
 	)
+	errInvalidRepository = errors.New("GITHUB_REPOSITORY must use owner/repository format")
 )
 
 type digestInputs struct {
+	sourceRepository   string
 	commitSHA          string
 	outputPath         string
 	actor              string
@@ -64,30 +68,26 @@ func IsCommitSHA(value string) bool {
 
 // WriteDigests resolves the multi-architecture manifest list digests for
 // TACK_SERVER_IMAGE and TACK_AUDIT_CONSUMER_IMAGE at GITHUB_SHA, prints
-// both outputs to stdout, and appends them to GITHUB_OUTPUT.
+// the outputs to stdout, and appends them to GITHUB_OUTPUT.
 //
-// WriteDigests validates GITHUB_SHA and both registry digests before
-// writing output. It returns an error without writing GITHUB_OUTPUT if
-// validation, registry inspection, or stdout writing fails.
+// WriteDigests validates GITHUB_REPOSITORY, GITHUB_SHA, and both registry
+// digests before writing output. It returns an error without writing
+// GITHUB_OUTPUT if validation, registry inspection, or stdout writing
+// fails.
 //
 // The appended output has this layout:
 //
 //	server_digest=sha256:<64 lowercase hex characters>
 //	consumer_digest=sha256:<64 lowercase hex characters>
+//	dispatch_inputs=<JSON object string for workflow_dispatch inputs>
 func WriteDigests(stdout io.Writer) error {
 	inputs, err := readDigestInputs()
 	if err != nil {
 		return err
 	}
 
-	if !IsCommitSHA(inputs.commitSHA) {
-		slog.Error(
-			"release.commit_sha_rejected",
-			slog.String("commit_sha", inputs.commitSHA),
-			slog.Any("error", errInvalidCommit),
-		)
-
-		return errInvalidCommit
+	if err := validateDigestInputs(inputs); err != nil {
+		return err
 	}
 
 	client := NewClient(nil, inputs.actor, inputs.token)
@@ -103,7 +103,19 @@ func WriteDigests(stdout io.Writer) error {
 		return err
 	}
 
-	content := "server_digest=" + serverDigest + "\nconsumer_digest=" + consumerDigest + "\n"
+	dispatchInputsJSON, err := encodeDispatchInputs(
+		inputs.sourceRepository,
+		inputs.commitSHA,
+		serverDigest,
+		consumerDigest,
+	)
+	if err != nil {
+		return err
+	}
+
+	content := "server_digest=" + serverDigest +
+		"\nconsumer_digest=" + consumerDigest +
+		"\ndispatch_inputs=" + dispatchInputsJSON + "\n"
 
 	_, err = io.WriteString(stdout, content)
 	if err != nil {
@@ -113,6 +125,30 @@ func WriteDigests(stdout io.Writer) error {
 	return appendOutputFile(inputs.outputPath, content)
 }
 
+func validateDigestInputs(inputs digestInputs) error {
+	if !repositoryPattern.MatchString(inputs.sourceRepository) {
+		slog.Error(
+			"release.source_repository_rejected",
+			slog.String("source_repository", inputs.sourceRepository),
+			slog.Any("error", errInvalidRepository),
+		)
+
+		return errInvalidRepository
+	}
+
+	if !IsCommitSHA(inputs.commitSHA) {
+		slog.Error(
+			"release.commit_sha_rejected",
+			slog.String("commit_sha", inputs.commitSHA),
+			slog.Any("error", errInvalidCommit),
+		)
+
+		return errInvalidCommit
+	}
+
+	return nil
+}
+
 func readDigestInputs() (digestInputs, error) {
 	var inputs digestInputs
 
@@ -120,6 +156,7 @@ func readDigestInputs() (digestInputs, error) {
 		key   string
 		value *string
 	}{
+		{GitHubRepositoryEnv, &inputs.sourceRepository},
 		{GitHubSHAEnv, &inputs.commitSHA},
 		{GitHubOutputEnv, &inputs.outputPath},
 		{GitHubActorEnv, &inputs.actor},
@@ -140,34 +177,4 @@ func readDigestInputs() (digestInputs, error) {
 	}
 
 	return inputs, nil
-}
-
-func appendOutputFile(path, content string) error {
-	file, err := os.OpenFile(path, os.O_WRONLY|os.O_APPEND|os.O_CREATE, outputFilePermBits)
-	if err != nil {
-		return &os.PathError{Op: "open release digests output file", Path: path, Err: err}
-	}
-
-	_, err = file.WriteString(content)
-	if err != nil {
-		writeErr := &os.PathError{Op: "write release digests output file", Path: path, Err: err}
-
-		closeErr := file.Close()
-		if closeErr != nil {
-			slog.Error(
-				"release.output_file_close_failed",
-				slog.String("path", path),
-				slog.Any("error", closeErr),
-			)
-		}
-
-		return writeErr
-	}
-
-	err = file.Close()
-	if err != nil {
-		return &os.PathError{Op: "close release digests output file", Path: path, Err: err}
-	}
-
-	return nil
 }

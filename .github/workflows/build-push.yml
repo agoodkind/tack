@@ -245,6 +245,7 @@ jobs:
         id: digests
         env:
           GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
@@ -263,9 +264,9 @@ jobs:
       - name: Dispatch Configs release update after both images publish
         uses: octokit/request-action@v3.0.0
         with:
-          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/bump-tack-release.yml/dispatches
+          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/terrakube-release.yml/dispatches
           ref: main
-          inputs: '{"commit":"${{ github.sha }}","server_digest":"${{ steps.digests.outputs.server_digest }}","consumer_digest":"${{ steps.digests.outputs.consumer_digest }}"}'
+          inputs: ${{ steps.digests.outputs.dispatch_inputs }}
         env:
           GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
 

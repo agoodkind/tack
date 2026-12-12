@@ -2,10 +2,12 @@ package release_test
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/google/go-containerregistry/pkg/registry"
@@ -13,6 +15,8 @@ import (
 
 	"goodkind.io/tack/internal/ci/image/release"
 )
+
+const testSourceRepository = "agoodkind/tack"
 
 type failingWriter struct{}
 
@@ -28,6 +32,7 @@ func setDigestEnv(
 	consumerImage string,
 ) {
 	t.Helper()
+	t.Setenv(release.GitHubRepositoryEnv, testSourceRepository)
 	t.Setenv(release.GitHubSHAEnv, commitSHA)
 	t.Setenv(release.GitHubOutputEnv, outputPath)
 	t.Setenv(release.GitHubActorEnv, testActor)
@@ -96,45 +101,119 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		t.Fatalf("WriteDigests() error = %v", err)
 	}
 
-	wantLines := "server_digest=" + serverDigest + "\nconsumer_digest=" + consumerDigest + "\n"
-	if stdout.String() != wantLines {
-		t.Fatalf("stdout = %q, want %q", stdout.String(), wantLines)
-	}
-
 	raw, err := os.ReadFile(outputPath)
 	if err != nil {
 		t.Fatalf("read GITHUB_OUTPUT: %v", err)
 	}
 
-	wantFile := "prior=value\n" + wantLines
+	wantFile := "prior=value\n" + stdout.String()
 	if string(raw) != wantFile {
 		t.Fatalf("GITHUB_OUTPUT = %q, want %q", string(raw), wantFile)
 	}
+
+	outputs := parseOutputLines(t, stdout.String())
+	if outputs["server_digest"] != serverDigest {
+		t.Fatalf("server_digest = %q, want %q", outputs["server_digest"], serverDigest)
+	}
+
+	if outputs["consumer_digest"] != consumerDigest {
+		t.Fatalf("consumer_digest = %q, want %q", outputs["consumer_digest"], consumerDigest)
+	}
+
+	var dispatchInputs map[string]string
+	if err := json.Unmarshal([]byte(outputs["dispatch_inputs"]), &dispatchInputs); err != nil {
+		t.Fatalf("unmarshal dispatch_inputs: %v", err)
+	}
+
+	if dispatchInputs["source_repository"] != testSourceRepository {
+		t.Fatalf(
+			"source_repository = %q, want %q",
+			dispatchInputs["source_repository"],
+			testSourceRepository,
+		)
+	}
+
+	if dispatchInputs["commit"] != testCommitSHA {
+		t.Fatalf("commit = %q, want %q", dispatchInputs["commit"], testCommitSHA)
+	}
+
+	var digests map[string]string
+	if err := json.Unmarshal([]byte(dispatchInputs["digests"]), &digests); err != nil {
+		t.Fatalf("unmarshal digests: %v", err)
+	}
+
+	if digests["server_digest"] != serverDigest || digests["consumer_digest"] != consumerDigest {
+		t.Fatalf("digests = %v, want server=%q consumer=%q", digests, serverDigest, consumerDigest)
+	}
 }
 
-func TestWriteDigestsRejectsInvalidSHA(t *testing.T) {
-	outputPath := filepath.Join(t.TempDir(), "github-output")
-	setDigestEnv(
-		t,
-		"not-a-sha",
-		outputPath,
-		"ghcr.io/agoodkind/tack-server",
-		"ghcr.io/agoodkind/tack-audit-consumer",
+func parseOutputLines(t *testing.T, content string) map[string]string {
+	t.Helper()
+
+	values := make(map[string]string)
+
+	for _, line := range strings.Split(strings.TrimSuffix(content, "\n"), "\n") {
+		key, value, found := strings.Cut(line, "=")
+		if !found {
+			t.Fatalf("malformed output line %q", line)
+		}
+
+		values[key] = value
+	}
+
+	return values
+}
+
+func TestWriteDigestsRejectsInvalidInputs(t *testing.T) {
+	t.Run(
+		"invalid GITHUB_SHA",
+		func(t *testing.T) {
+			outputPath := filepath.Join(t.TempDir(), "github-output")
+			setDigestEnv(
+				t,
+				"not-a-sha",
+				outputPath,
+				"ghcr.io/agoodkind/tack-server",
+				"ghcr.io/agoodkind/tack-audit-consumer",
+			)
+
+			var stdout bytes.Buffer
+
+			if err := release.WriteDigests(&stdout); err == nil {
+				t.Fatal("WriteDigests() succeeded with invalid GITHUB_SHA, want error")
+			}
+
+			if _, statErr := os.Stat(outputPath); !os.IsNotExist(statErr) {
+				t.Fatalf("GITHUB_OUTPUT created on invalid SHA: %v", statErr)
+			}
+		},
 	)
 
-	var stdout bytes.Buffer
+	t.Run(
+		"invalid GITHUB_REPOSITORY",
+		func(t *testing.T) {
+			outputPath := filepath.Join(t.TempDir(), "github-output")
+			setDigestEnv(
+				t,
+				testCommitSHA,
+				outputPath,
+				"ghcr.io/agoodkind/tack-server",
+				"ghcr.io/agoodkind/tack-audit-consumer",
+			)
+			t.Setenv(release.GitHubRepositoryEnv, "not-a-repo")
 
-	if err := release.WriteDigests(&stdout); err == nil {
-		t.Fatal("WriteDigests() succeeded with invalid GITHUB_SHA, want error")
-	}
+			var stdout bytes.Buffer
 
-	if _, statErr := os.Stat(outputPath); !os.IsNotExist(statErr) {
-		t.Fatalf("GITHUB_OUTPUT created on invalid SHA: %v", statErr)
-	}
+			if err := release.WriteDigests(&stdout); err == nil {
+				t.Fatal("WriteDigests() succeeded with invalid GITHUB_REPOSITORY, want error")
+			}
+		},
+	)
 }
 
 func TestWriteDigestsRejectsMissingEnvironmentVariable(t *testing.T) {
 	keys := []string{
+		release.GitHubRepositoryEnv,
 		release.GitHubSHAEnv,
 		release.GitHubOutputEnv,
 		release.GitHubActorEnv,
