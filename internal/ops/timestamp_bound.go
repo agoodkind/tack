@@ -20,7 +20,11 @@ type fdbTimestampBound struct {
 // For example:
 //
 //	bound := fdbTimestampBound{label: fdbDescribeMinLabel}
-//	err := bound.UnmarshalText([]byte("MinRestorableVersion: 123 (2026/08/30.01:07:23+0000)"))
+//	line := []byte("MinRestorableVersion: 123 (2026/08/30.01:07:23+0000)")
+//	if err := bound.UnmarshalText(line); err != nil {
+//		return err
+//	}
+//	fmt.Println(bound.value.UTC().Format(time.RFC3339)) // "2026-08-30T01:07:23Z"
 func (bound *fdbTimestampBound) UnmarshalText(text []byte) error {
 	for line := range strings.SplitSeq(string(text), "\n") {
 		trimmed := strings.TrimSpace(line)

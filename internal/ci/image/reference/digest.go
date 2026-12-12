@@ -29,8 +29,10 @@ const (
 // A valid value starts with "sha256:" and ends with exactly 64 characters
 // from "a" through "f" or "0" through "9".
 //
-//	IsDigest("sha256:" + strings.Repeat("a", 64)) // true
-//	IsDigest("sha256:abc")                       // false
+// Example:
+//
+//	valid := IsDigest("sha256:" + strings.Repeat("a", 64))
+//	fmt.Println(valid) // true
 func IsDigest(value string) bool {
 	return digestPattern.MatchString(value)
 }
@@ -38,9 +40,13 @@ func IsDigest(value string) bool {
 // WriteDigest writes IMAGE_DIGEST to a file in DIGEST_DIRECTORY.
 //
 // It validates IMAGE_ARCH and the SHA256 digest, then writes the digest
-// followed by a newline. For IMAGE_ARCH=amd64, the file path is:
+// followed by a newline to DIGEST_DIRECTORY/amd64.digest for IMAGE_ARCH=amd64.
 //
-//	DIGEST_DIRECTORY/amd64.digest
+// Example:
+//
+//	if err := WriteDigest(); err != nil {
+//		return err
+//	}
 func WriteDigest() error {
 	architecture, err := environment.Required("IMAGE_ARCH")
 	if err != nil {

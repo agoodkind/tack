@@ -25,6 +25,10 @@ var (
 // For example:
 //
 //	created, err := store.Create(ctx, session)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(created.ID, created.Version)
 func (s *SearchSessionStore) Create(
 	ctx context.Context,
 	session searchdomain.Session,

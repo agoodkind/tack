@@ -20,7 +20,9 @@ import (
 //
 // For example:
 //
-//	err := auditconsumer.Run(settings)
+//	if err := auditconsumer.Run(settings); err != nil {
+//		return err
+//	}
 func Run(cfg config.AuditConsumerSettings) error {
 	closer, err := telemetry.Setup(telemetry.LogConfig{
 		Level:         cfg.LogLevel,

@@ -65,7 +65,13 @@ func runReferenceDuplicates(ctx context.Context, env *Env) error {
 // organization ID, template name, and value, and sorts each group's
 // node IDs.
 //
+// Example:
+//
 //	duplicates, err := FindDuplicateReferences(ctx, env)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(len(duplicates))
 func FindDuplicateReferences(ctx context.Context, env *Env) ([]DuplicateReference, error) {
 	orgIDs, err := listOrgIDs(ctx, env)
 	if err != nil {

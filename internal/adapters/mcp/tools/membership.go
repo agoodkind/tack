@@ -14,7 +14,10 @@ import (
 // The tool resolves the workspace reference and returns the users in that
 // workspace's organization.
 //
+// Example:
+//
 //	RegisterMembers(server, members, users, resolver)
+//	// Effect: server exposes the tack_list_members tool.
 func RegisterMembers(
 	server *mcpserver.MCPServer,
 	members org.MemberRepository,

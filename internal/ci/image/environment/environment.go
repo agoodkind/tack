@@ -16,7 +16,13 @@ var ErrUnset = errors.New("required environment variable is unset")
 //
 // It returns [ErrUnset] if the process does not define the variable.
 //
+// Example:
+//
 //	value, err := environment.Required("IMAGE_ARCH")
+//	if errors.Is(err, environment.ErrUnset) {
+//		return err
+//	}
+//	fmt.Println(value)
 func Required(key string) (string, error) {
 	value, present := os.LookupEnv(key)
 	if !present {

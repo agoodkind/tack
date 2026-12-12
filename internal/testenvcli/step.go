@@ -25,6 +25,7 @@ type cliStep struct {
 // Engine helpers invoke Helper before provisioning:
 //
 //	step.Helper()
+//	// Effect: marks the caller as a test helper without changing step state.
 func (step *cliStep) Helper() {}
 
 // Context returns a background context.
@@ -35,6 +36,7 @@ func (step *cliStep) Helper() {}
 // Engine helpers obtain the step context before provisioning:
 //
 //	ctx := step.Context()
+//	fmt.Println(ctx.Err()) // <nil>
 func (step *cliStep) Context() context.Context { return context.Background() }
 
 // Output returns stderr for helper failure messages.
@@ -45,6 +47,7 @@ func (step *cliStep) Context() context.Context { return context.Background() }
 // The failure handler obtains the stream before writing:
 //
 //	output := step.Output()
+//	_, _ = fmt.Fprintln(output, "testenv: startup failed")
 func (step *cliStep) Output() io.Writer { return os.Stderr }
 
 // FailNow marks the step failed and ends its goroutine.
@@ -55,6 +58,7 @@ func (step *cliStep) Output() io.Writer { return os.Stderr }
 // Engine helpers end a failed step with:
 //
 //	step.FailNow()
+//	// Effect: marks the step failed and exits the step goroutine.
 func (step *cliStep) FailNow() {
 	step.failed.Store(true)
 	runtime.Goexit()
@@ -68,6 +72,7 @@ func (step *cliStep) FailNow() {
 // A helper can end the step with:
 //
 //	step.SkipNow()
+//	// Effect: exits the step goroutine without marking a failure.
 func (step *cliStep) SkipNow() { runtime.Goexit() }
 
 // fail writes err to stderr and fails the step.

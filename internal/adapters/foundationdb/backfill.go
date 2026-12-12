@@ -33,9 +33,13 @@ type ParentRelationshipPage struct {
 // removal, and audit evidence together. With write false, it
 // validates and counts the proposed changes without modifying records.
 //
-// For example, a dry run starts with an empty cursor:
+// For example, a dry run starts with an empty cursor and inspects the page:
 //
 //	page, err := store.BackfillParentRelationships(ctx, "", false)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(page.Changed, page.Added, page.Next)
 func (s *NodeStore) BackfillParentRelationships(
 	ctx context.Context,
 	cursor string,

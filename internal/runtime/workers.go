@@ -47,6 +47,7 @@ func buildSearchWorkers(
 // For example:
 //
 //	graph.StartSearchWorkers(ctx)
+//	// Effect: search indexing and retention loops run until ctx ends.
 func (g *Graph) StartSearchWorkers(ctx context.Context) {
 	if len(g.search.workers) == 0 || g.searchStarted {
 		return

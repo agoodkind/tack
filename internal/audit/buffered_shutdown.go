@@ -29,7 +29,11 @@ const closeDeliveryTimeout = 30 * time.Second
 // flusher and calls inner.Close if inner supports it. Close wraps and
 // returns an error from inner.Close; it does not return delivery errors.
 //
-//	err := b.Close()
+// Example:
+//
+//	if err := b.Close(); err != nil {
+//		return err
+//	}
 func (b *BufferedRecorder) Close() error {
 	b.closeOnce.Do(func() {
 		b.shutdownMutex.Lock()

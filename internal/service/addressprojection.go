@@ -24,7 +24,11 @@ func (e seedSearchDecisionError) Error() string {
 //
 // Callers can match node.ErrInvalidSearchProjection with [errors.Is].
 //
-//	errors.Is(err, node.ErrInvalidSearchProjection)
+// Example:
+//
+//	err := seedSearchDecisionError{name: "custom"}
+//	unwrapped := err.Unwrap()
+//	fmt.Println(unwrapped == node.ErrInvalidSearchProjection) // true
 func (e seedSearchDecisionError) Unwrap() error { return node.ErrInvalidSearchProjection }
 
 // applyDefaultSearchProjections sets the search decision of each definition.

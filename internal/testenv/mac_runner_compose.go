@@ -19,7 +19,7 @@ func (prepared *macRunnerPreparation) loadCompose(ctx context.Context) error {
 	return prepared.loadComposeInputs(
 		ctx,
 		os.Getenv("COMPOSE_PROJECT_NAME"),
-		os.Getenv("TACK_SEARCH_CLUSTER"),
+		os.Getenv(SearchClusterVariable),
 	)
 }
 
@@ -42,7 +42,7 @@ func (prepared *macRunnerPreparation) loadComposeInputs(
 		"TACK_TEST_ROOT":            prepared.root,
 		"TACK_SEARCH_INTEGRATION":   "1",
 		"TACK_TEST_SOURCE_REVISION": "",
-		"TACK_SEARCH_CLUSTER":       cluster,
+		SearchClusterVariable:       cluster,
 	}
 	project, err := loader.LoadWithContext(
 		ctx,

@@ -47,7 +47,10 @@ func changeOperation(ctx context.Context, verb audit.Verb, orgID uuid.UUID) (aud
 // userTargetPrefix for the URI. The other target fields are empty or
 // zero UUIDs.
 //
+// Example:
+//
 //	target := UserTarget(userID)
+//	fmt.Println(target.Kind, target.URI) // "resource tack:user/<userID>"
 func UserTarget(userID uuid.UUID) audit.Target {
 	return audit.Target{
 		Kind:         audit.TargetKindResource,
@@ -67,7 +70,10 @@ func UserTarget(userID uuid.UUID) audit.Target {
 // The target uses tokenID as its ID and label as its name. Its URI
 // appends the string form of tokenID to audit.APIAccessURIPrefix.
 //
-//	target := TokenTarget(tokenID, label)
+// Example:
+//
+//	target := TokenTarget(tokenID, "ci")
+//	fmt.Println(target.Name, target.URI) // "ci tack:api_token/<tokenID>"
 func TokenTarget(tokenID uuid.UUID, label string) audit.Target {
 	return audit.Target{
 		Kind:         audit.TargetKindResource,
@@ -88,7 +94,10 @@ func TokenTarget(tokenID uuid.UUID, label string) audit.Target {
 // use [uuid.Nil] for memberID when the row does not exist. The target
 // uses memberRelation as its relationship type.
 //
+// Example:
+//
 //	target := MemberTarget(memberID, orgID, userID)
+//	fmt.Println(target.Kind, target.RelationType) // "relationship org_member"
 func MemberTarget(memberID, orgID, userID uuid.UUID) audit.Target {
 	return audit.Target{
 		Kind:         audit.TargetKindRelationship,

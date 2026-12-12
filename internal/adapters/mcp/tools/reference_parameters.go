@@ -64,7 +64,10 @@ func typeReferenceParamName(nodeTypeToken string) string {
 // It returns an empty string when the per-user server did not register the
 // tool as a reference setter.
 //
-//	parameter := resolver.SetterReference(toolName)
+// Example:
+//
+//	parameter := resolver.SetterReference("tack_set_issue_state")
+//	fmt.Println(parameter) // "issue_reference"
 func (r *Resolver) SetterReference(tool string) string {
 	return r.setterReferences[tool]
 }

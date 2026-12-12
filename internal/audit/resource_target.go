@@ -29,7 +29,10 @@ const (
 // The target stores uri as its URI and sets its kind to
 // TargetKindResource. The other fields are empty or zero UUIDs.
 //
-//	target := ResourceTarget(uri)
+// Example:
+//
+//	target := ResourceTarget("tack:org/example")
+//	fmt.Println(target.Kind, target.URI) // "resource tack:org/example"
 func ResourceTarget(uri string) Target {
 	return Target{
 		Kind:         TargetKindResource,
@@ -49,7 +52,10 @@ func ResourceTarget(uri string) Target {
 // CanonicalUUID trims surrounding whitespace before parsing value. It
 // returns an empty string when parsing fails.
 //
-//	id := CanonicalUUID(value)
+// Example:
+//
+//	id := CanonicalUUID(" 0195f2c0-7a8e-7000-8000-000000000001 ")
+//	fmt.Println(id) // "0195f2c0-7a8e-7000-8000-000000000001"
 func CanonicalUUID(value string) string {
 	id, err := uuid.Parse(strings.TrimSpace(value))
 	if err != nil {
@@ -64,7 +70,10 @@ func CanonicalUUID(value string) string {
 // ResourceURI appends the canonical UUID form of value to prefix. When
 // value is not a UUID, ResourceURI appends InvalidURISegment instead.
 //
-//	uri := ResourceURI(prefix, value)
+// Example:
+//
+//	uri := ResourceURI(NodeURIPrefix, "not-a-uuid")
+//	fmt.Println(uri) // "tack:node/invalid"
 func ResourceURI(prefix, value string) string {
 	id := CanonicalUUID(value)
 	if id == "" {

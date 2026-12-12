@@ -15,7 +15,10 @@ import (
 // safe. It uses the target result as the sole operation target and
 // encodes the value returned by safe as the stored input.
 //
+// Example:
+//
 //	spec := InputReadSpec(verb, target, safe)
+//	fmt.Println(spec.Verb, spec.Reads) // "audit.export true"
 func InputReadSpec[Typed Input](
 	verb audit.Verb,
 	target func(Typed) audit.Target,
