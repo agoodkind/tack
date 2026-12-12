@@ -42,6 +42,7 @@ func TestHelpSucceedsWithoutOperationEnvironment(t *testing.T) {
 		{"tags " + helpFlag, tagsHelpCommand},
 		{"verify-native-runner " + helpFlag, verifyNativeRunnerHelpCommand},
 		{"metadata " + helpFlag, metadataHelpCommand},
+		{"release-digests " + helpFlag, releaseDigestsHelpCommand},
 	} {
 		t.Run(
 			test.name,

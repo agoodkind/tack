@@ -37,6 +37,10 @@ func metadataHelpCommand(ctx context.Context) *exec.Cmd {
 	return exec.CommandContext(ctx, "./ci-image", "metadata", helpFlag)
 }
 
+func releaseDigestsHelpCommand(ctx context.Context) *exec.Cmd {
+	return exec.CommandContext(ctx, "./ci-image", "release-digests", helpFlag)
+}
+
 func missingOperationCommand(ctx context.Context) *exec.Cmd {
 	return exec.CommandContext(ctx, "./ci-image")
 }

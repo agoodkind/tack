@@ -219,17 +219,38 @@ jobs:
           tags: latest
 
   request-deployments:
-    name: Deployment / Request Terrakube deployments
+    name: Deployment / Request Configs release update
     needs: publish-latest
     if: >-
       needs.publish-latest.outputs.published == 'true' &&
       vars.TERRAKUBE_IMAGE_DEPLOYMENT_ENABLED == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
-    permissions: {}
+    permissions:
+      contents: read
+      packages: read
     env:
       CONFIGS_REPOSITORY: configs
     steps:
+      - name: checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Resolve immutable image digests
+        id: digests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
+          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+        run: go run ./cmd/ci/image release-digests
+
       - name: Authorize Configs workflow dispatch
         id: dispatch
         uses: actions/create-github-app-token@v3
@@ -240,12 +261,12 @@ jobs:
           repositories: ${{ env.CONFIGS_REPOSITORY }}
           permission-actions: write
 
-      - name: Request deployment after both images publish
+      - name: Dispatch Configs release update after both images publish
         uses: octokit/request-action@v3.0.0
         with:
-          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/terrakube-queue.yml/dispatches
+          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/terrakube-release.yml/dispatches
           ref: main
-          inputs: '{"source_repository":"${{ github.repository }}"}'
+          inputs: ${{ steps.digests.outputs.dispatch_inputs }}
         env:
           GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
 

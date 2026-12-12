@@ -10,11 +10,14 @@ import (
 	"goodkind.io/tack/internal/ci/image/metadata"
 	"goodkind.io/tack/internal/ci/image/native"
 	"goodkind.io/tack/internal/ci/image/reference"
+	"goodkind.io/tack/internal/ci/image/release"
 )
 
 const commandName = "ci-image"
 
-var errUsage = errors.New("usage: ci-image digest|tags|verify-native-runner|metadata")
+var errUsage = errors.New(
+	"usage: ci-image digest|tags|verify-native-runner|metadata|release-digests",
+)
 
 // operationError prefixes an error with the operation name and exposes
 // the original error through Unwrap.
@@ -73,6 +76,11 @@ func NewCommand() *cobra.Command {
 			"metadata",
 			"Append build metadata to GITHUB_OUTPUT and print the selected tag or branch",
 			metadata.Write,
+		),
+		outputOperation(
+			"release-digests",
+			"Resolve release image digests from the registry and append them to GITHUB_OUTPUT",
+			release.WriteDigests,
 		),
 	)
 
