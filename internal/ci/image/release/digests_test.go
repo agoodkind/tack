@@ -2,13 +2,14 @@ package release_test
 
 import (
 	"bytes"
-	"encoding/json"
 	"errors"
-	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/google/go-containerregistry/pkg/registry"
+	"github.com/google/go-containerregistry/pkg/v1/types"
 
 	"goodkind.io/tack/internal/ci/image/release"
 )
@@ -57,48 +58,24 @@ func TestIsCommitSHA(t *testing.T) {
 }
 
 func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
-	serverDigest := testDigest("1a")
-	consumerDigest := testDigest("2b")
-
-	var serverURL string
-
-	server := httptest.NewServer(
-		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			if request.URL.Path == "/token" {
-				writer.Header().Set("Content-Type", "application/json")
-				_ = json.NewEncoder(writer).Encode(map[string]string{"token": "jwt-token"})
-
-				return
-			}
-
-			if request.Header.Get("Authorization") != "Bearer jwt-token" {
-				writer.Header().
-					Set(
-						"WWW-Authenticate",
-						`Bearer realm="`+serverURL+`/token",service="ghcr.io"`,
-					)
-				writer.WriteHeader(http.StatusUnauthorized)
-
-				return
-			}
-
-			switch request.URL.Path {
-			case "/v2/agoodkind/tack-server/manifests/" + testCommitSHA:
-				writer.Header().Set("Content-Type", ociIndexMediaType)
-				writer.Header().Set("Docker-Content-Digest", serverDigest)
-				writer.WriteHeader(http.StatusOK)
-			case "/v2/agoodkind/tack-audit-consumer/manifests/" + testCommitSHA:
-				writer.Header().Set("Content-Type", dockerListMediaType)
-				writer.Header().Set("Docker-Content-Digest", consumerDigest)
-				writer.WriteHeader(http.StatusOK)
-			default:
-				http.NotFound(writer, request)
-			}
-		}),
-	)
+	server := httptest.NewServer(registry.New())
 	defer server.Close()
 
-	serverURL = server.URL
+	registryHost := server.Listener.Addr().String()
+	serverDigest := pushMultiArchIndex(
+		t,
+		registryHost,
+		"agoodkind/tack-server",
+		testCommitSHA,
+		types.OCIImageIndex,
+	)
+	consumerDigest := pushMultiArchIndex(
+		t,
+		registryHost,
+		"agoodkind/tack-audit-consumer",
+		testCommitSHA,
+		types.DockerManifestList,
+	)
 
 	outputPath := filepath.Join(t.TempDir(), "github-output")
 	if err := os.WriteFile(outputPath, []byte("prior=value\n"), 0o600); err != nil {
@@ -109,8 +86,8 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		t,
 		testCommitSHA,
 		outputPath,
-		server.URL+"/agoodkind/tack-server",
-		server.URL+"/agoodkind/tack-audit-consumer",
+		registryHost+"/agoodkind/tack-server",
+		registryHost+"/agoodkind/tack-audit-consumer",
 	)
 
 	var stdout bytes.Buffer
@@ -193,22 +170,26 @@ func TestWriteDigestsRejectsMissingEnvironmentVariable(t *testing.T) {
 }
 
 func TestWriteDigestsStdoutFailureSkipsOutputFile(t *testing.T) {
-	server := httptest.NewServer(
-		http.HandlerFunc(func(writer http.ResponseWriter, _ *http.Request) {
-			writer.Header().Set("Content-Type", ociIndexMediaType)
-			writer.Header().Set("Docker-Content-Digest", testDigest("3c"))
-			writer.WriteHeader(http.StatusOK)
-		}),
-	)
+	server := httptest.NewServer(registry.New())
 	defer server.Close()
+
+	registryHost := server.Listener.Addr().String()
+	pushMultiArchIndex(t, registryHost, "agoodkind/tack-server", testCommitSHA, types.OCIImageIndex)
+	pushMultiArchIndex(
+		t,
+		registryHost,
+		"agoodkind/tack-audit-consumer",
+		testCommitSHA,
+		types.OCIImageIndex,
+	)
 
 	outputPath := filepath.Join(t.TempDir(), "github-output")
 	setDigestEnv(
 		t,
 		testCommitSHA,
 		outputPath,
-		server.URL+"/agoodkind/tack-server",
-		server.URL+"/agoodkind/tack-audit-consumer",
+		registryHost+"/agoodkind/tack-server",
+		registryHost+"/agoodkind/tack-audit-consumer",
 	)
 
 	if err := release.WriteDigests(failingWriter{}); err == nil {

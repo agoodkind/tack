@@ -8,30 +8,28 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
-	"net/url"
-	"time"
+	"strings"
+
+	"github.com/google/go-containerregistry/pkg/authn"
+	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	"goodkind.io/tack/internal/ci/image/reference"
 )
 
-const (
-	defaultRequestTimeout = 30 * time.Second
-	headerAccept          = "Accept"
-	headerAuthorization   = "Authorization"
-	headerContentType     = "Content-Type"
-	headerContentDigest   = "Docker-Content-Digest"
-	headerWWWAuthenticate = "WWW-Authenticate"
-)
-
 var (
-	errUnexpectedStatus    = errors.New("registry returned unexpected HTTP status")
+	errInvalidImageRepository = errors.New(
+		"image repository must include registry host and repository path",
+	)
 	errUnexpectedMediaType = errors.New(
 		"registry did not return a multi-architecture manifest list",
 	)
-	errInvalidDigest = errors.New("registry did not return a valid SHA-256 manifest digest")
+	errInvalidDigest = errors.New(
+		"registry did not return a valid SHA-256 manifest digest",
+	)
 )
 
-// Client queries an OCI Distribution v2 registry to resolve
+// Client queries an OCI registry through go-containerregistry to resolve
 // multi-architecture manifest list digests.
 //
 // Create a client with [NewClient] and call [Client.ResolveDigest] for each
@@ -44,44 +42,44 @@ var (
 //	}
 //	output := "server_digest=" + digest + "\n"
 type Client struct {
-	httpClient *http.Client
-	username   string
-	token      string
+	transport http.RoundTripper
+	auth      authn.Authenticator
 }
 
-// NewClient returns a [Client] configured with httpClient and optional
-// registry credentials used during Bearer token exchange.
+// NewClient returns a [Client] configured with an optional HTTP transport
+// and registry credentials.
 //
-// When httpClient is nil, NewClient creates an [http.Client] with a
-// 30-second timeout. When token is non-empty, NewClient attaches HTTP Basic
-// authentication to same-host Bearer token requests.
+// When transport is nil, NewClient uses go-containerregistry's default
+// transport. When token is non-empty, NewClient authenticates registry
+// requests with HTTP Basic credentials; otherwise it uses anonymous access.
 //
-//	client := release.NewClient(server.Client(), actor, token)
+//	client := release.NewClient(nil, actor, token)
 //	digest, err := client.ResolveDigest(ctx, serverImage, commitSHA)
 //	if err != nil {
 //		return err
 //	}
 //	slog.Info("resolved", slog.String("digest", digest))
-func NewClient(httpClient *http.Client, username, token string) *Client {
-	client := httpClient
-	if client == nil {
-		client = &http.Client{Timeout: defaultRequestTimeout}
+func NewClient(transport http.RoundTripper, username, token string) *Client {
+	authenticator := authn.Anonymous
+	if token != "" {
+		authenticator = &authn.Basic{
+			Username: username,
+			Password: token,
+		}
 	}
 
 	return &Client{
-		httpClient: client,
-		username:   username,
-		token:      token,
+		transport: transport,
+		auth:      authenticator,
 	}
 }
 
 // ResolveDigest fetches the immutable multi-architecture manifest list
 // digest for imageRepository at tag.
 //
-// ResolveDigest sends a HEAD request for OCI Image Index and Docker
-// Manifest List media types, exchanges a Bearer token when the registry
-// responds with HTTP 401, verifies the returned Content-Type is a manifest
-// list, and validates Docker-Content-Digest as a lowercase sha256 digest.
+// ResolveDigest sends a registry HEAD request through go-containerregistry,
+// verifies the returned descriptor is an OCI Image Index or Docker Manifest
+// List, and validates its digest as a lowercase sha256 digest.
 //
 //	digest, err := client.ResolveDigest(ctx, serverImage, commitSHA)
 //	if err != nil {
@@ -93,85 +91,79 @@ func (c *Client) ResolveDigest(
 	imageRepository string,
 	tag string,
 ) (string, error) {
-	parsed, err := parseImageRepository(imageRepository)
-	if err != nil {
-		return "", err
-	}
-
-	manifestURL := parsed.baseURL.ResolveReference(&url.URL{
-		Path: "/v2/" + parsed.repository + "/manifests/" + url.PathEscape(tag),
-	}).String()
-
-	statusCode, headers, err := c.headManifest(ctx, manifestURL, "")
-	if err != nil {
-		return "", err
-	}
-
-	if statusCode == http.StatusUnauthorized {
-		bearerToken, tokenErr := c.exchangeBearerToken(
-			ctx,
-			parsed.baseURL,
-			headers.Get(headerWWWAuthenticate),
+	trimmedRepository := strings.TrimSpace(imageRepository)
+	if trimmedRepository == "" ||
+		!strings.Contains(trimmedRepository, "/") ||
+		strings.HasSuffix(trimmedRepository, "/") {
+		slog.Error(
+			"release.image_repository_rejected",
+			slog.String("repository", imageRepository),
+			slog.Any("error", errInvalidImageRepository),
 		)
-		if tokenErr != nil {
-			return "", tokenErr
-		}
 
-		statusCode, headers, err = c.headManifest(ctx, manifestURL, bearerToken)
-		if err != nil {
-			return "", err
-		}
+		return "", errInvalidImageRepository
 	}
 
-	if statusCode != http.StatusOK {
-		statusErr := fmt.Errorf(
-			"inspect %s:%s: %w (%d)",
-			imageRepository,
-			tag,
-			errUnexpectedStatus,
-			statusCode,
+	tagReference, err := name.NewTag(trimmedRepository+":"+tag, name.StrictValidation)
+	if err != nil {
+		slog.Error(
+			"release.image_reference_invalid",
+			slog.String("repository", trimmedRepository),
+			slog.Any("error", err),
 		)
+
+		return "", fmt.Errorf("parse image reference %s:%s: %w", trimmedRepository, tag, err)
+	}
+
+	options := []remote.Option{
+		remote.WithContext(ctx),
+		remote.WithAuth(c.auth),
+	}
+	if c.transport != nil {
+		options = append(options, remote.WithTransport(c.transport))
+	}
+
+	descriptor, err := remote.Head(tagReference, options...)
+	if err != nil {
 		slog.Error(
 			"release.manifest_head_failed",
-			slog.String("repository", parsed.repository),
-			slog.Int("status_code", statusCode),
-			slog.Any("error", statusErr),
+			slog.String("repository", tagReference.RepositoryStr()),
+			slog.Any("error", err),
 		)
 
-		return "", statusErr
+		return "", fmt.Errorf("inspect %s:%s: %w", trimmedRepository, tag, err)
 	}
 
-	contentType := headers.Get(headerContentType)
-	if !isManifestListMediaType(contentType) {
+	if !descriptor.MediaType.IsIndex() {
 		mediaErr := fmt.Errorf(
 			"inspect %s:%s: %w (%q)",
-			imageRepository,
+			trimmedRepository,
 			tag,
 			errUnexpectedMediaType,
-			contentType,
+			descriptor.MediaType,
 		)
 		slog.Error(
 			"release.manifest_media_type_rejected",
-			slog.String("repository", parsed.repository),
-			slog.String("content_type", contentType),
+			slog.String("repository", tagReference.RepositoryStr()),
+			slog.String("media_type", string(descriptor.MediaType)),
 			slog.Any("error", mediaErr),
 		)
 
 		return "", mediaErr
 	}
 
-	digest := headers.Get(headerContentDigest)
+	digest := descriptor.Digest.String()
 	if !reference.IsDigest(digest) {
 		digestErr := fmt.Errorf(
 			"inspect %s:%s: %w (%q)",
-			imageRepository,
+			trimmedRepository,
 			tag,
 			errInvalidDigest,
 			digest,
 		)
 		slog.Error(
 			"release.manifest_digest_rejected",
-			slog.String("repository", parsed.repository),
+			slog.String("repository", tagReference.RepositoryStr()),
 			slog.Any("error", digestErr),
 		)
 
@@ -180,7 +172,7 @@ func (c *Client) ResolveDigest(
 
 	slog.Info(
 		"release.digest_resolved",
-		slog.String("repository", parsed.repository),
+		slog.String("repository", tagReference.RepositoryStr()),
 		slog.String("digest", digest),
 	)
 

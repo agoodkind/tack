@@ -1,51 +1,91 @@
 package release_test
 
 import (
-	"encoding/json"
 	"net/http"
 	"net/http/httptest"
-	"strings"
 	"testing"
+
+	"github.com/google/go-containerregistry/pkg/name"
+	"github.com/google/go-containerregistry/pkg/registry"
+	v1 "github.com/google/go-containerregistry/pkg/v1"
+	"github.com/google/go-containerregistry/pkg/v1/empty"
+	"github.com/google/go-containerregistry/pkg/v1/mutate"
+	"github.com/google/go-containerregistry/pkg/v1/random"
+	"github.com/google/go-containerregistry/pkg/v1/remote"
+	"github.com/google/go-containerregistry/pkg/v1/types"
 
 	"goodkind.io/tack/internal/ci/image/release"
 )
 
 const (
-	testCommitSHA       = "0123456789abcdef0123456789abcdef01234567"
-	ociIndexMediaType   = "application/vnd.oci.image.index.v1+json"
-	dockerListMediaType = "application/vnd.docker.distribution.manifest.list.v2+json"
-	testActor           = "octocat"
-	testToken           = "ghs_test_secret"
+	testCommitSHA = "0123456789abcdef0123456789abcdef01234567"
+	testActor     = "octocat"
+	testToken     = "ghs_test_secret"
 )
 
-func testDigest(repeat string) string {
-	return "sha256:" + strings.Repeat(repeat, 32)
+func pushMultiArchIndex(
+	t *testing.T,
+	registryHost string,
+	repository string,
+	tag string,
+	mediaType types.MediaType,
+) string {
+	t.Helper()
+
+	amd64Image, err := random.Image(64, 1)
+	if err != nil {
+		t.Fatalf("create amd64 test image: %v", err)
+	}
+
+	arm64Image, err := random.Image(64, 1)
+	if err != nil {
+		t.Fatalf("create arm64 test image: %v", err)
+	}
+
+	index := mutate.AppendManifests(
+		mutate.IndexMediaType(empty.Index, mediaType),
+		mutate.IndexAddendum{
+			Add: amd64Image,
+			Platform: &v1.Platform{
+				Architecture: "amd64",
+				OS:           "linux",
+			},
+		},
+		mutate.IndexAddendum{
+			Add: arm64Image,
+			Platform: &v1.Platform{
+				Architecture: "arm64",
+				OS:           "linux",
+			},
+		},
+	)
+
+	tagReference, err := name.NewTag(registryHost + "/" + repository + ":" + tag)
+	if err != nil {
+		t.Fatalf("parse test tag: %v", err)
+	}
+
+	if err := remote.WriteIndex(tagReference, index); err != nil {
+		t.Fatalf("push test index: %v", err)
+	}
+
+	digest, err := index.Digest()
+	if err != nil {
+		t.Fatalf("compute index digest: %v", err)
+	}
+
+	return digest.String()
 }
 
-func TestResolveDigestBearerTokenExchange(t *testing.T) {
+func TestResolveDigestMultiArchIndexes(t *testing.T) {
 	t.Parallel()
 
 	cases := []struct {
-		name        string
-		tokenField  string
-		realmQuery  string
-		contentType string
-		digest      string
+		name      string
+		mediaType types.MediaType
 	}{
-		{
-			name:        "OCI image index with token field",
-			tokenField:  "token",
-			realmQuery:  "",
-			contentType: ociIndexMediaType,
-			digest:      testDigest("a1"),
-		},
-		{
-			name:        "Docker manifest list with access_token and realm query",
-			tokenField:  "access_token",
-			realmQuery:  "?account=ci",
-			contentType: dockerListMediaType + "; charset=utf-8",
-			digest:      testDigest("b2"),
-		},
+		{"OCI image index", types.OCIImageIndex},
+		{"Docker manifest list", types.DockerManifestList},
 	}
 
 	for _, testCase := range cases {
@@ -54,135 +94,108 @@ func TestResolveDigestBearerTokenExchange(t *testing.T) {
 			func(t *testing.T) {
 				t.Parallel()
 
-				var serverURL string
+				registryHandler := registry.New()
+				var requireAuth bool
 
 				server := httptest.NewServer(
 					http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-						switch request.URL.Path {
-						case "/token":
+						if requireAuth {
 							user, pass, ok := request.BasicAuth()
 							if !ok || user != testActor || pass != testToken {
-								t.Errorf(
-									"BasicAuth = (%q, %q, %v), want (%q, %q, true)",
-									user,
-									pass,
-									ok,
-									testActor,
-									testToken,
-								)
-							}
-
-							if request.URL.Query().Get("service") != "test-registry" {
-								t.Errorf(
-									"service = %q, want test-registry",
-									request.URL.Query().Get("service"),
-								)
-							}
-
-							if request.URL.Query().Get(
-								"scope",
-							) != "repository:agoodkind/tack-server:pull" {
-								t.Errorf("scope = %q", request.URL.Query().Get("scope"))
-							}
-
-							if testCase.realmQuery != "" && request.URL.Query().Get(
-								"account",
-							) != "ci" {
-								t.Errorf(
-									"account = %q, want ci",
-									request.URL.Query().Get("account"),
-								)
-							}
-
-							writer.Header().Set("Content-Type", "application/json")
-							_ = json.NewEncoder(writer).Encode(map[string]string{
-								testCase.tokenField: "registry-jwt",
-							})
-
-						case "/v2/agoodkind/tack-server/manifests/" + testCommitSHA:
-							if request.Method != http.MethodHead {
-								t.Errorf("method = %s, want HEAD", request.Method)
-							}
-
-							accept := request.Header.Get("Accept")
-							if !strings.Contains(accept, ociIndexMediaType) ||
-								!strings.Contains(accept, dockerListMediaType) {
-								t.Errorf("Accept = %q, missing manifest list media types", accept)
-							}
-
-							if request.Header.Get("Authorization") != "Bearer registry-jwt" {
-								writer.Header().Set(
-									"WWW-Authenticate",
-									`Bearer realm="`+serverURL+`/token`+testCase.realmQuery+
-										`",service="test-registry",scope="repository:agoodkind/tack-server:pull"`,
-								)
+								writer.Header().Set("WWW-Authenticate", `Basic realm="test"`)
 								writer.WriteHeader(http.StatusUnauthorized)
 
 								return
 							}
-
-							writer.Header().Set("Content-Type", testCase.contentType)
-							writer.Header().Set("Docker-Content-Digest", testCase.digest)
-							writer.WriteHeader(http.StatusOK)
-
-						default:
-							http.NotFound(writer, request)
 						}
+
+						registryHandler.ServeHTTP(writer, request)
 					}),
 				)
 				defer server.Close()
 
-				serverURL = server.URL
-				client := release.NewClient(server.Client(), testActor, testToken)
+				registryHost := server.Listener.Addr().String()
+				wantDigest := pushMultiArchIndex(
+					t,
+					registryHost,
+					"agoodkind/tack-server",
+					testCommitSHA,
+					testCase.mediaType,
+				)
 
-				got, err := client.ResolveDigest(
+				requireAuth = true
+				client := release.NewClient(server.Client().Transport, testActor, testToken)
+
+				gotDigest, err := client.ResolveDigest(
 					t.Context(),
-					server.URL+"/agoodkind/tack-server",
+					registryHost+"/agoodkind/tack-server",
 					testCommitSHA,
 				)
 				if err != nil {
 					t.Fatalf("ResolveDigest() error = %v", err)
 				}
 
-				if got != testCase.digest {
-					t.Fatalf("ResolveDigest() = %q, want %q", got, testCase.digest)
+				if gotDigest != wantDigest {
+					t.Fatalf("ResolveDigest() = %q, want %q", gotDigest, wantDigest)
 				}
 			},
 		)
 	}
 }
 
-func TestResolveDigestDirectSuccess(t *testing.T) {
+func TestResolveDigestRejectsSingleArchImage(t *testing.T) {
 	t.Parallel()
 
-	want := testDigest("c3")
-	server := httptest.NewServer(
-		http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			if request.URL.Path != "/v2/agoodkind/tack-server/manifests/"+testCommitSHA {
-				http.NotFound(writer, request)
-
-				return
-			}
-
-			writer.Header().Set("Content-Type", ociIndexMediaType)
-			writer.Header().Set("Docker-Content-Digest", want)
-			writer.WriteHeader(http.StatusOK)
-		}),
-	)
+	server := httptest.NewServer(registry.New())
 	defer server.Close()
 
-	client := release.NewClient(server.Client(), "", "")
+	registryHost := server.Listener.Addr().String()
 
-	got, err := client.ResolveDigest(
-		t.Context(),
-		server.URL+"/agoodkind/tack-server",
-		testCommitSHA,
-	)
+	singleImage, err := random.Image(64, 1)
 	if err != nil {
-		t.Fatalf("ResolveDigest() error = %v", err)
+		t.Fatalf("create single-arch test image: %v", err)
 	}
 
-	if got != want {
-		t.Fatalf("ResolveDigest() = %q, want %q", got, want)
+	tagReference, err := name.NewTag(registryHost + "/agoodkind/tack-server:" + testCommitSHA)
+	if err != nil {
+		t.Fatalf("parse test tag: %v", err)
+	}
+
+	if err := remote.Write(tagReference, singleImage); err != nil {
+		t.Fatalf("push single-arch image: %v", err)
+	}
+
+	client := release.NewClient(server.Client().Transport, "", "")
+
+	if _, err := client.ResolveDigest(
+		t.Context(),
+		registryHost+"/agoodkind/tack-server",
+		testCommitSHA,
+	); err == nil {
+		t.Fatal("ResolveDigest() accepted a single-architecture image, want error")
+	}
+}
+
+func TestResolveDigestRejectsMissingTagAndInvalidRepository(t *testing.T) {
+	t.Parallel()
+
+	server := httptest.NewServer(registry.New())
+	defer server.Close()
+
+	registryHost := server.Listener.Addr().String()
+	client := release.NewClient(server.Client().Transport, "", "")
+
+	if _, err := client.ResolveDigest(
+		t.Context(),
+		registryHost+"/agoodkind/tack-server",
+		testCommitSHA,
+	); err == nil {
+		t.Fatal("ResolveDigest() succeeded for missing tag, want error")
+	}
+
+	for _, repository := range []string{"", "ghcr.io", "ghcr.io/", "ghcr.io/owner/"} {
+		if _, err := client.ResolveDigest(t.Context(), repository, testCommitSHA); err == nil {
+			t.Fatalf("ResolveDigest(%q) succeeded, want error", repository)
+		}
 	}
 }
