@@ -14,7 +14,13 @@ import (
 //
 // It returns JSON or the text summary for the migrate command.
 //
+// Example:
+//
 //	output, err := ReadOutput(ctx, dsn, migrationsFS, true)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(string(output.Payload))
 func ReadOutput(
 	ctx context.Context,
 	dsn string,

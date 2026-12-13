@@ -75,6 +75,7 @@ type ServerStatus struct {
 // Example:
 //
 //	status := server.Status()
+//	fmt.Println(status.InstanceID)
 func (server *ServerTelemetry) Status() ServerStatus {
 	return ServerStatus{
 		InstanceID:   server.instanceID,
@@ -91,7 +92,9 @@ func (server *ServerTelemetry) Status() ServerStatus {
 //
 // Example:
 //
-//	err := server.Close()
+//	if err := server.Close(); err != nil {
+//		return err
+//	}
 func (server *ServerTelemetry) Close() error {
 	return server.cleanup.Close()
 }
@@ -104,6 +107,10 @@ func (server *ServerTelemetry) Close() error {
 // Example:
 //
 //	server, err := SetupServer(logConfig, profileURL, metricEndpoint)
+//	if err != nil {
+//		return err
+//	}
+//	defer server.Close()
 func SetupServer(cfg LogConfig, profileAddress, metricEndpoint string) (*ServerTelemetry, error) {
 	logSettings, err := control.LogSettingsFromEnv()
 	if err != nil {

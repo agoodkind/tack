@@ -15,7 +15,13 @@ var httpRequests = expvar.NewInt("tack_http_requests_total")
 //
 // [RequestLogger] supplies the request span for metric exemplars.
 //
+// Example:
+//
 //	handler, err := RequestMetrics(provider, mux)
+//	if err != nil {
+//		return err
+//	}
+//	server := &http.Server{Handler: handler}
 func RequestMetrics(provider metric.MeterProvider, next http.Handler) (http.Handler, error) {
 	counter, err := provider.Meter(tackInstrumentationName).Int64Counter(
 		"tack.http.requests",

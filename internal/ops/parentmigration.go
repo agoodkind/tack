@@ -28,6 +28,10 @@ type ParentRelationshipBackfillResult struct {
 // A dry run reports proposed changes without modifying data:
 //
 //	result, err := RunParentRelationshipBackfill(ctx, nodes, definitions, true)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(result.Changed, result.RelationshipsAdded)
 func RunParentRelationshipBackfill(
 	ctx context.Context,
 	nodes *fdbadapter.NodeStore,

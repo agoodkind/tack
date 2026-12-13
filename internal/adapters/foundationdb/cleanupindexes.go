@@ -34,9 +34,13 @@ type ParentPropertyIndexPage struct {
 // It counts parent_id keys and clears them when write is true, including stale
 // values that the primary node and read view no longer store.
 //
-// For example, a dry run starts with an empty cursor:
+// For example, a dry run starts with an empty cursor and reads the page counts:
 //
 //	page, err := store.RetireParentPropertyIndexes(ctx, "", false)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(page.Removed, page.Next)
 func (s *NodeStore) RetireParentPropertyIndexes(
 	ctx context.Context,
 	cursor string,

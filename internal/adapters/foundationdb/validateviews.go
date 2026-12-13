@@ -15,9 +15,13 @@ import (
 // Each view with parent_id must match its primary and resolution records.
 // The returned cursor selects the next page and is empty after the last page.
 //
-// An empty cursor starts validation:
+// An empty cursor starts validation and returns the next page cursor:
 //
 //	next, err := store.CheckParentMigrationViews(ctx, "")
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(next == "")
 func (s *NodeStore) CheckParentMigrationViews(
 	ctx context.Context,
 	cursor string,

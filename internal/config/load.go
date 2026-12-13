@@ -20,7 +20,13 @@ var errRelativeClusterDirectory = errors.New(
 // FoundationDB cluster directory. Empty log paths use the state directory;
 // a dash disables the corresponding log file.
 //
+// Example:
+//
 //	configuration, err := Load()
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(configuration.LogJSONFile)
 func Load() (*Config, error) {
 	environment, err := secretEnvironment(serviceSecretNames)
 	if err != nil {

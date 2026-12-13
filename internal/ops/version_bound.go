@@ -19,7 +19,10 @@ type fdbVersionBound struct {
 // For example:
 //
 //	bound := fdbVersionBound{label: fdbDescribeMinLabel}
-//	err := bound.UnmarshalText([]byte("MinRestorableVersion: 123"))
+//	if err := bound.UnmarshalText([]byte("MinRestorableVersion: 123")); err != nil {
+//		return err
+//	}
+//	fmt.Println(bound.value) // 123
 func (bound *fdbVersionBound) UnmarshalText(text []byte) error {
 	for line := range strings.SplitSeq(string(text), "\n") {
 		value, found := strings.CutPrefix(strings.TrimSpace(line), bound.label)

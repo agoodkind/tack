@@ -45,6 +45,7 @@ const (
 // For example:
 //
 //	code := testenvcli.Run([]string{"testenv", "foundationdb"})
+//	os.Exit(code)
 func Run(args []string) int {
 	return run(args[1:])
 }
@@ -57,6 +58,7 @@ func Run(args []string) int {
 // For example:
 //
 //	message := testenvcli.ExitMessage(2)
+//	fmt.Println(message) // "exit status 2"
 func ExitMessage(code int) string {
 	return "exit status " + strconv.Itoa(code)
 }

@@ -14,7 +14,9 @@ import (
 //
 // The executable delegates its entry point:
 //
-//	err := auditconsumer.Execute()
+//	if err := auditconsumer.Execute(); err != nil {
+//		os.Exit(1)
+//	}
 func Execute() error {
 	cfg, err := config.LoadAuditConsumerSettings()
 	if err != nil {

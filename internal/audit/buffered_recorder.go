@@ -135,7 +135,11 @@ func NewBufferedRecorder(
 // configured. Without an outbox, it waits for room or returns an error
 // if retained events prevent admission, the wait expires, or ctx ends.
 //
-//	err := b.Record(ctx, event)
+// Example:
+//
+//	if err := b.Record(ctx, event); err != nil {
+//		return err
+//	}
 func (b *BufferedRecorder) Record(ctx context.Context, event Event) error {
 	if !IsRead(Verb(event.Verb)) {
 		return b.recordThrough(ctx, event)

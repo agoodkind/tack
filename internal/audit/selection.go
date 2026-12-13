@@ -26,7 +26,13 @@ type ExportSelection struct {
 // The selection excludes export output and invalid token values. The command
 // still validates its input before execution.
 //
-//	selected, err := SelectCommandInput(verb, encoded)
+// Example:
+//
+//	selected, err := SelectCommandInput(VerbAuditExport, encoded)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(string(selected))
 func SelectCommandInput(verb Verb, encoded json.RawMessage) (json.RawMessage, error) {
 	if verb == VerbAuditExport {
 		return marshalExportInput(encoded)

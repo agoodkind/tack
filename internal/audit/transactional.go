@@ -26,7 +26,12 @@ type BatchAppendOutbox struct {
 //
 // Each request batch includes one event per organization.
 //
+// Example:
+//
 //	outbox := NewBatchAppendOutbox(stores.OpsOutbox)
+//	if err := outbox.WriteOutboxBatch(ctx, events); err != nil {
+//		return err
+//	}
 func NewBatchAppendOutbox(appender OutboxBatchAppender) BatchAppendOutbox {
 	return BatchAppendOutbox{appender: appender}
 }
@@ -35,7 +40,11 @@ func NewBatchAppendOutbox(appender OutboxBatchAppender) BatchAppendOutbox {
 //
 // If any event exceeds the outbox record size, it rejects the whole batch.
 //
-//	err := outbox.WriteOutboxBatch(ctx, events)
+// Example:
+//
+//	if err := outbox.WriteOutboxBatch(ctx, events); err != nil {
+//		return err
+//	}
 func (outbox BatchAppendOutbox) WriteOutboxBatch(ctx context.Context, events []Event) error {
 	records := make([]json.RawMessage, 0, len(events))
 	for _, event := range events {
