@@ -20,7 +20,6 @@ const (
 	tidbChartURL       = "https://charts.pingcap.com/tidb-operator-v1.6.6.tgz"
 	tidbCRDURL         = "https://raw.githubusercontent.com/pingcap/tidb-operator/v1.6.6/manifests/crd.yaml"
 	fdbOperatorBaseURL = "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config"
-	fdbDeploymentURL   = fdbOperatorBaseURL + "/samples/deployment.yaml"
 	fdbClustersCRDURL  = fdbOperatorBaseURL + "/crd/bases/apps.foundationdb.org_foundationdbclusters.yaml"
 	fdbBackupsCRDURL   = fdbOperatorBaseURL + "/crd/bases/apps.foundationdb.org_foundationdbbackups.yaml"
 	fdbRestoresCRDURL  = fdbOperatorBaseURL + "/crd/bases/apps.foundationdb.org_foundationdbrestores.yaml"
@@ -33,7 +32,6 @@ var (
 			"crds/pingcap.yaml":               tidbCRDURL,
 		},
 		"foundationdb-operator": {
-			"operator.yaml":      fdbDeploymentURL,
 			"crds/clusters.yaml": fdbClustersCRDURL,
 			"crds/backups.yaml":  fdbBackupsCRDURL,
 			"crds/restores.yaml": fdbRestoresCRDURL,

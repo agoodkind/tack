@@ -1,0 +1,281 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "workloadsEnabled",
+    "migrationsEnabled",
+    "images",
+    "foundationdb",
+    "environment",
+    "sqlBackend",
+    "auditTopic",
+    "app",
+    "consumer",
+    "migrations"
+  ],
+  "properties": {
+    "workloadsEnabled": { "type": "boolean" },
+    "migrationsEnabled": { "type": "boolean" },
+    "images": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "server": { "type": "string" },
+        "consumer": { "type": "string" }
+      }
+    },
+    "imagePullSecrets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 }
+        }
+      }
+    },
+    "foundationdb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key"],
+      "properties": {
+        "configMap": { "type": "string" },
+        "secret": { "type": "string" },
+        "key": { "type": "string", "minLength": 1 }
+      },
+      "oneOf": [
+        {
+          "properties": {
+            "configMap": { "type": "string", "minLength": 1 },
+            "secret": { "const": "" }
+          },
+          "required": ["configMap"]
+        },
+        {
+          "properties": {
+            "configMap": { "const": "" },
+            "secret": { "type": "string", "minLength": 1 }
+          },
+          "required": ["secret"]
+        }
+      ]
+    },
+    "ledgerCa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "configMap": { "type": "string" },
+        "key": { "type": "string", "minLength": 1 }
+      }
+    },
+    "hostAliases": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["ip", "hostnames"],
+        "properties": {
+          "ip": { "type": "string", "minLength": 1 },
+          "hostnames": {
+            "type": "array",
+            "minItems": 1,
+            "items": { "type": "string", "minLength": 1 }
+          }
+        }
+      }
+    },
+    "environment": {
+      "type": "string",
+      "enum": ["qa", "staging", "production"]
+    },
+    "sqlBackend": {
+      "type": "string",
+      "enum": ["yugabyte", "tidb"]
+    },
+    "kafkaBootstrap": { "type": "string" },
+    "auditTopic": { "type": "string", "minLength": 1 },
+    "settings": { "type": "object" },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "replicas"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "replicas": { "type": "integer", "minimum": 0 },
+        "identity": { "type": "string" },
+        "secret": { "type": "string" },
+        "podAnnotations": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "settings": { "type": "object" },
+        "resources": { "type": "object" }
+      }
+    },
+    "consumer": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "replicas"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "replicas": { "type": "integer", "minimum": 0 },
+        "secret": { "type": "string" },
+        "podAnnotations": {
+          "type": "object",
+          "additionalProperties": { "type": "string" }
+        },
+        "settings": { "type": "object" },
+        "resources": { "type": "object" }
+      }
+    },
+    "migrations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["initializeRoles", "seed"],
+      "properties": {
+        "identity": { "type": "string" },
+        "secret": { "type": "string" },
+        "initializeRoles": { "type": "boolean" },
+        "roleSecret": { "type": "string" },
+        "seed": { "type": "boolean" },
+        "seedSecret": { "type": "string" },
+        "seedSettings": { "type": "object" },
+        "settings": { "type": "object" },
+        "resources": { "type": "object" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "not": {
+        "properties": {
+          "workloadsEnabled": { "const": true },
+          "migrationsEnabled": { "const": true }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workloadsEnabled": { "const": true },
+          "app": { "properties": { "enabled": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "kafkaBootstrap": { "type": "string", "minLength": 1 },
+          "images": {
+            "properties": {
+              "server": { "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" }
+            }
+          },
+          "app": {
+            "properties": {
+              "identity": { "type": "string", "minLength": 1 },
+              "secret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "workloadsEnabled": { "const": true },
+          "consumer": { "properties": { "enabled": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "kafkaBootstrap": { "type": "string", "minLength": 1 },
+          "images": {
+            "properties": {
+              "server": { "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" },
+              "consumer": { "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" }
+            }
+          },
+          "consumer": {
+            "properties": {
+              "secret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "migrationsEnabled": { "const": true }
+        }
+      },
+      "then": {
+        "properties": {
+          "images": {
+            "properties": {
+              "server": { "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" }
+            }
+          },
+          "migrations": {
+            "properties": {
+              "identity": { "type": "string", "minLength": 1 },
+              "secret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "migrationsEnabled": { "const": true },
+          "sqlBackend": { "const": "tidb" }
+        }
+      },
+      "then": {
+        "properties": {
+          "migrations": {
+            "properties": {
+              "initializeRoles": { "const": false }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "migrationsEnabled": { "const": true },
+          "migrations": { "properties": { "initializeRoles": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "migrations": {
+            "properties": {
+              "roleSecret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "migrationsEnabled": { "const": true },
+          "migrations": { "properties": { "seed": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "migrations": {
+            "properties": {
+              "seedSecret": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

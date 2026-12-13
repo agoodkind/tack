@@ -1,0 +1,163 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["storageClass", "faultDomainLabel", "pd", "tikv", "tidb", "backup", "restore"],
+  "properties": {
+    "storageClass": { "type": "string", "minLength": 1 },
+    "faultDomainLabel": { "type": "string", "minLength": 1 },
+    "tidb-operator": { "type": "object" },
+    "pd": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["storage"],
+      "properties": {
+        "storage": { "type": "string", "minLength": 1 },
+        "requests": { "type": "object" }
+      }
+    },
+    "tikv": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas", "storage"],
+      "properties": {
+        "replicas": { "type": "integer", "minimum": 3 },
+        "storage": { "type": "string", "minLength": 1 },
+        "requests": { "type": "object" }
+      }
+    },
+    "tidb": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["replicas"],
+      "properties": {
+        "replicas": { "type": "integer", "minimum": 2 },
+        "requests": { "type": "object" }
+      }
+    },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "schedule": { "type": "string" },
+        "retention": { "type": "string" },
+        "snapshotName": { "type": "string" },
+        "endpoint": { "type": "string" },
+        "bucket": { "type": "string" },
+        "prefix": { "type": "string" },
+        "region": { "type": "string" },
+        "secretName": { "type": "string" }
+      }
+    },
+    "restore": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "sourceCluster": { "type": "string" },
+        "snapshotPrefix": { "type": "string" },
+        "logPrefix": { "type": "string" },
+        "restoredAt": { "type": "string" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "backup": { "properties": { "schedule": { "type": "string", "minLength": 1 } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "backup": {
+            "properties": {
+              "retention": { "type": "string", "minLength": 1 },
+              "endpoint": { "type": "string", "minLength": 1 },
+              "bucket": { "type": "string", "minLength": 1 },
+              "prefix": { "type": "string", "minLength": 1 },
+              "region": { "type": "string", "minLength": 1 },
+              "secretName": { "type": "string", "minLength": 1 }
+            }
+          },
+          "restore": {
+            "properties": {
+              "name": { "const": "" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "backup": { "properties": { "snapshotName": { "type": "string", "minLength": 1 } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "backup": {
+            "properties": {
+              "endpoint": { "type": "string", "minLength": 1 },
+              "bucket": { "type": "string", "minLength": 1 },
+              "prefix": { "type": "string", "minLength": 1 },
+              "region": { "type": "string", "minLength": 1 },
+              "secretName": { "type": "string", "minLength": 1 }
+            }
+          },
+          "restore": {
+            "properties": {
+              "name": { "const": "" }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "restore": { "properties": { "name": { "type": "string", "minLength": 1 } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "backup": {
+            "properties": {
+              "endpoint": { "type": "string", "minLength": 1 },
+              "bucket": { "type": "string", "minLength": 1 },
+              "region": { "type": "string", "minLength": 1 },
+              "secretName": { "type": "string", "minLength": 1 }
+            }
+          },
+          "restore": {
+            "properties": {
+              "sourceCluster": { "type": "string", "minLength": 1 },
+              "snapshotPrefix": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "restore": {
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "restoredAt": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "restore": {
+            "properties": {
+              "logPrefix": { "type": "string", "minLength": 1 }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

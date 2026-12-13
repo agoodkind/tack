@@ -1,0 +1,141 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: fdb-kubernetes-operator-controller-manager
+  labels:
+    app: fdb-kubernetes-operator-controller-manager
+    control-plane: controller-manager
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: fdb-kubernetes-operator-controller-manager
+  template:
+    metadata:
+      labels:
+        app: fdb-kubernetes-operator-controller-manager
+        control-plane: controller-manager
+    spec:
+      serviceAccountName: fdb-kubernetes-operator-controller-manager
+      terminationGracePeriodSeconds: 10
+      securityContext:
+        fsGroup: 4059
+        runAsGroup: 4059
+        runAsUser: 4059
+      initContainers:
+        - name: foundationdb-kubernetes-init-7-3
+          image: foundationdb/fdb-kubernetes-monitor:7.3.69
+          args:
+            - --copy-library
+            - "7.3"
+            - --copy-binary
+            - fdbcli
+            - --copy-binary
+            - fdbbackup
+            - --copy-binary
+            - fdbrestore
+            - --output-dir
+            - /var/output-files
+            - --mode
+            - init
+          volumeMounts:
+            - name: fdb-binaries
+              mountPath: /var/output-files
+        - name: foundationdb-kubernetes-init-7-4
+          image: {{ printf "foundationdb/fdb-kubernetes-monitor:%s" .Values.engineVersion | quote }}
+          args:
+            - --copy-library
+            - "7.4"
+            - --copy-binary
+            - fdbcli
+            - --copy-binary
+            - fdbbackup
+            - --copy-binary
+            - fdbrestore
+            - --output-dir
+            - /var/output-files
+            - --mode
+            - init
+          volumeMounts:
+            - name: fdb-binaries
+              mountPath: /var/output-files
+      containers:
+        - name: manager
+          image: foundationdb/fdb-kubernetes-operator:v2.36.0
+          command:
+            - /manager
+          env:
+            - name: WATCH_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- if .Values.backup.enabled }}
+            - name: FDB_BLOB_CREDENTIALS
+              value: /var/backup-credentials/credentials
+            {{- if .Values.backup.tls.secretName }}
+            - name: FDB_TLS_CERTIFICATE_FILE
+              value: /var/fdb-certs/cert.pem
+            - name: FDB_TLS_KEY_FILE
+              value: /var/fdb-certs/key.pem
+            - name: FDB_TLS_CA_FILE
+              value: /var/fdb-certs/ca.pem
+            {{- end }}
+            {{- end }}
+          ports:
+            - name: metrics
+              containerPort: 8080
+          resources:
+            limits:
+              cpu: 500m
+              memory: 256Mi
+            requests:
+              cpu: 500m
+              memory: 256Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            privileged: false
+            readOnlyRootFilesystem: true
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            - name: logs
+              mountPath: /var/log/fdb
+            - name: fdb-binaries
+              mountPath: /usr/bin/fdb
+            {{- if .Values.backup.enabled }}
+            - name: backup-credentials
+              mountPath: /var/backup-credentials
+              readOnly: true
+            {{- if .Values.backup.tls.secretName }}
+            - name: fdb-certs
+              mountPath: /var/fdb-certs
+              readOnly: true
+            {{- end }}
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: logs
+          emptyDir: {}
+        - name: fdb-binaries
+          emptyDir: {}
+        {{- if .Values.backup.enabled }}
+        - name: backup-credentials
+          secret:
+            secretName: {{ .Values.backup.credentials.secretName | quote }}
+            items:
+              - key: {{ .Values.backup.credentials.key | quote }}
+                path: credentials
+        {{- if .Values.backup.tls.secretName }}
+        - name: fdb-certs
+          secret:
+            secretName: {{ .Values.backup.tls.secretName | quote }}
+            items:
+              - key: {{ .Values.backup.tls.certificateKey | quote }}
+                path: cert.pem
+              - key: {{ .Values.backup.tls.privateKeyKey | quote }}
+                path: key.pem
+              - key: {{ .Values.backup.tls.caKey | quote }}
+                path: ca.pem
+        {{- end }}
+        {{- end }}

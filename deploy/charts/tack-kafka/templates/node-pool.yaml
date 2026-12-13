@@ -18,7 +18,7 @@ spec:
       - id: 0
         type: persistent-claim
         size: {{ .Values.storage.size | quote }}
-        class: {{ required "storage.class must select the Kafka storage class" .Values.storage.class | quote }}
+        class: {{ .Values.storage.class | quote }}
         deleteClaim: false
         kraftMetadata: shared
         {{- with .Values.storage.selector }}

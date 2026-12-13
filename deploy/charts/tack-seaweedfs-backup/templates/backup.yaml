@@ -1,4 +1,3 @@
-{{- $destination := required "set the independent backup filer's gRPC address" .Values.destinationGrpc }}
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -7,7 +6,7 @@ data:
   replication.toml: |
     [sink.filer]
     enabled = true
-    grpcAddress = {{ $destination | quote }}
+    grpcAddress = {{ .Values.destinationGrpc | quote }}
     directory = {{ .Values.destinationPath | quote }}
 ---
 apiVersion: apps/v1
@@ -26,7 +25,7 @@ spec:
       labels:
         app.kubernetes.io/instance: {{ .Release.Name }}
       annotations:
-        tack.goodkind.io/replication-settings: {{ printf "%s/%s" $destination .Values.destinationPath | sha256sum }}
+        tack.goodkind.io/replication-settings: {{ printf "%s/%s" .Values.destinationGrpc .Values.destinationPath | sha256sum }}
     spec:
       automountServiceAccountToken: false
       securityContext:

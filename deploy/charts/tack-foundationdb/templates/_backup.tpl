@@ -25,22 +25,20 @@
 {{- define "tack-foundationdb.backupVolumes" -}}
 - name: backup-credentials
   secret:
-    secretName: {{ required "Set backup.credentials.secretName" .Values.backup.credentials.secretName | quote }}
+    secretName: {{ .Values.backup.credentials.secretName | quote }}
     items:
-      - key: {{ required "Set backup.credentials.key to the native FoundationDB credentials file key" .Values.backup.credentials.key | quote }}
+      - key: {{ .Values.backup.credentials.key | quote }}
         path: credentials
-{{- with .Values.backup.tls }}
-{{- if .secretName }}
+{{- if .Values.backup.tls.secretName }}
 - name: fdb-certs
   secret:
-    secretName: {{ .secretName | quote }}
+    secretName: {{ .Values.backup.tls.secretName | quote }}
     items:
-      - key: {{ required "Set backup.tls.certificateKey" .certificateKey | quote }}
+      - key: {{ .Values.backup.tls.certificateKey | quote }}
         path: cert.pem
-      - key: {{ required "Set backup.tls.privateKeyKey" .privateKeyKey | quote }}
+      - key: {{ .Values.backup.tls.privateKeyKey | quote }}
         path: key.pem
-      - key: {{ required "Set backup.tls.caKey" .caKey | quote }}
+      - key: {{ .Values.backup.tls.caKey | quote }}
         path: ca.pem
-{{- end }}
 {{- end }}
 {{- end }}

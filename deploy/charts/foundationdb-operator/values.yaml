@@ -1,5 +1,11 @@
 engineVersion: "7.4.6"
 backup:
   enabled: false
+  credentials:
+    secretName: ""
+    key: ""
   tls:
     secretName: ""
+    certificateKey: cert.pem
+    privateKeyKey: key.pem
+    caKey: ca.pem
