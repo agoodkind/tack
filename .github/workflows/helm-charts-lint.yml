@@ -1,0 +1,39 @@
+name: Lint Helm charts
+
+on:
+  pull_request:
+    paths:
+      - deploy/charts/**
+      - cmd/ci/charts/**
+      - internal/ci/charts/**
+      - .github/workflows/helm-charts-lint.yml
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint ${{ matrix.chart }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        chart:
+          - tack
+          - tack-tidb
+          - tack-kafka
+          - tack-foundationdb
+          - foundationdb-operator
+          - tack-seaweedfs-backup
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Lint ${{ matrix.chart }} Helm chart
+        env:
+          CHART_NAME: ${{ matrix.chart }}
+        run: go run ./cmd/ci/charts lint --chart "$CHART_NAME"

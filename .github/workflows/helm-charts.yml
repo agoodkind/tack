@@ -1,0 +1,47 @@
+name: Package Helm charts
+
+on:
+  pull_request:
+    paths:
+      - deploy/charts/**
+      - cmd/ci/charts/**
+      - internal/ci/charts/**
+      - .github/workflows/helm-charts.yml
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Package ${{ matrix.chart }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        chart:
+          - tack
+          - tack-tidb
+          - tack-kafka
+          - tack-foundationdb
+          - foundationdb-operator
+          - tack-seaweedfs-backup
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Package ${{ matrix.chart }} and render manifests
+        env:
+          CHART_NAME: ${{ matrix.chart }}
+        run: go run ./cmd/ci/charts package --chart "$CHART_NAME" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: helm-chart-${{ matrix.chart }}
+          path: |
+            ${{ runner.temp }}/${{ matrix.chart }}-*.tgz
+            ${{ runner.temp }}/${{ matrix.chart }}.sha256
+          if-no-files-found: error
