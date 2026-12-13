@@ -22,9 +22,13 @@ type OrgMemberRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
+// Example:
+//
 //	defer database.Close()
 //	members := NewOrgMemberRepo(database)
-//	users := NewUserRepo(database)
+//	if err := members.AddMember(ctx, member); err != nil {
+//		return err
+//	}
 func NewOrgMemberRepo(db *sql.DB) *OrgMemberRepo {
 	return &OrgMemberRepo{db: db}
 }
