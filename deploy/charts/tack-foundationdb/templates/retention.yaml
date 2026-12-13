@@ -1,0 +1,66 @@
+{{- if .Values.retention.enabled -}}
+{{- if not .Values.backup.enabled -}}
+{{- fail "Enable the FoundationDBBackup resource before configuring retention" -}}
+{{- end -}}
+{{- $retention := .Values.retention -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $retention.deleteBeforeDays)) -}}
+{{- fail "Set retention.deleteBeforeDays to a positive integer" -}}
+{{- end -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $retention.minRestorableDays)) -}}
+{{- fail "Set retention.minRestorableDays to a positive integer" -}}
+{{- end -}}
+{{- $url := required "Set retention.backupURL to the native backup destination URL" $retention.backupURL -}}
+{{- if not (regexMatch "^blobstore://[^:@]*@[^/]+/[^?]+[?]" $url) -}}
+{{- fail "Set retention.backupURL to a complete blobstore URL without embedded credentials" -}}
+{{- end -}}
+{{- if and (not .Values.backup.tls.secretName) (not (regexMatch "[?&](secure_connection|sc)=0(&|$)" $url)) -}}
+{{- fail "Set backup.tls.secretName for the secure retention backup URL" -}}
+{{- end -}}
+{{- $_ := required "Set retention.resources.requests.cpu" $retention.resources.requests.cpu -}}
+{{- $_ := required "Set retention.resources.requests.memory" $retention.resources.requests.memory -}}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-expire
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ required "Set retention.schedule" $retention.schedule | quote }}
+  timeZone: Etc/UTC
+  suspend: {{ $retention.suspend }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: expire
+              image: {{ printf "foundationdb/fdb-kubernetes-monitor:%s" .Values.engine.version | quote }}
+              command: [/usr/bin/fdbbackup]
+              args:
+                - expire
+                - --destcontainer
+                - {{ $url | quote }}
+                - --delete-before-days
+                - {{ $retention.deleteBeforeDays | quote }}
+                - --min-restorable-days
+                - {{ $retention.minRestorableDays | quote }}
+              resources:
+                {{- toYaml $retention.resources | nindent 16 }}
+              env:
+                {{- include "tack-foundationdb.backupEnvironment" . | nindent 16 }}
+              volumeMounts:
+                {{- include "tack-foundationdb.backupMounts" . | nindent 16 }}
+          volumes:
+            {{- include "tack-foundationdb.backupVolumes" . | nindent 12 }}
+          {{- with .Values.backup.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.backup.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

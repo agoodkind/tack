@@ -1,0 +1,66 @@
+{{- if .Values.backup.enabled -}}
+{{- $backup := .Values.backup -}}
+{{- if not (has $backup.state (list "Running" "Stopped" "Paused")) -}}
+{{- fail "Set backup.state to Running, Stopped, or Paused" -}}
+{{- end -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $backup.agentCount)) -}}
+{{- fail "Set backup.agentCount to a positive integer" -}}
+{{- end -}}
+{{- if not (regexMatch "^[1-9][0-9]*$" (toString $backup.snapshotPeriodSeconds)) -}}
+{{- fail "Set backup.snapshotPeriodSeconds to a positive integer" -}}
+{{- end -}}
+{{- $account := required "Set backup.blobStoreConfiguration.accountName" $backup.blobStoreConfiguration.accountName -}}
+{{- if not (regexMatch "^[^:@]*@[^@]+$" $account) -}}
+{{- fail "Set backup.blobStoreConfiguration.accountName to account@host:port; store credentials in the referenced Secret" -}}
+{{- end -}}
+{{- $parameters := $backup.blobStoreConfiguration.urlParameters -}}
+{{- if and (not $backup.tls.secretName) (not (or (has "secure_connection=0" $parameters) (has "sc=0" $parameters))) -}}
+{{- fail "Set backup.tls.secretName for secure blobstore connections, or explicitly set secure_connection=0 in backup.blobStoreConfiguration.urlParameters" -}}
+{{- end -}}
+{{- $_ := required "Set backup.resources.requests.cpu" $backup.resources.requests.cpu -}}
+{{- $_ := required "Set backup.resources.requests.memory" $backup.resources.requests.memory -}}
+apiVersion: apps.foundationdb.org/v1beta2
+kind: FoundationDBBackup
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  version: {{ .Values.engine.version | quote }}
+  clusterName: {{ .Release.Name }}
+  imageType: unified
+  backupType: backup_agent
+  backupMode: continuous
+  backupState: {{ $backup.state }}
+  deletionPolicy: stop
+  agentCount: {{ $backup.agentCount }}
+  snapshotPeriodSeconds: {{ $backup.snapshotPeriodSeconds }}
+  blobStoreConfiguration:
+    accountName: {{ $account | quote }}
+    bucket: {{ required "Set backup.blobStoreConfiguration.bucket" $backup.blobStoreConfiguration.bucket | quote }}
+    backupName: {{ required "Set backup.blobStoreConfiguration.backupName" $backup.blobStoreConfiguration.backupName | quote }}
+    {{- with $parameters }}
+    urlParameters:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  podTemplateSpec:
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      containers:
+        - name: foundationdb
+          resources:
+            {{- toYaml $backup.resources | nindent 12 }}
+          env:
+            {{- include "tack-foundationdb.backupEnvironment" . | nindent 12 }}
+          volumeMounts:
+            {{- include "tack-foundationdb.backupMounts" . | nindent 12 }}
+      volumes:
+        {{- include "tack-foundationdb.backupVolumes" . | nindent 8 }}
+      {{- with $backup.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with $backup.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

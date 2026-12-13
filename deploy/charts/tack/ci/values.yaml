@@ -1,0 +1,17 @@
+environment: qa
+kafkaBootstrap: tack-kafka-kafka-bootstrap:9092
+foundationdb:
+  configMap: tack-fdb-config
+images:
+  server: ghcr.io/agoodkind/tack-server@sha256:0000000000000000000000000000000000000000000000000000000000000001
+  consumer: ghcr.io/agoodkind/tack-audit-consumer@sha256:0000000000000000000000000000000000000000000000000000000000000002
+app:
+  identity: tack-app
+  secret: tack-app
+  settings:
+    OPENSEARCH_ENDPOINT: https://tack-opensearch-master:9200
+consumer:
+  secret: tack-consumer
+migrations:
+  identity: tack-migrations
+  secret: tack-migrator

@@ -1,0 +1,66 @@
+{{- $version := required "Set engine.version to 7.4.6 or 7.4.7" .Values.engine.version -}}
+{{- if not (has $version (list "7.4.6" "7.4.7")) -}}
+{{- fail "Set engine.version to 7.4.6 or 7.4.7" -}}
+{{- end -}}
+{{- $mode := required "Set redundancyMode to single, double, or triple" .Values.redundancyMode -}}
+{{- if not (has $mode (list "single" "double" "triple")) -}}
+{{- fail "Set redundancyMode to single, double, or triple" -}}
+{{- end -}}
+{{- if gt (len .Release.Name) 50 -}}
+{{- fail "Use a FoundationDB release name of at most 50 characters" -}}
+{{- end -}}
+{{- $_ := required "Set resources.requests.cpu for each FoundationDB process" .Values.resources.requests.cpu -}}
+{{- $_ := required "Set resources.requests.memory for each FoundationDB process" .Values.resources.requests.memory -}}
+apiVersion: apps.foundationdb.org/v1beta2
+kind: FoundationDBCluster
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  version: {{ $version | quote }}
+  imageType: unified
+  databaseConfiguration:
+    redundancy_mode: {{ $mode }}
+    storage_engine: ssd-2
+  faultDomain:
+    key: kubernetes.io/hostname
+    valueFrom: spec.nodeName
+  routing:
+    podIPFamily: 6
+    publicIPSource: pod
+    headlessService: true
+    useDNSInClusterFile: true
+  useExplicitListenAddress: true
+  {{- with .Values.processCounts }}
+  processCounts:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  processes:
+    general:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: {{ required "Set storage.class to the retained-volume StorageClass" .Values.storage.class | quote }}
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: {{ required "Set storage.size for each stateful FoundationDB process" .Values.storage.size | quote }}
+      podTemplate:
+        spec:
+          serviceAccountName: {{ .Release.Name }}
+          securityContext:
+            runAsUser: 4059
+            runAsGroup: 4059
+            fsGroup: 4059
+          containers:
+            - name: foundationdb
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}

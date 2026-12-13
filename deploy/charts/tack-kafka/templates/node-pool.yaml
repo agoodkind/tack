@@ -1,0 +1,39 @@
+apiVersion: kafka.strimzi.io/v1
+kind: KafkaNodePool
+metadata:
+  name: dual-role
+  namespace: {{ .Release.Namespace | quote }}
+  labels:
+    strimzi.io/cluster: {{ .Values.clusterName | quote }}
+  annotations:
+    strimzi.io/next-node-ids: "[1]"
+spec:
+  replicas: 1
+  roles:
+    - controller
+    - broker
+  storage:
+    type: jbod
+    volumes:
+      - id: 0
+        type: persistent-claim
+        size: {{ .Values.storage.size | quote }}
+        class: {{ required "storage.class must select the Kafka storage class" .Values.storage.class | quote }}
+        deleteClaim: false
+        kraftMetadata: shared
+        {{- with .Values.storage.selector }}
+        selector:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+  {{- with .Values.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  template:
+    pod:
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      tolerations: {{ .Values.tolerations | toJson }}
+      imagePullSecrets: {{ .Values.imagePullSecrets | toJson }}

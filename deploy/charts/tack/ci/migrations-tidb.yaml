@@ -1,0 +1,10 @@
+workloadsEnabled: false
+migrationsEnabled: true
+sqlBackend: tidb
+migrations:
+  initializeRoles: false
+  seed: true
+  seedSecret: tack-seed
+  seedSettings:
+    SEED_EMAIL: seed@example.test
+    SEED_NAME: Test Administrator

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tack-seaweedfs-backup
+description: SeaweedFS native filer replication
+type: application
+version: 0.1.0
+appVersion: "4.45"

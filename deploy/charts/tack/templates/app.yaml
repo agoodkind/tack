@@ -1,0 +1,76 @@
+{{- if .Values.workloadsEnabled }}
+{{- $name := printf "%s-app" .Release.Name }}
+{{- $labels := dict "release" .Release.Name "component" "app" }}
+{{- $backend := include "tack.sqlBackend" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: {{ .Values.app.replicas }}
+  selector:
+    matchLabels:
+      {{- include "tack.selector" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tack.selector" $labels | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- include "tack.clusterFileInit" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ include "tack.image" .Values.images.server }}
+          args:
+            - serve
+            - --execute
+            - --operator-service
+            - {{ required "app.identity is required" .Values.app.identity | quote }}
+          {{- $fixed := dict "ENV" (include "tack.deploymentEnvironment" .) "PORT" "8000" "FDB_CLUSTER_FILE" "/etc/foundationdb/fdb.cluster" "DATABASE_URL_FILE" "/run/tack/DATABASE_URL" "TACK_SQL_BACKEND" $backend "AUDIT_KAFKA_BROKERS" (required "kafkaBootstrap is required" .Values.kafkaBootstrap) "AUDIT_KAFKA_TOPIC" .Values.auditTopic }}
+          {{- if eq $backend "yugabyte" }}
+          {{- $_ := set $fixed "AUDIT_OPERATOR_DSN_FILE" "/run/tack/AUDIT_OPERATOR_DSN" }}
+          {{- end }}
+          {{- if or .Values.settings.OPENSEARCH_ENDPOINT .Values.app.settings.OPENSEARCH_ENDPOINT }}
+          {{- $_ := set $fixed "OPENSEARCH_PASSWORD_FILE" "/run/tack/OPENSEARCH_PASSWORD" }}
+          {{- $_ := set $fixed "OPENSEARCH_CURSOR_KEY_FILE" "/run/tack/OPENSEARCH_CURSOR_KEY" }}
+          {{- $_ := set $fixed "OPENSEARCH_CA" "/run/tack/search-ca.crt" }}
+          {{- end }}
+          env:
+            {{- include "tack.environment" (dict "shared" .Values.settings "workload" .Values.app.settings "fixed" $fixed) | nindent 12 }}
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            timeoutSeconds: 3
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tack.roleSecretMounts" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        {{- include "tack.clusterFileVolumes" . | nindent 8 }}
+        {{- include "tack.secretVolume" .Values.app.secret | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  ipFamilyPolicy: SingleStack
+  ipFamilies: [IPv6]
+  selector:
+    {{- include "tack.selector" $labels | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+{{- end }}

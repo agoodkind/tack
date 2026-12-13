@@ -1,0 +1,10 @@
+workloadsEnabled: false
+migrationsEnabled: true
+migrations:
+  initializeRoles: true
+  roleSecret: tack-role-bootstrap
+  seed: true
+  seedSecret: tack-seed
+  seedSettings:
+    SEED_EMAIL: seed@example.test
+    SEED_NAME: Test Administrator

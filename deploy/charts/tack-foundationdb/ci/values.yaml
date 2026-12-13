@@ -1,0 +1,8 @@
+redundancyMode: single
+storage:
+  class: proxmox-retain
+  size: 10Gi
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi

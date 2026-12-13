@@ -1,0 +1,29 @@
+backup:
+  enabled: true
+  state: Stopped
+  agentCount: 1
+  snapshotPeriodSeconds: 3600
+  blobStoreConfiguration:
+    accountName: tack@seaweedfs.example.test:443
+    bucket: tack-backups
+    backupName: qa-fdb
+  credentials:
+    secretName: tack-fdb-backup
+    key: credentials.json
+  tls:
+    secretName: tack-fdb-backup-tls
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+retention:
+  enabled: true
+  suspend: true
+  schedule: "0 4 * * *"
+  backupURL: blobstore://tack@seaweedfs.example.test:443/qa-fdb?bucket=tack-backups
+  deleteBeforeDays: 30
+  minRestorableDays: 7
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
