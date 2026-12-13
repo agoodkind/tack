@@ -1,0 +1,46 @@
+{{- if .Values.backup.enabled }}
+apiVersion: apps.foundationdb.org/v1beta2
+kind: FoundationDBBackup
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  version: {{ .Values.engine.version | quote }}
+  clusterName: {{ .Release.Name }}
+  imageType: unified
+  backupType: backup_agent
+  backupMode: continuous
+  backupState: {{ .Values.backup.state }}
+  deletionPolicy: stop
+  agentCount: {{ .Values.backup.agentCount }}
+  snapshotPeriodSeconds: {{ .Values.backup.snapshotPeriodSeconds }}
+  blobStoreConfiguration:
+    accountName: {{ .Values.backup.blobStoreConfiguration.accountName | quote }}
+    bucket: {{ .Values.backup.blobStoreConfiguration.bucket | quote }}
+    backupName: {{ .Values.backup.blobStoreConfiguration.backupName | quote }}
+    {{- with .Values.backup.blobStoreConfiguration.urlParameters }}
+    urlParameters:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  podTemplateSpec:
+    spec:
+      serviceAccountName: {{ .Release.Name }}
+      containers:
+        - name: foundationdb
+          resources:
+            {{- toYaml .Values.backup.resources | nindent 12 }}
+          env:
+            {{- include "tack-foundationdb.backupEnvironment" . | nindent 12 }}
+          volumeMounts:
+            {{- include "tack-foundationdb.backupMounts" . | nindent 12 }}
+      volumes:
+        {{- include "tack-foundationdb.backupVolumes" . | nindent 8 }}
+      {{- with .Values.backup.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.backup.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+{{- end }}

@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tack-kafka
+description: Tack audit broker resources for the upstream Strimzi operator
+type: application
+version: 0.1.0
+appVersion: "4.2.0"

@@ -1,0 +1,47 @@
+{{- if .Values.retention.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ .Release.Name }}-expire
+  namespace: {{ .Release.Namespace }}
+spec:
+  schedule: {{ .Values.retention.schedule | quote }}
+  timeZone: Etc/UTC
+  suspend: {{ .Values.retention.suspend }}
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          restartPolicy: Never
+          automountServiceAccountToken: false
+          containers:
+            - name: expire
+              image: {{ printf "foundationdb/fdb-kubernetes-monitor:%s" .Values.engine.version | quote }}
+              command: [/usr/bin/fdbbackup]
+              args:
+                - expire
+                - --destcontainer
+                - {{ .Values.retention.backupURL | quote }}
+                - --delete-before-days
+                - {{ .Values.retention.deleteBeforeDays | quote }}
+                - --min-restorable-days
+                - {{ .Values.retention.minRestorableDays | quote }}
+              resources:
+                {{- toYaml .Values.retention.resources | nindent 16 }}
+              env:
+                {{- include "tack-foundationdb.backupEnvironment" . | nindent 16 }}
+              volumeMounts:
+                {{- include "tack-foundationdb.backupMounts" . | nindent 16 }}
+          volumes:
+            {{- include "tack-foundationdb.backupVolumes" . | nindent 12 }}
+          {{- with .Values.backup.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.backup.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+{{- end }}

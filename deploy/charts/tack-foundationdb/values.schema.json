@@ -1,0 +1,186 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["engine", "redundancyMode", "storage", "resources", "backup", "retention"],
+  "properties": {
+    "engine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["version"],
+      "properties": {
+        "version": { "type": "string", "enum": ["7.4.6", "7.4.7"] }
+      }
+    },
+    "redundancyMode": {
+      "type": "string",
+      "enum": ["single", "double", "triple"]
+    },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["class", "size"],
+      "properties": {
+        "class": { "type": "string", "minLength": 1 },
+        "size": { "type": "string", "minLength": 1 }
+      }
+    },
+    "resources": {
+      "type": "object",
+      "required": ["requests"],
+      "properties": {
+        "requests": {
+          "type": "object",
+          "required": ["cpu", "memory"],
+          "properties": {
+            "cpu": { "type": "string", "minLength": 1 },
+            "memory": { "type": "string", "minLength": 1 }
+          }
+        },
+        "limits": { "type": "object" }
+      }
+    },
+    "processCounts": { "type": "object" },
+    "nodeSelector": { "type": "object" },
+    "tolerations": { "type": "array", "items": { "type": "object" } },
+    "backup": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "state": { "type": "string", "enum": ["Running", "Stopped", "Paused"] },
+        "agentCount": { "type": "integer", "minimum": 0 },
+        "snapshotPeriodSeconds": { "type": "integer", "minimum": 0 },
+        "blobStoreConfiguration": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "accountName": { "type": "string" },
+            "bucket": { "type": "string" },
+            "backupName": { "type": "string" },
+            "urlParameters": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "credentials": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "secretName": { "type": "string" },
+            "key": { "type": "string" }
+          }
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "secretName": { "type": "string" },
+            "certificateKey": { "type": "string" },
+            "privateKeyKey": { "type": "string" },
+            "caKey": { "type": "string" }
+          }
+        },
+        "resources": { "type": "object" },
+        "nodeSelector": { "type": "object" },
+        "tolerations": { "type": "array", "items": { "type": "object" } }
+      }
+    },
+    "retention": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled"],
+      "properties": {
+        "enabled": { "type": "boolean" },
+        "suspend": { "type": "boolean" },
+        "schedule": { "type": "string" },
+        "backupURL": { "type": "string" },
+        "deleteBeforeDays": { "type": "integer", "minimum": 0 },
+        "minRestorableDays": { "type": "integer", "minimum": 0 },
+        "resources": { "type": "object" }
+      }
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "backup": { "properties": { "enabled": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "backup": {
+            "properties": {
+              "agentCount": { "type": "integer", "minimum": 1 },
+              "snapshotPeriodSeconds": { "type": "integer", "minimum": 1 },
+              "blobStoreConfiguration": {
+                "properties": {
+                  "accountName": { "type": "string", "pattern": "^[^:@]*@[^@]+$" },
+                  "bucket": { "type": "string", "minLength": 1 },
+                  "backupName": { "type": "string", "minLength": 1 }
+                }
+              },
+              "credentials": {
+                "properties": {
+                  "secretName": { "type": "string", "minLength": 1 },
+                  "key": { "type": "string", "minLength": 1 }
+                }
+              },
+              "resources": {
+                "required": ["requests"],
+                "properties": {
+                  "requests": {
+                    "required": ["cpu", "memory"],
+                    "properties": {
+                      "cpu": { "type": "string", "minLength": 1 },
+                      "memory": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "retention": { "properties": { "enabled": { "const": true } } }
+        }
+      },
+      "then": {
+        "properties": {
+          "backup": {
+            "properties": {
+              "enabled": { "const": true }
+            }
+          },
+          "retention": {
+            "properties": {
+              "schedule": { "type": "string", "minLength": 1 },
+              "backupURL": { "type": "string", "pattern": "^blobstore://[^:@]*@[^/]+/[^?]+[?]" },
+              "deleteBeforeDays": { "type": "integer", "minimum": 1 },
+              "minRestorableDays": { "type": "integer", "minimum": 1 },
+              "resources": {
+                "required": ["requests"],
+                "properties": {
+                  "requests": {
+                    "required": ["cpu", "memory"],
+                    "properties": {
+                      "cpu": { "type": "string", "minLength": 1 },
+                      "memory": { "type": "string", "minLength": 1 }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["destinationGrpc", "destinationPath", "sourceFiler", "sourcePath", "initialSnapshot"],
+  "properties": {
+    "destinationGrpc": { "type": "string", "minLength": 1 },
+    "destinationPath": { "type": "string", "minLength": 1 },
+    "sourceFiler": { "type": "string", "minLength": 1 },
+    "sourcePath": { "type": "string", "minLength": 1 },
+    "initialSnapshot": { "type": "boolean" },
+    "securitySecret": { "type": "string" },
+    "resources": { "type": "object" }
+  }
+}

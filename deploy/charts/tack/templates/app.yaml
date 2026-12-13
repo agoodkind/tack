@@ -1,0 +1,127 @@
+{{- if and .Values.workloadsEnabled .Values.app.enabled }}
+{{- $name := printf "%s-app" .Release.Name }}
+{{- $labels := dict "release" .Release.Name "component" "app" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+spec:
+  replicas: {{ .Values.app.replicas }}
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      {{- include "tack.selector" $labels | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "tack.selector" $labels | nindent 8 }}
+      {{- with .Values.app.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      terminationGracePeriodSeconds: 45
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.hostAliases }}
+      hostAliases:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      initContainers:
+        {{- include "tack.clusterFileInit" . | nindent 8 }}
+      containers:
+        - name: app
+          image: {{ .Values.images.server | quote }}
+          args:
+            - serve
+            - --execute
+            - --operator-service
+            - {{ .Values.app.identity | quote }}
+          env:
+            {{- range $key, $value := .Values.settings }}
+            - name: {{ $key }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+            {{- range $key, $value := .Values.app.settings }}
+            - name: {{ $key }}
+              value: {{ $value | toString | quote }}
+            {{- end }}
+            - name: ENV
+              value: {{ .Values.environment | quote }}
+            - name: PORT
+              value: "8000"
+            - name: FDB_CLUSTER_FILE
+              value: /etc/foundationdb/fdb.cluster
+            - name: DATABASE_URL_FILE
+              value: /run/tack/DATABASE_URL
+            - name: TACK_SQL_BACKEND
+              value: {{ .Values.sqlBackend | quote }}
+            - name: AUDIT_KAFKA_BROKERS
+              value: {{ .Values.kafkaBootstrap | quote }}
+            - name: AUDIT_KAFKA_TOPIC
+              value: {{ .Values.auditTopic | quote }}
+            {{- if eq .Values.sqlBackend "yugabyte" }}
+            - name: AUDIT_OPERATOR_DSN_FILE
+              value: /run/tack/AUDIT_OPERATOR_DSN
+            {{- end }}
+            {{- if or .Values.settings.OPENSEARCH_ENDPOINT .Values.app.settings.OPENSEARCH_ENDPOINT }}
+            - name: OPENSEARCH_PASSWORD_FILE
+              value: /run/tack/OPENSEARCH_PASSWORD
+            - name: OPENSEARCH_CURSOR_KEY_FILE
+              value: /run/tack/OPENSEARCH_CURSOR_KEY
+            - name: OPENSEARCH_CA
+              value: /run/tack/search-ca.crt
+            {{- end }}
+          ports:
+            - name: http
+              containerPort: 8000
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 10
+            failureThreshold: 3
+          startupProbe:
+            tcpSocket:
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 5
+            failureThreshold: 60
+          livenessProbe:
+            tcpSocket:
+              port: http
+            timeoutSeconds: 3
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.app.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "tack.commonMounts" . | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+      volumes:
+        {{- include "tack.commonVolumes" . | nindent 8 }}
+        {{- include "tack.secretVolume" .Values.app.secret | nindent 8 }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  ipFamilyPolicy: SingleStack
+  ipFamilies: [IPv6]
+  selector:
+    {{- include "tack.selector" $labels | nindent 4 }}
+  ports:
+    - name: http
+      port: 8000
+      targetPort: http
+{{- end }}

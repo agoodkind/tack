@@ -1,0 +1,52 @@
+workloadsEnabled: true
+migrationsEnabled: false
+
+images:
+  server: ""
+  consumer: ""
+imagePullSecrets: []
+
+foundationdb:
+  configMap: ""
+  secret: ""
+  key: cluster-file
+
+ledgerCa:
+  configMap: ""
+  key: ca.crt
+
+hostAliases: []
+
+environment: ""
+sqlBackend: yugabyte
+kafkaBootstrap: ""
+auditTopic: audit.events.v1
+settings: {}
+
+app:
+  enabled: true
+  replicas: 1
+  identity: ""
+  secret: ""
+  podAnnotations: {}
+  settings: {}
+  resources: {}
+
+consumer:
+  enabled: true
+  replicas: 1
+  secret: ""
+  podAnnotations: {}
+  settings: {}
+  resources: {}
+
+migrations:
+  identity: ""
+  secret: ""
+  initializeRoles: false
+  roleSecret: ""
+  seed: false
+  seedSecret: ""
+  seedSettings: {}
+  settings: {}
+  resources: {}

@@ -1,0 +1,53 @@
+apiVersion: apps.foundationdb.org/v1beta2
+kind: FoundationDBCluster
+metadata:
+  name: {{ .Release.Name }}
+  namespace: {{ .Release.Namespace }}
+spec:
+  version: {{ .Values.engine.version | quote }}
+  imageType: unified
+  databaseConfiguration:
+    redundancy_mode: {{ .Values.redundancyMode }}
+    storage_engine: ssd-2
+  faultDomain:
+    key: kubernetes.io/hostname
+    valueFrom: spec.nodeName
+  routing:
+    podIPFamily: 6
+    publicIPSource: pod
+    headlessService: true
+    useDNSInClusterFile: true
+  useExplicitListenAddress: true
+  {{- with .Values.processCounts }}
+  processCounts:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  processes:
+    general:
+      volumeClaimTemplate:
+        spec:
+          storageClassName: {{ .Values.storage.class | quote }}
+          accessModes:
+            - ReadWriteOnce
+          resources:
+            requests:
+              storage: {{ .Values.storage.size | quote }}
+      podTemplate:
+        spec:
+          serviceAccountName: {{ .Release.Name }}
+          securityContext:
+            runAsUser: 4059
+            runAsGroup: 4059
+            fsGroup: 4059
+          containers:
+            - name: foundationdb
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+          {{- with .Values.nodeSelector }}
+          nodeSelector:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
+          {{- with .Values.tolerations }}
+          tolerations:
+            {{- toYaml . | nindent 12 }}
+          {{- end }}
