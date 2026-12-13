@@ -47,14 +47,35 @@ app.kubernetes.io/component: {{ .component | quote }}
 {{- end -}}
 
 {{- define "tack.clusterFileVolumes" -}}
+{{- if and .Values.foundationdb.configMap .Values.foundationdb.secret }}
+{{- fail "set either foundationdb.configMap or foundationdb.secret, not both" }}
+{{- end }}
 - name: foundationdb-source
-  configMap:
-    name: {{ required "foundationdb.configMap is required" .Values.foundationdb.configMap | quote }}
+{{- if .Values.foundationdb.secret }}
+  secret:
+    secretName: {{ .Values.foundationdb.secret | quote }}
+    defaultMode: 0400
     items:
       - key: {{ .Values.foundationdb.key | quote }}
         path: cluster-file
+{{- else }}
+  configMap:
+    name: {{ required "foundationdb.configMap or foundationdb.secret is required" .Values.foundationdb.configMap | quote }}
+    items:
+      - key: {{ .Values.foundationdb.key | quote }}
+        path: cluster-file
+{{- end }}
 - name: foundationdb
   emptyDir: {}
+{{- end -}}
+
+{{- define "tack.ledgerCaVolumes" -}}
+- name: ledger-ca
+  configMap:
+    name: {{ .Values.ledgerCa.configMap | quote }}
+    items:
+      - key: {{ .Values.ledgerCa.key | quote }}
+        path: ca.crt
 {{- end -}}
 
 {{- define "tack.roleSecretMounts" -}}
@@ -63,6 +84,11 @@ app.kubernetes.io/component: {{ .component | quote }}
   readOnly: true
 - name: foundationdb
   mountPath: /etc/foundationdb
+{{- if .Values.ledgerCa.configMap }}
+- name: ledger-ca
+  mountPath: /etc/tack/ledger-certs
+  readOnly: true
+{{- end }}
 {{- end -}}
 
 {{- define "tack.secretVolume" -}}

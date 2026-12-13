@@ -8,7 +8,14 @@ imagePullSecrets: []
 
 foundationdb:
   configMap: ""
+  secret: ""
   key: cluster-file
+
+ledgerCa:
+  configMap: ""
+  key: ca.crt
+
+hostAliases: []
 
 environment: ""
 sqlBackend: yugabyte
@@ -17,15 +24,19 @@ auditTopic: audit.events.v1
 settings: {}
 
 app:
+  enabled: true
   replicas: 1
   identity: ""
   secret: ""
+  podAnnotations: {}
   settings: {}
   resources: {}
 
 consumer:
+  enabled: true
   replicas: 1
   secret: ""
+  podAnnotations: {}
   settings: {}
   resources: {}
 

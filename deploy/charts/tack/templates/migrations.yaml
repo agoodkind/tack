@@ -34,6 +34,10 @@ spec:
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
       {{- end }}
+      {{- with $.Values.hostAliases }}
+      hostAliases:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
       initContainers:
         {{- include "tack.clusterFileInit" $ | nindent 8 }}
       containers:
@@ -65,6 +69,9 @@ spec:
             allowPrivilegeEscalation: false
       volumes:
         {{- include "tack.clusterFileVolumes" $ | nindent 8 }}
+        {{- if $.Values.ledgerCa.configMap }}
+        {{- include "tack.ledgerCaVolumes" $ | nindent 8 }}
+        {{- end }}
         {{- include "tack.secretVolume" $operation.secret | nindent 8 }}
 {{- end }}
 {{- end }}

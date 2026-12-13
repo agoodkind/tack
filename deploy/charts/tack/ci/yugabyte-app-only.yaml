@@ -1,0 +1,23 @@
+foundationdb:
+  configMap: ""
+  secret: tack-app
+  key: fdb.cluster
+ledgerCa:
+  configMap: tack-ledger-ca
+  key: ledger-ca.crt
+hostAliases:
+  - ip: fd00::118
+    hostnames:
+      - yb1
+  - ip: fd00::119
+    hostnames:
+      - yb2
+  - ip: fd00::120
+    hostnames:
+      - yb3
+app:
+  replicas: 2
+  podAnnotations:
+    tack.goodkind.io/secret-versions: '{"database_url":1}'
+consumer:
+  enabled: false
