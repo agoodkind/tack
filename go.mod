@@ -44,7 +44,7 @@ require (
 	go.opentelemetry.io/proto/otlp v1.12.0
 	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.61.0
-	golang.org/x/mod v0.43.0
+	golang.org/x/mod v0.44.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/gklog v0.5.1
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
