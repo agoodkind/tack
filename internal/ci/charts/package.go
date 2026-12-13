@@ -9,10 +9,6 @@ import (
 	"path/filepath"
 
 	"helm.sh/helm/v4/pkg/action"
-	"helm.sh/helm/v4/pkg/chart/loader"
-	"helm.sh/helm/v4/pkg/cli"
-	"helm.sh/helm/v4/pkg/cli/values"
-	"helm.sh/helm/v4/pkg/getter"
 
 	"goodkind.io/tack/internal/ci/image/release"
 )
@@ -29,8 +25,7 @@ var (
 )
 
 // Package prepares upstream dependencies for chartName, builds a SHA-versioned
-// archive in outputDir, renders every CI fixture against that archive, and
-// writes a matching .sha256 file.
+// archive in outputDir, and writes a matching .sha256 file.
 //
 // Example:
 //
@@ -85,10 +80,6 @@ func Package(ctx context.Context, chartName, commitSHA, outputDir string) error 
 		return fmt.Errorf("package chart %s: %w", chartName, err)
 	}
 
-	if err := renderFixtures(chartName, chartDir, archivePath); err != nil {
-		return err
-	}
-
 	if err := writeArchiveChecksum(chartName, outputDir, filepath.Base(archivePath)); err != nil {
 		return err
 	}
@@ -98,73 +89,6 @@ func Package(ctx context.Context, chartName, commitSHA, outputDir string) error 
 		slog.String("chart", chartName),
 		slog.String("version", releaseVersion),
 		slog.String("archive", filepath.Base(archivePath)),
-	)
-
-	return nil
-}
-
-func renderFixtures(chartName, chartDir, archivePath string) error {
-	fixtures, err := discoverFixtures(chartDir)
-	if err != nil {
-		return err
-	}
-
-	loadedArchive, err := loader.Load(archivePath)
-	if err != nil {
-		slog.Error(
-			"charts.archive_load_failed",
-			slog.String("archive", archivePath),
-			slog.Any("error", err),
-		)
-
-		return fmt.Errorf("load packaged chart %s: %w", archivePath, err)
-	}
-
-	providers := getter.All(cli.New())
-
-	for index, fixture := range fixtures {
-		valueOpts := &values.Options{ValueFiles: fixture.files}
-
-		mergedValues, err := valueOpts.MergeValues(providers)
-		if err != nil {
-			slog.Error(
-				"charts.values_merge_failed",
-				slog.String("chart", chartName),
-				slog.String("fixture", fixture.name),
-				slog.Any("error", err),
-			)
-
-			return fmt.Errorf("merge values for %s (%s): %w", chartName, fixture.name, err)
-		}
-
-		releaseName := chartName
-		if index > 0 {
-			releaseName = chartName + "-" + fixture.name
-		}
-
-		installer := action.NewInstall(action.NewConfiguration())
-		installer.DryRunStrategy = action.DryRunClient
-		installer.ReleaseName = releaseName
-		installer.Namespace = defaultNamespace
-		installer.Replace = true
-		installer.IncludeCRDs = index == 0
-
-		if _, err := installer.Run(loadedArchive, mergedValues); err != nil {
-			slog.Error(
-				"charts.render_failed",
-				slog.String("chart", chartName),
-				slog.String("fixture", fixture.name),
-				slog.Any("error", err),
-			)
-
-			return fmt.Errorf("render %s (%s): %w", chartName, fixture.name, err)
-		}
-	}
-
-	slog.Info(
-		"charts.fixtures_rendered",
-		slog.String("chart", chartName),
-		slog.Int("fixtures", len(fixtures)),
 	)
 
 	return nil

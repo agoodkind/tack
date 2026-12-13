@@ -34,7 +34,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: go.mod
-      - name: Package ${{ matrix.chart }} and render manifests
+      - name: Package ${{ matrix.chart }} Helm chart
         env:
           CHART_NAME: ${{ matrix.chart }}
         run: go run ./cmd/ci/charts package --chart "$CHART_NAME" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP"

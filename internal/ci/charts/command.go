@@ -88,7 +88,7 @@ func newLintCommand() *cobra.Command {
 
 	command := &cobra.Command{
 		Use:   "lint",
-		Short: "Prepare upstream assets and lint a Helm chart across CI fixtures",
+		Short: "Prepare upstream assets and lint a Helm chart",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return Lint(cmd.Context(), chartName)
@@ -108,7 +108,7 @@ func newPackageCommand() *cobra.Command {
 
 	command := &cobra.Command{
 		Use:   "package",
-		Short: "Prepare, package, render, and checksum a Helm chart archive",
+		Short: "Prepare, package, and checksum a Helm chart archive",
 		Args:  cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			return Package(cmd.Context(), chartName, commitSHA, outputDir)

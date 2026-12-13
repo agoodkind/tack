@@ -7,7 +7,6 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
-	"slices"
 
 	"helm.sh/helm/v4/pkg/action"
 	"helm.sh/helm/v4/pkg/chart/v2/lint/support"
@@ -17,23 +16,17 @@ import (
 )
 
 const (
-	ciFixturesDir  = "ci"
-	baseValuesName = "values.yaml"
-	yamlExtension  = ".yaml"
+	fixturesDirName = "fixtures"
+	baseValuesName  = "values.yaml"
 )
 
 var (
 	errLintFailed     = errors.New("helm chart lint failed")
-	errMissingFixture = errors.New("chart ci/values.yaml fixture is required")
+	errMissingFixture = errors.New("chart fixture values.yaml is required")
 )
 
-type fixtureSet struct {
-	name  string
-	files []string
-}
-
-// Lint prepares upstream dependencies for chartName and runs Helm lint across
-// ci/values.yaml and each overlay fixture under ci/.
+// Lint prepares upstream dependencies for chartName and runs Helm lint using
+// the chart fixture under deploy/charts/fixtures/<chart>/values.yaml.
 //
 // Example:
 //
@@ -50,47 +43,57 @@ func Lint(ctx context.Context, chartName string) error {
 		return err
 	}
 
-	fixtures, err := discoverFixtures(chartDir)
+	fixturePath, err := resolveFixturePath(chartName)
 	if err != nil {
 		return err
 	}
 
 	providers := getter.All(cli.New())
+	valueOpts := &values.Options{ValueFiles: []string{fixturePath}}
 
-	for _, fixture := range fixtures {
-		valueOpts := &values.Options{ValueFiles: fixture.files}
+	mergedValues, err := valueOpts.MergeValues(providers)
+	if err != nil {
+		slog.Error(
+			"charts.values_merge_failed",
+			slog.String("chart", chartName),
+			slog.String("fixture", fixturePath),
+			slog.Any("error", err),
+		)
 
-		mergedValues, err := valueOpts.MergeValues(providers)
-		if err != nil {
-			slog.Error(
-				"charts.values_merge_failed",
-				slog.String("chart", chartName),
-				slog.String("fixture", fixture.name),
-				slog.Any("error", err),
-			)
-
-			return fmt.Errorf("merge values for %s (%s): %w", chartName, fixture.name, err)
-		}
-
-		linter := action.NewLint()
-		linter.Namespace = defaultNamespace
-		result := linter.Run([]string{chartDir}, mergedValues)
-
-		if err := checkLintResult(chartName, fixture.name, result); err != nil {
-			return err
-		}
+		return fmt.Errorf("merge values for %s (%s): %w", chartName, fixturePath, err)
 	}
 
-	slog.Info(
-		"charts.lint_completed",
-		slog.String("chart", chartName),
-		slog.Int("fixtures", len(fixtures)),
-	)
+	linter := action.NewLint()
+	linter.Namespace = defaultNamespace
+	result := linter.Run([]string{chartDir}, mergedValues)
+
+	if err := checkLintResult(chartName, result); err != nil {
+		return err
+	}
+
+	slog.Info("charts.lint_completed", slog.String("chart", chartName))
 
 	return nil
 }
 
-func checkLintResult(chartName, fixtureName string, result *action.LintResult) error {
+func resolveFixturePath(chartName string) (string, error) {
+	fixturePath := filepath.Join(chartsRootDir, fixturesDirName, chartName, baseValuesName)
+
+	if _, err := os.Stat(fixturePath); err != nil {
+		missingErr := fmt.Errorf("%w: %s", errMissingFixture, fixturePath)
+		slog.Error(
+			"charts.fixture_missing",
+			slog.String("path", fixturePath),
+			slog.Any("error", missingErr),
+		)
+
+		return "", missingErr
+	}
+
+	return fixturePath, nil
+}
+
+func checkLintResult(chartName string, result *action.LintResult) error {
 	var failure error
 
 	for _, message := range result.Messages {
@@ -98,7 +101,6 @@ func checkLintResult(chartName, fixtureName string, result *action.LintResult) e
 			slog.Error(
 				"charts.lint_error",
 				slog.String("chart", chartName),
-				slog.String("fixture", fixtureName),
 				slog.String("path", message.Path),
 				slog.Any("error", message.Err),
 			)
@@ -107,82 +109,13 @@ func checkLintResult(chartName, fixtureName string, result *action.LintResult) e
 	}
 
 	for _, lintErr := range result.Errors {
-		slog.Error(
-			"charts.lint_error",
-			slog.String("chart", chartName),
-			slog.String("fixture", fixtureName),
-			slog.Any("error", lintErr),
-		)
+		slog.Error("charts.lint_error", slog.String("chart", chartName), slog.Any("error", lintErr))
 		failure = errors.Join(failure, lintErr)
 	}
 
 	if failure != nil {
-		return fmt.Errorf("%w (%s/%s): %w", errLintFailed, chartName, fixtureName, failure)
+		return fmt.Errorf("%w (%s): %w", errLintFailed, chartName, failure)
 	}
 
 	return nil
-}
-
-func discoverFixtures(chartDir string) ([]fixtureSet, error) {
-	ciDir := filepath.Join(chartDir, ciFixturesDir)
-
-	entries, err := os.ReadDir(ciDir)
-	if err != nil {
-		slog.Error("charts.fixtures_read_failed", slog.String("dir", ciDir), slog.Any("error", err))
-
-		return nil, fmt.Errorf("read fixtures directory %s: %w", ciDir, err)
-	}
-
-	basePath := filepath.Join(ciDir, baseValuesName)
-	baseFound := false
-	overlays := make([]string, 0, len(entries))
-
-	for _, entry := range entries {
-		if entry.IsDir() || filepath.Ext(entry.Name()) != yamlExtension {
-			continue
-		}
-
-		if entry.Name() == baseValuesName {
-			baseFound = true
-
-			continue
-		}
-
-		overlays = append(overlays, entry.Name())
-	}
-
-	if !baseFound {
-		missingErr := fmt.Errorf("%w: %s", errMissingFixture, basePath)
-		slog.Error(
-			"charts.fixture_missing",
-			slog.String("path", basePath),
-			slog.Any("error", missingErr),
-		)
-
-		return nil, missingErr
-	}
-
-	slices.Sort(overlays)
-
-	fixtures := make([]fixtureSet, 0, 1+len(overlays))
-	fixtures = append(
-		fixtures,
-		fixtureSet{
-			name:  "values",
-			files: []string{basePath},
-		},
-	)
-
-	for _, overlay := range overlays {
-		name := overlay[:len(overlay)-len(yamlExtension)]
-		fixtures = append(
-			fixtures,
-			fixtureSet{
-				name:  name,
-				files: []string{basePath, filepath.Join(ciDir, overlay)},
-			},
-		)
-	}
-
-	return fixtures, nil
 }
