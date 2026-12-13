@@ -18,7 +18,11 @@ var errRevisionReaderRequired = errors.New(
 // Relationship reports only need to know which version
 // exists. Rows in earlier formats still supply their own change values.
 //
-//	err := deriver.AddRevision(ctx, row, stores.ReadRevision)
+// Example:
+//
+//	if err := deriver.AddRevision(ctx, row, stores.ReadRevision); err != nil {
+//		return err
+//	}
 func (deriver *LastChangeDeriver) AddRevision(
 	ctx context.Context,
 	row Row,

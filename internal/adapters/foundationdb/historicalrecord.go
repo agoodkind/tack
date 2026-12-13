@@ -22,7 +22,13 @@ var (
 //
 // Pass the event's organization ID and one of its nonempty record digests.
 //
+// Example:
+//
 //	before, err := stores.ReadRevision(ctx, orgID, event.Delta.BeforeSHA256)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(string(before))
 func (s *Stores) ReadRevision(ctx context.Context, orgID uuid.UUID, digest string) ([]byte, error) {
 	prefix := tuple.Tuple{keyAuditRevision, orgID.String(), digest}
 	recordRange, err := fdb.PrefixRange(withPrefix(prefix.Pack()))
