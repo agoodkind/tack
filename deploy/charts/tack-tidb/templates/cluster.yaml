@@ -24,11 +24,11 @@ spec:
       {{- with .Values.pd.requests }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
-    config:
-      replication:
-        max-replicas: 3
-        location-labels: [{{ .Values.faultDomainLabel | quote }}]
-        isolation-level: {{ .Values.faultDomainLabel | quote }}
+    config: |
+      [replication]
+      max-replicas = 3
+      location-labels = [{{ .Values.faultDomainLabel | quote }}]
+      isolation-level = {{ .Values.faultDomainLabel | quote }}
   tikv:
     baseImage: pingcap/tikv
     replicas: {{ .Values.tikv.replicas }}
@@ -38,11 +38,13 @@ spec:
       {{- with .Values.tikv.requests }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
+    config: ""
   tidb:
     baseImage: pingcap/tidb
     replicas: {{ .Values.tidb.replicas }}
     requests:
       {{- toYaml .Values.tidb.requests | nindent 6 }}
+    config: ""
     initializer:
       createPassword: true
     service:
