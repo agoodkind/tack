@@ -27,7 +27,7 @@ const (
 
 var (
 	upstreamURLs = map[string]map[string]string{
-		"tack-tidb": {
+		"tidb-operator": {
 			"charts/tidb-operator-v1.6.6.tgz": tidbChartURL,
 			"crds/pingcap.yaml":               tidbCRDURL,
 		},

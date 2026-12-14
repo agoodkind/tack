@@ -27,6 +27,7 @@ var (
 	publishedCharts = []string{
 		"tack",
 		"tack-tidb",
+		"tidb-operator",
 		"tack-kafka",
 		"tack-foundationdb",
 		"foundationdb-operator",

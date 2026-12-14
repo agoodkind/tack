@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["tidb-operator"],
+  "properties": {
+    "tidb-operator": {
+      "type": "object",
+      "properties": {
+        "scheduler": {
+          "type": "object",
+          "properties": {
+            "create": { "type": "boolean" }
+          }
+        }
+      }
+    }
+  }
+}
