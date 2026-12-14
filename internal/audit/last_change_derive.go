@@ -72,13 +72,22 @@ func NewLastChangeDeriver(nodeID uuid.UUID, path string) *LastChangeDeriver {
 // rows, result rows, and unsuccessful changes. It returns an error when the
 // record in a change row is not a JSON object.
 func (deriver *LastChangeDeriver) Add(row Row) error {
+	if row.Context.AuditFormatVersion == AuditFormatRevision {
+		return errRevisionReaderRequired
+	}
+
+	return deriver.add(row)
+}
+
+func (deriver *LastChangeDeriver) add(row Row) error {
 	if row.Context.AuditFormatVersion == AuditFormatLegacy {
 		deriver.addLegacy(row)
 		return nil
 	}
 
 	target := row.Context.Target
-	if row.Context.AuditFormatVersion != AuditFormatComplete || target == nil {
+	if target == nil || (row.Context.AuditFormatVersion != AuditFormatComplete &&
+		row.Context.AuditFormatVersion != AuditFormatRevision) {
 		return nil
 	}
 
@@ -135,7 +144,7 @@ func (deriver *LastChangeDeriver) addLegacy(row Row) {
 
 func (deriver *LastChangeDeriver) addRelationshipChange(identity relationshipIdentity, row Row) {
 	effect := LastChangeSet
-	if len(row.Delta.After) == 0 {
+	if len(row.Delta.After) == 0 && row.Delta.AfterSHA256 == "" {
 		effect = LastChangeRemoved
 	}
 
