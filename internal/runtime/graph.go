@@ -4,7 +4,6 @@ package runtime
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -12,16 +11,12 @@ import (
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 // Graph is the assembled runtime object graph. Callers own it for the process
@@ -37,7 +32,7 @@ type Graph struct {
 	MCPRoute http.Handler
 	// Routes serves MCPRoute, health checks, diagnostics, and unregistered paths with request recording.
 	Routes        *http.ServeMux
-	pool          *pgxpool.Pool
+	accounts      accountRuntime
 	fdbStores     *fdbadapter.Stores
 	audit         auditRuntime
 	search        searchRuntime
@@ -55,20 +50,20 @@ type Graph struct {
 // record events with the audit recorder of this graph. On failure it releases
 // anything it already opened and returns the error.
 func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
-	pool, err := postgres.NewPool(
-		ctx,
-		cfg.DatabaseURL,
-		&telemetry.CountingQueryTracer{Next: &telemetry.QueryTracer{}},
-	)
+	accounts, err := buildAccounts(ctx, cfg)
 	if err != nil {
-		slog.ErrorContext(ctx, "server.postgres_failed", slog.String("err", err.Error()))
-		return nil, fmt.Errorf("runtime: postgres: %w", err)
+		slog.ErrorContext(ctx, "server.sql_failed", slog.String("err", err.Error()))
+		return nil, fmt.Errorf("runtime: open accounts: %w", err)
 	}
 
-	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, pool)
+	fdbStores, err := fdbadapter.NewStores(
+		cfg.FDBClusterFile,
+		cfg.FDBTransactionTimeout,
+		accounts.postgresPool,
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.foundationdb_failed", slog.String("err", err.Error()))
-		pool.Close()
+		accounts.close()
 
 		return nil, fmt.Errorf("runtime: foundationdb: %w", err)
 	}
@@ -87,63 +82,32 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	}
 
 	orgMembers := auth.NewCachedMembers(
-		postgres.NewOrgMemberRepo(pool),
+		accounts.members,
 		cfg.AuthMembershipCacheLifetime,
 		cfg.AuthMembershipCacheSize,
 	)
 	nodeSvc, err := buildNodeService(ctx, fdbStores, orgMembers)
 	if err != nil {
-		pool.Close()
+		accounts.close()
 		return nil, err
 	}
 
 	auditRuntimeDeps, err := buildAuditRuntime(ctx, cfg, fdbStores.OpsOutbox)
 	if err != nil {
-		pool.Close()
+		accounts.close()
 		return nil, err
 	}
 
-	search, err := buildSearchRuntime(ctx, cfg, fdbStores, source)
+	search, searchBinding, err := bindSearchRuntime(ctx, cfg, fdbStores, source)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.search_failed", slog.String("err", err.Error()))
 		auditRuntimeDeps.Close()
-		pool.Close()
+		accounts.close()
 
 		return nil, err
 	}
 
-	searchBinding, err := buildSearchQuery(ctx, cfg, fdbStores, search, source)
-	if err != nil {
-		if search.adapter != nil {
-			err = errors.Join(err, search.adapter.Close(ctx))
-		}
-
-		slog.ErrorContext(ctx, "server.search_failed", slog.String("err", err.Error()))
-		auditRuntimeDeps.Close()
-		pool.Close()
-
-		return nil, err
-	}
-
-	// The token and membership caches take the two remaining ledger reads
-	// off most requests (TACK-504, TACK-505); the lifetimes bound how long a
-	// revocation or a membership change made elsewhere takes to reach this
-	// instance.
-	tokenRepo := auth.NewCachedTokenValidator(
-		postgres.NewTokenRepo(pool),
-		cfg.AuthTokenCacheLifetime,
-		cfg.AuthTokenCacheSize,
-	)
-	// Tool output renders who created or changed a node; the user cache keeps
-	// that rendering off the ledger on most calls (criterion 12).
-	userRepo := auth.NewCachedUsers(
-		postgres.NewUserRepo(pool),
-		cfg.AuthUserCacheLifetime,
-		cfg.AuthUserCacheSize,
-	)
-	// A cold request reads the token and its holder's org set in one query,
-	// so it costs one ledger read, not two (criterion 12).
-	tokenRepo.PrimeMembers(orgMembers)
+	tokenRepo, userRepo := accounts.cachedPrincipals(cfg, orgMembers)
 
 	mcpHandler := mcpadapter.NewHandler(mcpadapter.Deps{
 		NodeSvc:            nodeSvc,
@@ -161,7 +125,12 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	})
 	authMiddleware := buildAuthMiddleware(cfg, tokenRepo, orgMembers, auditRuntimeDeps.Recorder)
 	productReads := fdbStores.AuditReads(source)
-	requests := mcpadapter.NewRequestRecorder(audit.NewBatchAppendOutbox(fdbStores.OpsOutbox))
+	var requestOutbox audit.BatchOutboxWriter = audit.NewBatchAppendOutbox(fdbStores.OpsOutbox)
+	if cfg.SQLBackend == config.SQLBackendTiDB {
+		requestOutbox = audit.NewAdmissionOutbox(requestOutbox)
+	}
+
+	requests := mcpadapter.NewRequestRecorder(requestOutbox)
 
 	graph := &Graph{
 		MCPHandler:     mcpHandler,
@@ -170,7 +139,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		Requests:       requests,
 		MCPRoute:       requests.MCP(authMiddleware, mcpHandler),
 		Routes:         nil,
-		pool:           pool,
+		accounts:       accounts,
 		fdbStores:      fdbStores,
 		audit:          auditRuntimeDeps,
 		search:         search,
@@ -180,7 +149,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		nodes:          nodeSvc,
 		deletes:        deleteResumer{cancel: nil, loop: sync.WaitGroup{}, started: false},
 		modelRepair:    modelRepairLoop{cancel: nil, loop: sync.WaitGroup{}, started: false},
-		auditReads:     newAuditReadRecovery(productReads, audit.NewPoolReadLifecycle(pool)),
+		auditReads:     accounts.readRecovery(productReads),
 	}
 	graph.Routes = NewRoutes(requests, graph.MCPRoute, graph.healthHandler())
 
@@ -208,18 +177,4 @@ func buildNodeService(
 	}
 
 	return nodeSvc, nil
-}
-
-func buildAuthMiddleware(
-	cfg *config.Config,
-	tokenRepo auth.TokenValidator,
-	orgMembers auth.OrgLister,
-	recorder audit.Recorder,
-) func(http.Handler) http.Handler {
-	if cfg.Env == "development" {
-		slog.Warn("dev_auth.enabled")
-		return auth.DevBearer(orgMembers, recorder)
-	}
-
-	return auth.Bearer(tokenRepo, orgMembers, recorder)
 }
