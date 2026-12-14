@@ -23,6 +23,7 @@ jobs:
         chart:
           - tack
           - tack-tidb
+          - tidb-operator
           - tack-kafka
           - tack-foundationdb
           - foundationdb-operator

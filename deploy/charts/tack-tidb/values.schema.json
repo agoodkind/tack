@@ -6,7 +6,6 @@
   "properties": {
     "storageClass": { "type": "string", "minLength": 1 },
     "faultDomainLabel": { "type": "string", "minLength": 1 },
-    "tidb-operator": { "type": "object" },
     "pd": {
       "type": "object",
       "additionalProperties": false,

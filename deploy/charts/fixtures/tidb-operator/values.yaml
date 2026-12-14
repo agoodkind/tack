@@ -1,0 +1,3 @@
+tidb-operator:
+  scheduler:
+    create: false

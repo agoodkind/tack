@@ -1,8 +1,5 @@
 storageClass: ""
 faultDomainLabel: ""
-tidb-operator:
-  scheduler:
-    create: false
 pd:
   storage: 10Gi
   requests: {}
