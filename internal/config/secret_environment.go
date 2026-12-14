@@ -9,6 +9,7 @@ import (
 
 var serviceSecretNames = []string{
 	"DATABASE_URL",
+	"TACK_TIDB_CUTOVER_SOURCE_DSN",
 	"OPENSEARCH_PASSWORD",
 	"SEED_API_TOKEN",
 	"AUDIT_WRITER_DSN",

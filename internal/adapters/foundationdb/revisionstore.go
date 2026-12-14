@@ -26,8 +26,9 @@ const (
 )
 
 var (
-	errRevisionAuditMode = errors.New("unsupported audit revision mode")
-	errRevisionEventSize = errors.New("event exceeds the single event size limit")
+	errRevisionAuditMode  = errors.New("unsupported audit revision mode")
+	errRevisionEventSize  = errors.New("event exceeds the single event size limit")
+	errRevisionNotEnabled = errors.New("finish the TiDB ledger cutover before starting writers")
 )
 
 // EnableRevisionAudit switches future FoundationDB changes to digest events.
@@ -47,6 +48,32 @@ func (s *Stores) EnableRevisionAudit(ctx context.Context) error {
 			return nil
 		},
 	)
+}
+
+// RequireRevisionAudit checks the FoundationDB cutover marker.
+//
+// A TiDB application checks the marker before serving writes.
+//
+//   - With the marker absent, RequireRevisionAudit returns an error
+//     that tells the operator to finish the TiDB ledger cutover.
+//   - After EnableRevisionAudit commits, RequireRevisionAudit returns nil.
+//   - If the marker contains an unsupported value, RequireRevisionAudit
+//     rejects it.
+func (s *Stores) RequireRevisionAudit(ctx context.Context) error {
+	check := func(transaction fdb.Transaction) error {
+		enabled, err := revisionAuditEnabled(ctx, transaction)
+		if err != nil {
+			return err
+		}
+
+		if !enabled {
+			return errRevisionNotEnabled
+		}
+
+		return nil
+	}
+
+	return runNodeReadTransaction(ctx, s.db, "check revision audit", check)
 }
 
 func revisionAuditModeKey() fdb.Key {

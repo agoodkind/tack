@@ -34,8 +34,16 @@ func TestAuditRevisionSurvivesNodeDeletion(t *testing.T) {
 	}
 
 	ctx := relationPageContext(t)
+	if err := stores.RequireRevisionAudit(ctx); err == nil {
+		t.Fatal("starting TiDB writers before cutover should fail")
+	}
+
 	if err := stores.EnableRevisionAudit(ctx); err != nil {
 		t.Fatalf("activate revision audit: %v", err)
+	}
+
+	if err := stores.RequireRevisionAudit(ctx); err != nil {
+		t.Fatalf("read revision activation: %v", err)
 	}
 
 	orgID, nodeID, actorID := uuid.New(), uuid.New(), uuid.New()

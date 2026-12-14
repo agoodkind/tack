@@ -3,6 +3,9 @@
 Restore Tack's data stores from backup after data loss or corruption, or when
 rebuilding a store from off-host artifacts.
 
+Use the [TiDB recovery procedure](tidb-cutover.md#restore-tidb-in-isolation)
+after selecting TiDB for the SQL backend.
+
 Backup restore is the slowest recovery tier. Quorum replication across fault
 domains provides availability without data loss after node or zone failure.
 Replication does not protect against corruption or accidental deletion.
