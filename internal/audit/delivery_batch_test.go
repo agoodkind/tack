@@ -131,6 +131,7 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 	}
 
 	requireTiDBSuccess(t, VerifyTiDBChains(ctx, pool))
+	verifyTiDBReader(t, pool, first)
 }
 
 func requireTiDBSuccess(t *testing.T, err error) {

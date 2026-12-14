@@ -3,7 +3,7 @@ package audit
 import (
 	"context"
 	"crypto/ed25519"
-	"errors"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"slices"
@@ -13,6 +13,12 @@ import (
 
 	"github.com/google/uuid"
 )
+
+const notarizationSignerQuery = `
+	SELECT org_id, notarized_at, merkle_root, signature, signing_key, signing_host
+	  FROM audit.notarizations
+	 WHERE notarized_at >= $1
+`
 
 // SignerCheck configures one notarization verification run.
 type SignerCheck struct {
@@ -30,26 +36,13 @@ type SignerCheck struct {
 // identifiers fail the report as unverified unless the operator acknowledges
 // them. The scan does not write to the ledger.
 func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerReport, error) {
-	if r == nil || r.pool == nil {
-		return nil, errors.New("audit reader not configured")
+	if !r.configured() {
+		return nil, errReaderMissing
 	}
 
-	if !check.Set.Configured() {
-		return nil, ErrNoSignerSet
-	}
-
-	if len(check.LocalPub) != ed25519.PublicKeySize {
-		return nil, ErrNoLocalKey
-	}
-
-	localSigner := KeyIdentifier(check.LocalPub)
-	if !check.Set.Allows(localSigner) {
-		return nil, fmt.Errorf(
-			"%w: local %s, set %s",
-			ErrLocalKeyNotInSet,
-			localSigner,
-			strings.Join(check.Set.Identifiers(), ","),
-		)
+	localSigner, err := verifiedLocalSigner(ctx, check)
+	if err != nil {
+		return nil, err
 	}
 
 	report := &SignerReport{
@@ -65,17 +58,7 @@ func (r *Reader) VerifySigners(ctx context.Context, check SignerCheck) (*SignerR
 		UnknownSigners:         []UnknownSigner{},
 		UnverifiedAcknowledged: check.AcknowledgeUnverified,
 	}
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
-		SELECT org_id, notarized_at, merkle_root, signature, signing_key, signing_host
-		  FROM audit.notarizations
-		 WHERE notarized_at >= $1
-	`,
-			check.Since,
-		),
-	)
+	rows, err := r.queryLedger(ctx, notarizationSignerQuery, sql.Named("", check.Since))
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.signers.scan_failed", slog.String("err", err.Error()))
 

@@ -2,6 +2,7 @@ package audit
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -19,6 +20,7 @@ import (
 // data changes. Ledger policies also prohibit row updates and deletion.
 type Reader struct {
 	pool *readerPool
+	tidb *sql.DB
 }
 
 // NewReader opens a pool against the audit_reader DSN.
@@ -44,10 +46,21 @@ func NewReader(ctx context.Context, dsn string) (*Reader, error) {
 		slog.WarnContext(ctx, "audit.reader.ping_deferred", slog.String("err", err.Error()))
 	}
 
-	return &Reader{pool: pool}, nil
+	return &Reader{pool: pool, tidb: nil}, nil
 }
 
+// Close releases the ledger reader's connection pool.
+//
+// Command cleanup can call Close after successful or incomplete initialization.
+//
+//   - After NewTiDBReader succeeds, Close closes the supplied SQL pool.
+//   - After NewReader succeeds, Close closes its PostgreSQL pool.
+//   - If initialization leaves the reader nil, Close returns without a panic.
 func (r *Reader) Close() {
+	if r != nil && r.tidb != nil {
+		_ = r.tidb.Close()
+	}
+
 	if r != nil && r.pool != nil {
 		r.pool.Close()
 	}
@@ -96,8 +109,8 @@ func (f QueryFilter) Validate() error {
 // checkQueryFilter checks reader configuration and shared filter validation
 // for Query and StreamQuery.
 func (r *Reader) checkQueryFilter(f QueryFilter) error {
-	if r == nil || r.pool == nil {
-		return errors.New("audit reader not configured")
+	if !r.configured() {
+		return errReaderMissing
 	}
 
 	return f.Validate()
@@ -127,9 +140,9 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 
 	q, args := buildAuditQuery(f)
 
-	rows, err := r.pool.Rows(r.pool.unsanitized.Query(ctx, q, args...))
+	rows, err := r.queryLedger(ctx, q, args...)
 	if err != nil {
-		return nil, fmt.Errorf("audit query: %w", err)
+		return nil, logAuditStorageFailure(ctx, fmt.Errorf("audit query: %w", err))
 	}
 	defer rows.Close()
 	var out []Row
@@ -143,7 +156,11 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 		out = append(out, row)
 	}
 
-	return out, rows.Err()
+	if err := rows.Err(); err != nil {
+		return out, logAuditStorageFailure(ctx, fmt.Errorf("read audit query rows: %w", err))
+	}
+
+	return out, nil
 }
 
 // GetByID reads an event without org filtering. The caller must authorize
@@ -157,14 +174,13 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 	)
 	defer span.End()
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("event_id", eventID.String()))
-	if r == nil || r.pool == nil {
-		return nil, errors.New("audit reader not configured")
+	if !r.configured() {
+		return nil, errReaderMissing
 	}
 
-	rows, err := r.pool.Rows(
-		r.pool.unsanitized.Query(
-			ctx,
-			`
+	rows, err := r.queryLedger(
+		ctx,
+		`
 		SELECT org_id, event_time, event_id, seq, shard,
 		       actor_id, actor_kind, action, outcome, entity_kind, entity_id,
 		       context, delta, error, extra, pii_ref, prev_hash, row_hash, hash_version,
@@ -173,8 +189,7 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 		WHERE event_id = $1
 		LIMIT 1
 	`,
-			eventID,
-		),
+		sql.Named("", eventID),
 	)
 	if err != nil {
 		slog.ErrorContext(
