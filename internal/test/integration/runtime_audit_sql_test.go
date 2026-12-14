@@ -10,6 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -31,7 +32,12 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 	ctx, _ := sqlOperatorContext(t.Context(), principal)
 	holder := createSQLAuditUser(t, stack.admin, principal)
 
-	issue, err := ops.IssueAuthToken(ctx, stack.admin, holder.Email, sqlAuditTokenLabel)
+	issue, err := ops.IssueAuthToken(
+		ctx,
+		accounts.NewYugabyte(stack.admin),
+		holder.Email,
+		sqlAuditTokenLabel,
+	)
 	if err != nil {
 		t.Fatalf("IssueAuthToken error = %v, want nil", err)
 	}
@@ -47,7 +53,7 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 	failedCtx, failedID := sqlOperatorContext(t.Context(), principal)
 	_, err = ops.IssueAuthToken(
 		failedCtx,
-		changeOnlyPool(t, stack.admin),
+		accounts.NewYugabyte(changeOnlyPool(t, stack.admin)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -204,7 +210,12 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 	holder := createSQLAuditUser(t, stack.admin, principal)
 	tokens := postgres.NewTokenRepo(stack.admin)
 
-	issue, err := ops.IssueAuthToken(ctx, stack.admin, holder.Email, sqlAuditTokenLabel)
+	issue, err := ops.IssueAuthToken(
+		ctx,
+		accounts.NewYugabyte(stack.admin),
+		holder.Email,
+		sqlAuditTokenLabel,
+	)
 	if err != nil {
 		t.Fatalf("IssueAuthToken error = %v, want nil", err)
 	}
@@ -220,7 +231,11 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 	}
 
 	onlyEvent(t, sqlOutboxEvents(t, stack.admin, issue.Token.ID), audit.PhaseChange)
-	if _, err := ops.RevokeAuthToken(ctx, stack.admin, issue.Token.ID); err != nil {
+	if _, err := ops.RevokeAuthToken(
+		ctx,
+		accounts.NewYugabyte(stack.admin),
+		issue.Token.ID,
+	); err != nil {
 		t.Fatalf("RevokeAuthToken error = %v, want nil", err)
 	}
 

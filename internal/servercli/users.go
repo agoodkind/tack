@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/user"
@@ -17,7 +17,7 @@ import (
 func ensureSeedUser(
 	ctx context.Context,
 	cfg *config.Config,
-	userRepo *postgres.UserRepo,
+	userRepo accounts.UserRepository,
 ) (*user.User, error) {
 	log := telemetry.L(ctx)
 	existing, err := userRepo.GetByEmail(ctx, cfg.SeedEmail)

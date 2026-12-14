@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/user"
@@ -19,7 +19,7 @@ import (
 func seedToken(
 	ctx context.Context,
 	cfg *config.Config,
-	tokenRepo *postgres.TokenRepo,
+	tokenRepo accounts.TokenRepository,
 	seededUser *user.User,
 	orgID uuid.UUID,
 ) error {
