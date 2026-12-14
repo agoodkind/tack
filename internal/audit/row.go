@@ -45,7 +45,7 @@ type Row struct {
 }
 
 // readAuditRow scans audit.events columns in the canonical ledger SELECT order.
-func readAuditRow(rows pgx.Rows) (Row, error) {
+func readAuditRow(rows pgx.Row) (Row, error) {
 	var row Row
 	var outcome *string
 	var contextRaw, deltaRaw, errorRaw, extraRaw []byte

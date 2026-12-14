@@ -74,6 +74,7 @@ type RelayConfig struct {
 type Relay struct {
 	recorder     Recorder
 	yugabyte     YugabyteOutbox
+	tidb         *tiDBRelayOutbox
 	foundationDB FoundationDBOutbox
 	pollInterval time.Duration
 	batchSize    int
@@ -86,6 +87,10 @@ type Relay struct {
 
 // NewRelay validates the relay dependencies and returns a ready relay.
 func NewRelay(cfg RelayConfig) (*Relay, error) {
+	return newRelay(cfg, nil)
+}
+
+func newRelay(cfg RelayConfig, tidb *tiDBRelayOutbox) (*Relay, error) {
 	if cfg.Recorder == nil {
 		slog.Error(
 			"audit.relay.recorder_missing",
@@ -95,7 +100,7 @@ func NewRelay(cfg RelayConfig) (*Relay, error) {
 		return nil, fmt.Errorf("new audit relay: %w", errRelayRecorderRequired)
 	}
 
-	if cfg.Yugabyte == nil {
+	if cfg.Yugabyte == nil && tidb == nil {
 		slog.Error(
 			"audit.relay.yugabyte_missing",
 			slog.String("err", errRelayYugabyteRequired.Error()),
@@ -115,6 +120,7 @@ func NewRelay(cfg RelayConfig) (*Relay, error) {
 	return &Relay{
 		recorder:     cfg.Recorder,
 		yugabyte:     cfg.Yugabyte,
+		tidb:         tidb,
 		foundationDB: cfg.FoundationDB,
 		pollInterval: cfg.PollInterval,
 		batchSize:    cfg.BatchSize,
@@ -130,6 +136,11 @@ func NewRelay(cfg RelayConfig) (*Relay, error) {
 func (r *Relay) Start(ctx context.Context) {
 	var workers sync.WaitGroup
 	workers.Go(func() {
+		if r.tidb != nil {
+			r.tiDBLoop(ctx)
+			return
+		}
+
 		r.yugabyteLoop(ctx)
 	})
 	if r.foundationDB != nil {

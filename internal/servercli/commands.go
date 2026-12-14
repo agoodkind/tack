@@ -14,6 +14,7 @@ import (
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/telemetry"
 	"goodkind.io/tack/internal/version"
@@ -123,6 +124,12 @@ func configureAuditInfrastructureProbe(f *cli.Factory) {
 }
 
 func configureAuditOutbox(factory *cli.Factory) {
+	if factory.Cfg.SQLBackend == config.SQLBackendTiDB {
+		configureTiDBAuditOutbox(factory)
+
+		return
+	}
+
 	if factory.Cfg.AuditOperatorDSN == "" {
 		return
 	}
