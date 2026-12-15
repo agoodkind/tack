@@ -1,0 +1,13 @@
+{{- if .Values.runtimeUser.passwordSecret }}
+apiVersion: opensearch.org/v1
+kind: OpensearchUserRoleBinding
+metadata:
+  name: {{ .Values.runtimeUser.name }}
+spec:
+  opensearchCluster:
+    name: {{ .Values.clusterName }}
+  roles:
+    - {{ .Values.runtimeUser.name | quote }}
+  users:
+    - {{ .Values.runtimeUser.name | quote }}
+{{- end }}

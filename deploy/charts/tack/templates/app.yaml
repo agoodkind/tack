@@ -77,7 +77,11 @@ spec:
             - name: OPENSEARCH_CURSOR_KEY_FILE
               value: /run/tack/OPENSEARCH_CURSOR_KEY
             - name: OPENSEARCH_CA
+              {{- if .Values.opensearchCa.secret }}
+              value: /etc/tack/search-certs/ca.crt
+              {{- else }}
               value: /run/tack/search-ca.crt
+              {{- end }}
             {{- end }}
           ports:
             - name: http
@@ -105,11 +109,25 @@ spec:
             {{- toYaml .Values.app.resources | nindent 12 }}
           volumeMounts:
             {{- include "tack.commonMounts" . | nindent 12 }}
+            {{- if .Values.opensearchCa.secret }}
+            - name: opensearch-ca
+              mountPath: /etc/tack/search-certs
+              readOnly: true
+            {{- end }}
           securityContext:
             allowPrivilegeEscalation: false
       volumes:
         {{- include "tack.commonVolumes" . | nindent 8 }}
         {{- include "tack.secretVolume" .Values.app.secret | nindent 8 }}
+        {{- if .Values.opensearchCa.secret }}
+        - name: opensearch-ca
+          secret:
+            secretName: {{ .Values.opensearchCa.secret | quote }}
+            defaultMode: 0400
+            items:
+              - key: {{ .Values.opensearchCa.key | quote }}
+                path: ca.crt
+        {{- end }}
 ---
 apiVersion: v1
 kind: Service

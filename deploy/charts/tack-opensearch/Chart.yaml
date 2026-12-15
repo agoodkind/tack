@@ -1,0 +1,6 @@
+apiVersion: v2
+name: tack-opensearch
+description: OpenSearch cluster and security resources for the upstream operator
+type: application
+version: 0.1.0
+appVersion: "3.10.1"

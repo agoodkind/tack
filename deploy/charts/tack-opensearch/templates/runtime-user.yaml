@@ -1,0 +1,12 @@
+{{- if .Values.runtimeUser.passwordSecret }}
+apiVersion: opensearch.org/v1
+kind: OpensearchUser
+metadata:
+  name: {{ .Values.runtimeUser.name }}
+spec:
+  opensearchCluster:
+    name: {{ .Values.clusterName }}
+  passwordFrom:
+    name: {{ .Values.runtimeUser.passwordSecret | quote }}
+    key: {{ .Values.runtimeUser.passwordKey | quote }}
+{{- end }}

@@ -27,6 +27,7 @@ jobs:
           - tack-kafka
           - tack-foundationdb
           - foundationdb-operator
+          - tack-opensearch
           - tack-seaweedfs-backup
     steps:
       - uses: actions/checkout@v7

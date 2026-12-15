@@ -1,0 +1,4 @@
+storage:
+  class: local-path-retain
+runtimeUser:
+  passwordSecret: tack-opensearch-runtime
