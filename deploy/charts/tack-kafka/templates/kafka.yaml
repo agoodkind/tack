@@ -16,9 +16,6 @@ spec:
         tls: false
         configuration:
           useServiceDnsDomain: true
-          ipFamilyPolicy: SingleStack
-          ipFamilies:
-            - IPv6
     config:
       num.partitions: 256
       default.replication.factor: 1
