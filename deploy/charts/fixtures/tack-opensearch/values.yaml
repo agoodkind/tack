@@ -1,0 +1,2 @@
+storage:
+  class: local-path-retain

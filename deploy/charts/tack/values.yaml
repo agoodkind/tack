@@ -15,6 +15,10 @@ ledgerCa:
   configMap: ""
   key: ca.crt
 
+opensearchCa:
+  secret: ""
+  key: ca.crt
+
 hostAliases: []
 
 environment: ""

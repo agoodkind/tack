@@ -70,6 +70,14 @@
         "key": { "type": "string", "minLength": 1 }
       }
     },
+    "opensearchCa": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "secret": { "type": "string" },
+        "key": { "type": "string", "minLength": 1 }
+      }
+    },
     "hostAliases": {
       "type": "array",
       "items": {

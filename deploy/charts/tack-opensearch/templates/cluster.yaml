@@ -1,0 +1,81 @@
+apiVersion: opensearch.org/v1
+kind: OpenSearchCluster
+metadata:
+  name: {{ .Values.clusterName }}
+spec:
+  general:
+    serviceName: {{ .Values.clusterName }}
+    version: {{ .Values.version | quote }}
+    httpPort: 9200
+    setVMMaxMapCount: true
+    additionalConfig:
+      action.auto_create_index: "-node-pages-*,+*"
+      plugins.ml_commons.only_run_on_ml_node: "false"
+      plugins.ml_commons.disk_free_space_threshold: "1gb"
+      search.max_open_pit_context: "3000"
+      cluster.routing.allocation.disk.watermark.low: "1gb"
+      cluster.routing.allocation.disk.watermark.high: "1gb"
+      cluster.routing.allocation.disk.watermark.flood_stage: "1gb"
+  confMgmt:
+    smartScaler: true
+  bootstrap:
+    {{- if .Values.storage.class }}
+    storageClass: {{ .Values.storage.class | quote }}
+    {{- end }}
+    jvm: {{ .Values.bootstrapJvm | quote }}
+    env:
+      - name: network.bind_host
+        value: "::"
+    {{- with .Values.nodeSelector }}
+    nodeSelector:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .Values.tolerations }}
+    tolerations:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    {{- with .Values.affinity }}
+    affinity:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+  security:
+    tls:
+      transport:
+        generate: true
+        perNode: true
+      http:
+        generate: true
+  nodePools:
+    - component: nodes
+      replicas: {{ .Values.replicas }}
+      diskSize: {{ .Values.storage.size | quote }}
+      jvm: {{ .Values.jvm | quote }}
+      roles:
+        - cluster_manager
+        - data
+        - ingest
+        - ml
+      env:
+        - name: network.bind_host
+          value: "::"
+      persistence:
+        pvc:
+          accessModes:
+            - ReadWriteOnce
+          {{- if .Values.storage.class }}
+          storageClass: {{ .Values.storage.class | quote }}
+          {{- end }}
+      resources:
+        {{- toYaml .Values.resources | nindent 8 }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

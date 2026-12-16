@@ -31,6 +31,7 @@ var (
 		"tack-kafka",
 		"tack-foundationdb",
 		"foundationdb-operator",
+		"tack-opensearch",
 		"tack-seaweedfs-backup",
 	}
 	errUsage        = errors.New("usage: ci-charts lint|package|push|annotate-release")

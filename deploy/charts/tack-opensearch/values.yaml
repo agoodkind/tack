@@ -1,0 +1,18 @@
+clusterName: tack-opensearch
+version: "3.10.1"
+replicas: 1
+storage:
+  class: ""
+  size: 40Gi
+jvm: "-Xms3g -Xmx3g -XX:G1PeriodicGCInterval=5000 -Djava.net.preferIPv6Addresses=true"
+bootstrapJvm: "-Xms512m -Xmx512m -Djava.net.preferIPv6Addresses=true"
+resources:
+  requests:
+    cpu: 500m
+    memory: 6Gi
+  limits:
+    cpu: "2"
+    memory: 8Gi
+nodeSelector: {}
+tolerations: []
+affinity: {}
