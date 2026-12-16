@@ -220,10 +220,9 @@ jobs:
 
   request-deployments:
     name: Deployment / Request Configs release update
-    needs: publish-latest
-    if: >-
-      needs.publish-latest.outputs.published == 'true' &&
-      vars.TERRAKUBE_IMAGE_DEPLOYMENT_ENABLED == 'true'
+    needs: [publish-latest, release]
+    environment: image-updates
+    if: needs.publish-latest.outputs.published == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -251,22 +250,22 @@ jobs:
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
         run: go run ./cmd/ci/image release-digests
 
-      - name: Authorize Configs workflow dispatch
+      - name: Authorize Configs release dispatch
         id: dispatch
         uses: actions/create-github-app-token@v3
         with:
-          client-id: ${{ vars.TERRAKUBE_DISPATCH_APP_CLIENT_ID }}
-          private-key: ${{ secrets.TERRAKUBE_DISPATCH_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.CONFIGS_IMAGE_UPDATER_APP_ID }}
+          private-key: ${{ secrets.CONFIGS_IMAGE_UPDATER_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ env.CONFIGS_REPOSITORY }}
-          permission-actions: write
+          permission-contents: write
 
-      - name: Dispatch Configs release update after both images publish
+      - name: Dispatch Configs release update
         uses: octokit/request-action@v3.0.0
         with:
-          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/actions/workflows/terrakube-release.yml/dispatches
-          ref: main
-          inputs: ${{ steps.digests.outputs.dispatch_inputs }}
+          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/dispatches
+          event_type: terrakube-release
+          client_payload: ${{ steps.digests.outputs.dispatch_inputs }}
         env:
           GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
 
