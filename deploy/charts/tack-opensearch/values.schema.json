@@ -9,8 +9,7 @@
     "storage",
     "jvm",
     "bootstrapJvm",
-    "resources",
-    "runtimeUser"
+    "resources"
   ],
   "properties": {
     "clusterName": {
@@ -38,16 +37,6 @@
       "additionalProperties": { "type": "string" }
     },
     "tolerations": { "type": "array", "items": { "type": "object" } },
-    "affinity": { "type": "object" },
-    "runtimeUser": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": ["name", "passwordKey"],
-      "properties": {
-        "name": { "type": "string", "minLength": 1 },
-        "passwordSecret": { "type": "string" },
-        "passwordKey": { "type": "string", "minLength": 1 }
-      }
-    }
+    "affinity": { "type": "object" }
   }
 }

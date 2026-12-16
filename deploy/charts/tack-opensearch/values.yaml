@@ -16,7 +16,3 @@ resources:
 nodeSelector: {}
 tolerations: []
 affinity: {}
-runtimeUser:
-  name: tack-runtime
-  passwordSecret: ""
-  passwordKey: password
