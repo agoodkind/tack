@@ -222,11 +222,7 @@ jobs:
     name: Deployment / Request Configs release update
     needs: [publish-latest, release]
     environment: image-updates
-    if: >-
-      needs.publish-latest.outputs.published == 'true' &&
-      needs.release.result == 'success' &&
-      vars.TERRAKUBE_IMAGE_DEPLOYMENT_ENABLED == 'true' &&
-      vars.IMAGE_UPDATER_APP_ID != ''
+    if: needs.publish-latest.outputs.published == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -258,8 +254,8 @@ jobs:
         id: dispatch
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.IMAGE_UPDATER_APP_ID }}
-          private-key: ${{ secrets.IMAGE_UPDATER_PRIVATE_KEY }}
+          app-id: ${{ vars.CONFIGS_IMAGE_UPDATER_APP_ID }}
+          private-key: ${{ secrets.CONFIGS_IMAGE_UPDATER_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: ${{ env.CONFIGS_REPOSITORY }}
           permission-contents: write
