@@ -8,7 +8,16 @@ forcePathStyle: true
 prefix: {{ .prefix | quote }}
 {{- end -}}
 
+{{- define "tack-tidb.backup-service-account" -}}
+{{- if .Values.restore.name -}}
+{{ printf "%s-backup-manager" .Release.Name }}
+{{- else -}}
+tidb-backup-manager
+{{- end -}}
+{{- end -}}
+
 {{- define "tack-tidb.backup-br" -}}
+serviceAccount: {{ include "tack-tidb.backup-service-account" . | quote }}
 toolImage: {{ printf "pingcap/br:%s" .Chart.AppVersion | quote }}
 br:
   cluster: {{ .Release.Name | quote }}

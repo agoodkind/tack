@@ -7,8 +7,8 @@ metadata:
     strimzi.io/pause-reconciliation: {{ .Values.pauseReconciliation | quote }}
 spec:
   kafka:
-    version: "4.2.0"
-    metadataVersion: "4.2-IV1"
+    version: {{ .Chart.AppVersion | quote }}
+    metadataVersion: "4.4-IV2"
     listeners:
       - name: plain
         port: 9092
