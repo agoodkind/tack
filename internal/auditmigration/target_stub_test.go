@@ -7,17 +7,28 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"sync"
 	"testing"
+	"time"
 )
 
+var errStubTransientWrite = errors.New("transient TiDB write failure")
+
 type stubTargetPageState struct {
-	table          copyTable
-	stored         map[string][]sql.NullString
-	skipInsertKeys map[string]bool
-	queryCount     int
-	execCount      int
-	committed      bool
-	rolledBack     bool
+	mu                 sync.Mutex
+	table              copyTable
+	stored             map[string][]sql.NullString
+	skipInsertKeys     map[string]bool
+	failExecRemaining  int
+	transientFailures  int
+	execDelay          time.Duration
+	activeExecs        int
+	maxConcurrentExecs int
+	queryCount         int
+	execCount          int
+	commitCount        int
+	committed          bool
+	rolledBack         bool
 }
 
 func openStubTargetPageDB(t *testing.T, state *stubTargetPageState) *sql.DB {
@@ -60,18 +71,64 @@ func (*stubTargetPageConn) Begin() (driver.Tx, error) {
 }
 
 func (c *stubTargetPageConn) BeginTx(
-	context.Context,
-	driver.TxOptions,
+	ctx context.Context,
+	_ driver.TxOptions,
 ) (driver.Tx, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
 	return &stubTargetPageTx{state: c.state}, nil
 }
 
 func (c *stubTargetPageConn) ExecContext(
-	_ context.Context,
+	ctx context.Context,
 	_ string,
 	args []driver.NamedValue,
 ) (driver.Result, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	c.state.mu.Lock()
 	c.state.execCount++
+	c.state.activeExecs++
+	if c.state.activeExecs > c.state.maxConcurrentExecs {
+		c.state.maxConcurrentExecs = c.state.activeExecs
+	}
+
+	delay := c.state.execDelay
+	failNow := false
+	if c.state.failExecRemaining > 0 {
+		c.state.failExecRemaining--
+		c.state.transientFailures++
+		failNow = true
+	}
+
+	c.state.mu.Unlock()
+
+	if delay > 0 {
+		timer := time.NewTimer(delay)
+		select {
+		case <-ctx.Done():
+			timer.Stop()
+			c.decrementActiveExec()
+
+			return nil, ctx.Err()
+		case <-timer.C:
+		}
+	}
+
+	c.state.mu.Lock()
+	defer func() {
+		c.state.activeExecs--
+		c.state.mu.Unlock()
+	}()
+
+	if failNow {
+		return nil, errStubTransientWrite
+	}
+
 	columnCount := len(c.state.table.columns)
 	if len(args)%columnCount != 0 {
 		return nil, fmt.Errorf("unexpected insert arg count %d", len(args))
@@ -97,11 +154,24 @@ func (c *stubTargetPageConn) ExecContext(
 	return driver.RowsAffected(inserted), nil
 }
 
+func (c *stubTargetPageConn) decrementActiveExec() {
+	c.state.mu.Lock()
+	c.state.activeExecs--
+	c.state.mu.Unlock()
+}
+
 func (c *stubTargetPageConn) QueryContext(
-	_ context.Context,
+	ctx context.Context,
 	_ string,
 	args []driver.NamedValue,
 ) (driver.Rows, error) {
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+
+	c.state.mu.Lock()
+	defer c.state.mu.Unlock()
+
 	c.state.queryCount++
 	keyCount := c.state.table.keys
 	if len(args)%keyCount != 0 {
@@ -157,12 +227,19 @@ type stubTargetPageTx struct {
 }
 
 func (tx *stubTargetPageTx) Commit() error {
+	tx.state.mu.Lock()
+	defer tx.state.mu.Unlock()
+
 	tx.state.committed = true
+	tx.state.commitCount++
 
 	return nil
 }
 
 func (tx *stubTargetPageTx) Rollback() error {
+	tx.state.mu.Lock()
+	defer tx.state.mu.Unlock()
+
 	tx.state.rolledBack = true
 
 	return nil
