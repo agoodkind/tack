@@ -47,7 +47,6 @@ func AppliedVersion(ctx context.Context, dsn string) (bool, int64, error) {
 		return false, 0, err
 	}
 
-	config.DBName = ""
 	database, err := openPool(ctx, config)
 	if err != nil {
 		return false, 0, err
@@ -107,7 +106,6 @@ func MigrateTo(ctx context.Context, dsn string, target int64) error {
 		return err
 	}
 
-	config.DBName = ""
 	bootstrap, err := openPool(ctx, config)
 	if err != nil {
 		return err

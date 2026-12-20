@@ -32,6 +32,7 @@ func connectionConfig(dsn string) (*mysql.Config, error) {
 		return nil, fmt.Errorf("parse TiDB connection string: %w", err)
 	}
 
+	config.DBName = ""
 	config.ParseTime = true
 	config.Loc = time.UTC
 	if config.Params == nil {
@@ -46,7 +47,8 @@ func connectionConfig(dsn string) (*mysql.Config, error) {
 
 // NewPool opens a TiDB pool without applying migrations.
 //
-// Each connection reads timestamps in UTC and uses pessimistic transactions.
+// Each connection connects without selecting a default database, reads
+// timestamps in UTC, and uses pessimistic transactions.
 //
 //   - An empty connection string returns an error before opening a connection.
 //   - A failed initial ping closes the pool and returns an error.
