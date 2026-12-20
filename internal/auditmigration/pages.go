@@ -3,55 +3,62 @@ package auditmigration
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
-	"github.com/go-sql-driver/mysql"
 	"github.com/jackc/pgx/v5"
 )
 
-const duplicateKey uint16 = 1062
+const (
+	copyPageSize = 512
+	copyCursor   = "audit_copy_cursor"
+)
 
-func copyPages(ctx context.Context, source pgx.Tx, target *sql.DB, table copyTable) error {
-	var cursor []sql.NullString
-	insert := table.targetInsert()
-	verify := table.targetVerify()
+func copyPages(ctx context.Context, source pgx.Tx, target *sql.DB, table copyTable) (int64, error) {
+	declareQuery := "DECLARE " + copyCursor + " NO SCROLL CURSOR FOR " + table.sourceSelect()
+	if _, err := source.Exec(ctx, declareQuery, pgx.QueryExecModeSimpleProtocol); err != nil {
+		return 0, databaseFailure("open YugabyteDB cursor for "+table.source, err)
+	}
+
+	fetchQuery := "FETCH FORWARD " + strconv.Itoa(copyPageSize) + " FROM " + copyCursor
+	var sourceCount int64
 
 	for {
-		page, err := readSourcePage(ctx, source, table, cursor)
+		page, err := readSourcePage(ctx, source, table, fetchQuery)
 		if err != nil {
-			return err
+			return sourceCount, err
 		}
 
 		if len(page) == 0 {
-			return nil
+			break
 		}
 
-		if err := writeTargetPage(ctx, target, table, insert, verify, page); err != nil {
-			return err
+		sourceCount += int64(len(page))
+		if err := writeTargetPage(ctx, target, table, page); err != nil {
+			return sourceCount, err
 		}
-
-		if len(page) < copyPageSize {
-			return nil
-		}
-
-		cursor = page[len(page)-1][:table.keys]
 	}
+
+	if _, err := source.Exec(
+		ctx,
+		"CLOSE "+copyCursor,
+		pgx.QueryExecModeSimpleProtocol,
+	); err != nil {
+		return sourceCount, databaseFailure("close YugabyteDB cursor for "+table.source, err)
+	}
+
+	return sourceCount, nil
 }
 
 func readSourcePage(
 	ctx context.Context,
 	source pgx.Tx,
 	table copyTable,
-	cursor []sql.NullString,
+	fetchQuery string,
 ) ([][]sql.NullString, error) {
-	cursorArgs := make([]any, len(cursor))
-	for index, field := range cursor {
-		cursorArgs[index] = field.String
-	}
-
-	rows, err := source.Query(ctx, table.sourcePage(len(cursor) > 0), cursorArgs...)
+	rows, err := source.Query(ctx, fetchQuery, pgx.QueryExecModeSimpleProtocol)
 	if err != nil {
 		return nil, databaseFailure("read YugabyteDB "+table.source, err)
 	}
@@ -61,8 +68,8 @@ func readSourcePage(
 
 	for rows.Next() {
 		values := make([]sql.NullString, len(table.columns))
-		if err := scanCopyColumns(rows, values); err != nil {
-			return nil, databaseFailure("scan YugabyteDB "+table.source, err)
+		if err := scanCopyColumns(rows, "scan YugabyteDB "+table.source, values); err != nil {
+			return nil, err
 		}
 
 		page = append(page, values)
@@ -79,8 +86,6 @@ func writeTargetPage(
 	ctx context.Context,
 	target *sql.DB,
 	table copyTable,
-	insert string,
-	verify string,
 	page [][]sql.NullString,
 ) error {
 	transaction, err := target.BeginTx(ctx, nil)
@@ -90,22 +95,28 @@ func writeTargetPage(
 
 	defer func() { _ = transaction.Rollback() }()
 
-	arguments := make([]any, len(table.columns))
-
+	arguments := make([]any, 0, len(page)*len(table.columns))
 	for _, sourceRow := range page {
-		for index, field := range sourceRow {
-			arguments[index] = field
+		for _, field := range sourceRow {
+			arguments = append(arguments, field)
 		}
+	}
 
-		_, err := transaction.ExecContext(ctx, insert, arguments...)
-		mysqlError, databaseRejected := errors.AsType[*mysql.MySQLError](err)
-		if err != nil && (!databaseRejected || mysqlError.Number != duplicateKey) {
-			return databaseFailure("copy row into "+table.target, err)
-		}
+	if _, err := transaction.ExecContext(
+		ctx,
+		table.targetInsertBatch(len(page)),
+		arguments...,
+	); err != nil {
+		return databaseFailure("copy row into "+table.target, err)
+	}
 
-		if err := verifyTargetRow(ctx, transaction, table, verify, sourceRow); err != nil {
-			return err
-		}
+	targetRows, err := queryTargetRows(ctx, transaction, table, page)
+	if err != nil {
+		return err
+	}
+
+	if err := verifyPageRows(ctx, table, page, targetRows); err != nil {
+		return err
 	}
 
 	if err := transaction.Commit(); err != nil {
@@ -115,64 +126,126 @@ func writeTargetPage(
 	return nil
 }
 
-func verifyTargetRow(
+func queryTargetRows(
 	ctx context.Context,
 	transaction *sql.Tx,
 	table copyTable,
-	verify string,
-	sourceRow []sql.NullString,
-) error {
-	targetRow := make([]sql.NullString, len(sourceRow))
-
-	keyArguments := make([]any, table.keys)
-	for index, field := range sourceRow[:table.keys] {
-		keyArguments[index] = field
+	page [][]sql.NullString,
+) (map[string][]sql.NullString, error) {
+	keyArguments := make([]any, 0, len(page)*table.keys)
+	for _, sourceRow := range page {
+		for _, field := range sourceRow[:table.keys] {
+			keyArguments = append(keyArguments, field)
+		}
 	}
 
-	row := transaction.QueryRowContext(ctx, verify, keyArguments...)
-	err := scanCopyColumns(row, targetRow)
-	if errors.Is(err, sql.ErrNoRows) {
-		return logCopyFailure(
-			ctx,
-			fmt.Errorf("%s: %w: matches another row's unique key", table.target, errCopyConflict),
-		)
-	}
-
+	rows, err := transaction.QueryContext(ctx, table.targetVerifyBatch(len(page)), keyArguments...)
 	if err != nil {
-		return databaseFailure("verify row in "+table.target, err)
+		return nil, databaseFailure("verify row in "+table.target, err)
 	}
 
-	if !slices.Equal(sourceRow, targetRow) {
-		for index, actual := range targetRow {
-			if actual != sourceRow[index] {
-				return logCopyFailure(
-					ctx,
-					fmt.Errorf(
-						"%s: %w in column %s",
-						table.target,
-						errCopyConflict,
-						table.columns[index].name,
-					),
-				)
-			}
+	defer func() { _ = rows.Close() }()
+
+	targetRows := make(map[string][]sql.NullString, len(page))
+
+	for rows.Next() {
+		values := make([]sql.NullString, len(table.columns))
+		if err := scanCopyColumns(rows, "verify row in "+table.target, values); err != nil {
+			return nil, err
+		}
+
+		targetRows[rowKey(values[:table.keys])] = values
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, databaseFailure("verify row in "+table.target, err)
+	}
+
+	return targetRows, nil
+}
+
+func verifyPageRows(
+	ctx context.Context,
+	table copyTable,
+	page [][]sql.NullString,
+	targetRows map[string][]sql.NullString,
+) error {
+	for _, sourceRow := range page {
+		targetRow, found := targetRows[rowKey(sourceRow[:table.keys])]
+		if !found {
+			return logCopyFailure(
+				ctx,
+				fmt.Errorf(
+					"%s: %w: matches another row's unique key",
+					table.target,
+					errCopyConflict,
+				),
+			)
+		}
+
+		if err := compareCopyRow(ctx, table, sourceRow, targetRow); err != nil {
+			return err
 		}
 	}
 
 	return nil
 }
 
-func scanCopyColumns(row pgx.Row, values []sql.NullString) error {
+func compareCopyRow(
+	ctx context.Context,
+	table copyTable,
+	sourceRow []sql.NullString,
+	targetRow []sql.NullString,
+) error {
+	if slices.Equal(sourceRow, targetRow) {
+		return nil
+	}
+
+	for index, expected := range sourceRow {
+		if index >= len(targetRow) || targetRow[index] != expected {
+			return logCopyFailure(
+				ctx,
+				fmt.Errorf(
+					"%s: %w in column %s",
+					table.target,
+					errCopyConflict,
+					table.columns[index].name,
+				),
+			)
+		}
+	}
+
+	return nil
+}
+
+func rowKey(fields []sql.NullString) string {
+	var builder strings.Builder
+
+	for _, field := range fields {
+		if !field.Valid {
+			builder.WriteString("N;")
+
+			continue
+		}
+
+		builder.WriteString("V")
+		builder.WriteString(strconv.Itoa(len(field.String)))
+		builder.WriteByte(':')
+		builder.WriteString(field.String)
+		builder.WriteByte(';')
+	}
+
+	return builder.String()
+}
+
+func scanCopyColumns(row pgx.Row, operation string, values []sql.NullString) error {
 	args := make([]any, len(values))
 	for index := range values {
 		args[index] = &values[index]
 	}
 
 	if err := row.Scan(args...); err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return sql.ErrNoRows
-		}
-
-		return databaseFailure("scan audit migration columns", err)
+		return databaseFailure(operation, err)
 	}
 
 	return nil
