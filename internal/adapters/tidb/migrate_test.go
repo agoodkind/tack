@@ -12,6 +12,33 @@ import (
 	"github.com/google/uuid"
 )
 
+func TestConnectionConfigClearsDefaultDatabase(t *testing.T) {
+	t.Parallel()
+
+	config, err := connectionConfig(
+		"tack_audit_publisher:fixture_secret_01@tcp(tack-tidb:4000)/tack?tls=false",
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	if config.DBName != "" {
+		t.Fatalf("DBName = %q, want empty", config.DBName)
+	}
+
+	if !config.ParseTime {
+		t.Fatal("ParseTime = false, want true")
+	}
+
+	if got := config.Params["time_zone"]; got != "'+00:00'" {
+		t.Fatalf("time_zone = %q, want %q", got, "'+00:00'")
+	}
+
+	if got := config.Params["tidb_txn_mode"]; got != "'pessimistic'" {
+		t.Fatalf("tidb_txn_mode = %q, want %q", got, "'pessimistic'")
+	}
+}
+
 func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 	dsn := os.Getenv("TACK_TEST_TIDB_DSN")
 	if dsn == "" {
@@ -83,7 +110,15 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 		}
 	}
 
-	reader := integrationRoleLogin(t, dsn, "tack_audit_reader")
+	parsedDSN, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	parsedDSN.DBName = accountDatabase
+	dsnWithTackDB := parsedDSN.FormatDSN()
+
+	reader := integrationRoleLogin(t, dsnWithTackDB, "tack_audit_reader")
 	var pending int
 	const count = "SELECT COUNT(created_at) FROM audit.pending_events"
 	if err := reader.QueryRowContext(ctx, count).Scan(&pending); err != nil || pending == 0 {
@@ -94,6 +129,14 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 		err,
 	) {
 		t.Fatalf("reader query for pending event bodies: got %v, want access denied", err)
+	}
+
+	publisher := integrationRoleLogin(t, dsnWithTackDB, "tack_audit_publisher")
+	var publisherGroups int
+	if err := publisher.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.outbox_groups").Scan(
+		&publisherGroups,
+	); err != nil || publisherGroups != 256 {
+		t.Fatalf("publisher outbox group count = %d, %v", publisherGroups, err)
 	}
 }
 
