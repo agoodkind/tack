@@ -75,7 +75,7 @@ func newParentEdgeFixture(t *testing.T) parentEdgeFixture {
 		t.Fatalf("bootstrap identities: %v", err)
 	}
 
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cohortTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cohortTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

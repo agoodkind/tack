@@ -166,7 +166,7 @@ func productReadRecorder(t *testing.T) *mcpadapter.RequestRecorder {
 	prefix := append([]byte("tack-test:"), identity[:]...)
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearRecorderPrefix(t, clusterFile, prefix) })
-	stores, err := fdbadapter.NewStores(clusterFile, recorderTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, recorderTransactionTimeout)
 	if err != nil {
 		t.Fatalf("test could not open FoundationDB stores: %v", err)
 	}

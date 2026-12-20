@@ -28,7 +28,7 @@ var schemaReferencePattern = regexp.MustCompile("- Reference: `([^`]+)`")
 // scope_id and appear in the scope_id index.
 func TestNodeIntegritySchemaReferenceParity(t *testing.T) {
 	harness := integration.NewMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

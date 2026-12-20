@@ -11,7 +11,7 @@ import (
 
 func restoreQueryFixture(t *testing.T, fixture *queryFixture, cluster string) {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open restored cluster: %v", err)
 	}

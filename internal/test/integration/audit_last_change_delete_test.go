@@ -117,7 +117,7 @@ func createAuditedIssue(
 // nodeOrgID returns the organization of the stored node nodeID.
 func nodeOrgID(t *testing.T, nodeID uuid.UUID) uuid.UUID {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

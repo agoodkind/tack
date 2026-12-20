@@ -154,7 +154,7 @@ func newRolloutStores(t *testing.T) *fdbadapter.Stores {
 	prefix := append([]byte("rollout-test:"), uuid.Must(uuid.NewV7()).String()...)
 	prefix = append(prefix, ':')
 	fdbadapter.SetTestPrefix(prefix)
-	stores, err := fdbadapter.NewStores(cluster, rolloutTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, rolloutTransactionTimeout)
 	if err != nil {
 		fdbadapter.SetTestPrefix(nil)
 		t.Fatalf("cannot open search stores: %v", err)

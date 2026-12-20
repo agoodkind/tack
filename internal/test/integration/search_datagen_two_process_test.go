@@ -124,7 +124,7 @@ func newTwoProcessEngines(t *testing.T) *config.Config {
 	prefix := []byte("search-two-process-test:" + uuid.Must(uuid.NewV7()).String() + ":")
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearTwoProcessPrefix(t, cluster, prefix) })
-	stores, err := fdbadapter.NewStores(cluster, twoProcessTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, twoProcessTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open search stores: %v", err)
 	}

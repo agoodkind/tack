@@ -109,7 +109,7 @@ func TestSearchRuntimeAuditResultReadTimeoutReturnsUnavailable(t *testing.T) {
 // domain.ErrStorageTimeout.
 func TestSearchRuntimeAuditAssigneeReadTimeoutWrapsStorageTimeout(t *testing.T) {
 	cluster := testenv.FoundationDB(t)
-	stores, err := fdbadapter.NewStores(cluster, integration.StoreTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, integration.StoreTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open FoundationDB stores: %v", err)
 	}

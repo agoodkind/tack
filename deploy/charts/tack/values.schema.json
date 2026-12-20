@@ -8,7 +8,6 @@
     "images",
     "foundationdb",
     "environment",
-    "sqlBackend",
     "auditTopic",
     "app",
     "consumer",
@@ -100,7 +99,7 @@
     },
     "sqlBackend": {
       "type": "string",
-      "enum": ["yugabyte", "tidb"]
+      "enum": ["tidb"]
     },
     "kafkaBootstrap": { "type": "string" },
     "auditTopic": { "type": "string", "minLength": 1 },
@@ -141,11 +140,11 @@
     "migrations": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["initializeRoles", "seed"],
+      "required": ["seed"],
       "properties": {
         "identity": { "type": "string" },
         "secret": { "type": "string" },
-        "initializeRoles": { "type": "boolean" },
+        "initializeRoles": { "const": false },
         "roleSecret": { "type": "string" },
         "seed": { "type": "boolean" },
         "seedSecret": { "type": "string" },
@@ -229,40 +228,6 @@
             "properties": {
               "identity": { "type": "string", "minLength": 1 },
               "secret": { "type": "string", "minLength": 1 }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "migrationsEnabled": { "const": true },
-          "sqlBackend": { "const": "tidb" }
-        }
-      },
-      "then": {
-        "properties": {
-          "migrations": {
-            "properties": {
-              "initializeRoles": { "const": false }
-            }
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "properties": {
-          "migrationsEnabled": { "const": true },
-          "migrations": { "properties": { "initializeRoles": { "const": true } } }
-        }
-      },
-      "then": {
-        "properties": {
-          "migrations": {
-            "properties": {
-              "roleSecret": { "type": "string", "minLength": 1 }
             }
           }
         }

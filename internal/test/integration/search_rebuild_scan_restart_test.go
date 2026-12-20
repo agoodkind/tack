@@ -84,11 +84,8 @@ func TestSearchRebuildScanCursorSurvivesReopenedStores(t *testing.T) {
 // their IDs.
 func writeScanRestartNodes(t *testing.T, stores *fdbadapter.Stores) map[uuid.UUID]bool {
 	t.Helper()
-	unscheduled, err := fdbadapter.NewStores(
-		testenv.FoundationDB(t),
-		idleClaimTransactionTimeout,
-		nil,
-	)
+
+	unscheduled, err := fdbadapter.NewStores(testenv.FoundationDB(t), idleClaimTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores without search work: %v", err)
 	}
@@ -164,7 +161,7 @@ func stopRebuildAfterFirstScanStep(
 
 func reopenScanRestartStores(t *testing.T) *fdbadapter.Stores {
 	t.Helper()
-	reopened, err := fdbadapter.NewStores(testenv.FoundationDB(t), idleClaimTransactionTimeout, nil)
+	reopened, err := fdbadapter.NewStores(testenv.FoundationDB(t), idleClaimTransactionTimeout)
 	if err != nil {
 		t.Fatalf("reopen stores: %v", err)
 	}

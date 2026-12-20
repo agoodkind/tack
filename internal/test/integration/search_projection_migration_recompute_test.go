@@ -108,7 +108,7 @@ func TestSearchProjectionMigrationResumesInterruptedRecomputation(t *testing.T) 
 
 	time.Sleep(time.Until(abandoned.LeaseUntil))
 
-	restartedStores, err := fdbadapter.NewStores(testenv.FoundationDB(t), 5*time.Second, nil)
+	restartedStores, err := fdbadapter.NewStores(testenv.FoundationDB(t), 5*time.Second)
 	if err != nil {
 		t.Fatalf("open the restarted process stores: %v", err)
 	}

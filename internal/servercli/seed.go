@@ -125,7 +125,7 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	}
 	defer accountRepos.Close()
 
-	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	fdbStores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		slog.ErrorContext(ctx, "seed.foundationdb_failed", slog.String("err", err.Error()))
 

@@ -35,7 +35,7 @@ func TestMembershipEdgesAreNotParents(t *testing.T) {
 		)
 	}
 
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

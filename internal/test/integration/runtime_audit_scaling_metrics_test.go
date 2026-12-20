@@ -156,7 +156,7 @@ func (run *scalingRun) measure(t *testing.T) {
 // reading batches until the outbox returns an empty batch.
 func (run *scalingRun) outboxEntries(t *testing.T) int {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(run.server.clusterFile, 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(run.server.clusterFile, 5*time.Second)
 	if err != nil {
 		t.Fatalf(
 			"Opening FoundationDB stores failed; backlog measurement requires the outbox store: %v",

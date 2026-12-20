@@ -8,7 +8,6 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/domain/org"
@@ -105,7 +104,7 @@ func NewRepairConsoleFromEnv(env *Env) (*RepairConsole, error) {
 		env.Stores.Views,
 		env.Stores.NodeTypes,
 		env.Stores.PropertyDefs,
-		postgres.NewOrgMemberRepo(env.Pool),
+		env.sqlRepos().members,
 		env.Stores.Relationships,
 		env.Stores.Relationships,
 	)

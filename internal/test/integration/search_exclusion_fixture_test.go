@@ -77,7 +77,7 @@ func putOrphanNode(
 	included string,
 ) uuid.UUID {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores without search work: %v", err)
 	}
@@ -176,7 +176,7 @@ func searchVerifyFailureState(
 	commandError error,
 ) searchVerifyReport {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores to compare verify failure evidence: %v", err)
 	}

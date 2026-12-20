@@ -22,8 +22,8 @@ func putGeneratedTextType(t *testing.T, harness *integration.MCPHarness) (
 	stores, err := fdbadapter.NewStores(
 		testenv.FoundationDB(t),
 		integration.StoreTransactionTimeout,
-		nil,
 	)
+
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

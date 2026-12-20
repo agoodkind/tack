@@ -123,6 +123,7 @@ func runDBSQL(
 	if err := recordDBBreakGlass(
 		ctx,
 		deps.outbox,
+		deps.cfg.SQLBackend,
 		principal,
 		extra,
 		startedAt,
@@ -132,7 +133,7 @@ func runDBSQL(
 		return err
 	}
 
-	outcome, runErr := runDBStatement(ctx, deps.cfg.DatabaseURL, statement)
+	outcome, runErr := runDBStatement(ctx, deps.cfg.SQLBackend, deps.cfg.DatabaseURL, statement)
 	if dbStatementDenied(runErr) {
 		denial := &audit.EventError{
 			Code:    "permission_denied",
@@ -141,6 +142,7 @@ func runDBSQL(
 		if err := recordDBBreakGlass(
 			ctx,
 			deps.outbox,
+			deps.cfg.SQLBackend,
 			principal,
 			extra,
 			startedAt,

@@ -70,11 +70,8 @@ func parentIntegrityArguments(
 // MCP harness uses.
 func parentIntegrityStores(t *testing.T) *fdbadapter.Stores {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(
-		testenv.FoundationDB(t),
-		parentIntegrityTransactionTimeout,
-		nil,
-	)
+
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), parentIntegrityTransactionTimeout)
 	if err != nil {
 		t.Fatalf("test could not open FoundationDB stores: %v", err)
 	}

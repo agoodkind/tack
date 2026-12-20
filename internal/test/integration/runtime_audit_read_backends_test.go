@@ -50,7 +50,7 @@ func foundationDBReadBackend(t *testing.T) *readBackend {
 	identity := uuid.New()
 	prefix := append([]byte("tack-test:"), identity[:]...)
 	fdbadapter.SetTestPrefix(prefix)
-	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
 	if err != nil {
 		t.Fatalf("open FoundationDB stores: %v", err)
 	}

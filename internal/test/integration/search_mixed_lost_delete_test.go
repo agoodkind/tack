@@ -109,7 +109,7 @@ func TestSearchMixedLostDeleteAnswer(t *testing.T) {
 	t.Setenv("OPENSEARCH_WORKER_IDLE_INTERVAL", "1s")
 	t.Setenv("OPENSEARCH_SESSION_IDLE_TIMEOUT", "30s")
 	endpoints := startSearchMixedProcesses(t, cfg)
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, lostDeleteStoreLimit, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, lostDeleteStoreLimit)
 	if err != nil {
 		t.Fatalf("open the FoundationDB stores: %v", err)
 	}

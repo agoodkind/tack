@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
@@ -116,6 +115,7 @@ func runActAsCreateWithEnv(
 		return err
 	}
 	defer env.Close()
+	repos := env.sqlRepos()
 	nodes, err := service.NewNodeService(
 		env.Stores.Nodes,
 		env.Stores.Views,
@@ -123,7 +123,7 @@ func runActAsCreateWithEnv(
 		env.Stores.PropertyDefs,
 		env.Stores.Relationships,
 		env.Stores.NodeDeleter,
-		postgres.NewOrgMemberRepo(env.Pool),
+		repos.members,
 		env.Stores.Relationships,
 	)
 	if err != nil {
@@ -134,8 +134,8 @@ func runActAsCreateWithEnv(
 	deps := actAsDeps{
 		outbox:   f.AuditOutbox(),
 		identity: f.OperatorIdentitySource(),
-		users:    postgres.NewUserRepo(env.Pool),
-		members:  postgres.NewOrgMemberRepo(env.Pool),
+		users:    repos.users,
+		members:  repos.members,
 		reader:   env.Stores.Views,
 		nodes:    nodes,
 	}

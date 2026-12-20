@@ -34,7 +34,7 @@ func actAsStores(t *testing.T) *fdbadapter.Stores {
 		clearActAsPrefix(t, clusterFile, prefix)
 		fdbadapter.SetTestPrefix(nil)
 	})
-	stores, err := fdbadapter.NewStores(clusterFile, actAsTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, actAsTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open foundationdb: %v", err)
 	}

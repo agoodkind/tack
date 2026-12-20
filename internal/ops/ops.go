@@ -7,6 +7,7 @@ package ops
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"log/slog"
 	"sort"
@@ -15,7 +16,6 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/config"
@@ -36,34 +36,37 @@ type Operation struct {
 }
 
 // Env provides shared dependencies for an operation. NewEnv opens Stores and
-// Pool; Env.Close releases the pool after execution.
+// the configured SQL pool (Pool for YugabyteDB, TiDB for TiDB); Env.Close
+// releases the open SQL pool after execution.
 type Env struct {
 	Cfg    *config.Config
 	Pool   *pgxpool.Pool
+	TiDB   *sql.DB
 	Stores *fdbadapter.Stores
 	Log    *slog.Logger
 }
 
-// Close releases the pool. The FDB bindings do not provide a per-process close.
+// Close releases the open SQL pool. The FDB bindings do not provide a
+// per-process close.
 func (e *Env) Close() {
-	if e == nil || e.Pool == nil {
+	if e == nil {
 		return
 	}
 
-	e.Pool.Close()
+	closeEnvSQL(e.Pool, e.TiDB)
 }
 
-// NewEnv opens a postgres pool and FDB stores for op use. Callers must Close
-// the returned env.
+// NewEnv opens the configured SQL pool and FDB stores for op use. Callers must
+// Close the returned env.
 func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, &telemetry.QueryTracer{})
+	pool, tidbPool, err := openEnvSQL(ctx, cfg)
 	if err != nil {
-		return nil, fmt.Errorf("postgres: %w", err)
+		return nil, err
 	}
 
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, pool)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
-		pool.Close()
+		closeEnvSQL(pool, tidbPool)
 		return nil, fmt.Errorf("foundationdb: %w", err)
 	}
 
@@ -74,6 +77,7 @@ func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
 	return &Env{
 		Cfg:    cfg,
 		Pool:   pool,
+		TiDB:   tidbPool,
 		Stores: stores,
 		Log:    slog.Default(),
 	}, nil

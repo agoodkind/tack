@@ -405,7 +405,7 @@ func actAsCreateCase() coverageCase {
 // stores opens FoundationDB stores using the test server's cluster file.
 func (env *coverageEnv) stores(t *testing.T) *fdbadapter.Stores {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(env.server.clusterFile, 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(env.server.clusterFile, 5*time.Second)
 	if err != nil {
 		t.Fatalf(
 			"FoundationDB store initialization failed; the command case requires access to the test cluster: %v",

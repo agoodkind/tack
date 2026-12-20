@@ -21,7 +21,7 @@ const harnessOutboxTimeout = 5 * time.Second
 
 func harnessOutbox(t *testing.T, clusterFile string) *fdbadapter.OpsOutboxStore {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(clusterFile, harnessOutboxTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, harnessOutboxTimeout)
 	if err != nil {
 		t.Fatalf("the test could not open the FoundationDB outbox: %v", err)
 	}

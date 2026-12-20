@@ -179,7 +179,7 @@ func TestSearchRecoveryResumesRefreshAndRetirement(t *testing.T) {
 // prefix, as a restarted process would.
 func reopenRecoveryStores(t *testing.T) *fdbadapter.Stores {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), recoveryStepTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), recoveryStepTimeout)
 	if err != nil {
 		t.Fatalf("reopen stores: %v", err)
 	}

@@ -86,7 +86,7 @@ func seedlessStores(t *testing.T) *fdbadapter.Stores {
 	prefix := []byte("search-seedless-test:" + uuid.Must(uuid.NewV7()).String() + ":")
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearSeedlessPrefix(t, cluster, prefix) })
-	stores, err := fdbadapter.NewStores(cluster, seedlessTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, seedlessTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open search stores: %v", err)
 	}

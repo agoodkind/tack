@@ -56,11 +56,7 @@ func TestSearchParentEdgeReindexReadmits(t *testing.T) {
 		t.Fatalf("search returned the excluded nested leaf %s", nested)
 	}
 
-	unscheduled, err := fdbadapter.NewStores(
-		fixture.cfg.FDBClusterFile,
-		cohortTransactionTimeout,
-		nil,
-	)
+	unscheduled, err := fdbadapter.NewStores(fixture.cfg.FDBClusterFile, cohortTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores without search work: %v", err)
 	}

@@ -75,7 +75,7 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 		t.Fatalf("seeded organizations of %s = %v, %v, want one", email, orgIDs, err)
 	}
 
-	stores, err := fdbadapter.NewStores(clusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open the stores: %v", err)
 	}

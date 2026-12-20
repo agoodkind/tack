@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/telemetry"
 )
 
@@ -31,11 +32,26 @@ var errDBStatementWrites = errors.New(
 		"a database write needs a migration or a reviewed ops command",
 )
 
-// runDBStatement sends the statement with the extended protocol as one
+// runDBStatement runs one read-only SQL statement against the configured SQL
+// backend. Every cell is returned as the server's text rendering.
+func runDBStatement(
+	ctx context.Context,
+	sqlBackend string,
+	dsn string,
+	statement string,
+) (dbStatementResult, error) {
+	if sqlBackend == config.SQLBackendTiDB {
+		return runTiDBStatement(ctx, dsn, statement)
+	}
+
+	return runPostgresStatement(ctx, dsn, statement)
+}
+
+// runPostgresStatement sends the statement with the extended protocol as one
 // unnamed prepared statement. The server refuses more than one command in an
 // unnamed prepared statement, and that refusal enforces the one-statement
 // contract without parsing here. Every cell is the server's text rendering.
-func runDBStatement(ctx context.Context, dsn, statement string) (dbStatementResult, error) {
+func runPostgresStatement(ctx context.Context, dsn, statement string) (dbStatementResult, error) {
 	none := dbStatementResult{Tag: "", Columns: nil, Rows: nil, Truncated: false}
 	connConfig, err := pgx.ParseConfig(dsn)
 	if err != nil {
@@ -94,6 +110,10 @@ func dbStatementError(ctx context.Context, err error) error {
 		return fmt.Errorf("%w: %w", errDBStatementWrites, err)
 	}
 
+	if isTiDBReadOnlyError(err) {
+		return fmt.Errorf("%w: %w", errDBStatementWrites, err)
+	}
+
 	return fmt.Errorf("run the break-glass statement: %w", err)
 }
 
@@ -120,6 +140,9 @@ func dbStatementDenied(err error) bool {
 	}
 
 	var databaseError *pgconn.PgError
+	if errors.As(err, &databaseError) && databaseError.Code == "42501" {
+		return true
+	}
 
-	return errors.As(err, &databaseError) && databaseError.Code == "42501"
+	return isTiDBAccessDeniedError(err)
 }
