@@ -115,7 +115,7 @@ func writeMemberChange(
 		current = before
 	}
 
-	target := MemberTarget(current.ID, current.OrgID, current.UserID)
+	target := audit.MemberTarget(current.ID, current.OrgID, current.UserID)
 	beforeValue, err := changeValue(ctx, before)
 	if err != nil {
 		return err

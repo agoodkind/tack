@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/config"
 )
 
@@ -109,7 +109,7 @@ type searchMixed struct {
 	backlog       *searchMixedBacklog
 	clusterStatus *searchMixedFoundationDBStatus
 	resources     *searchMixedResources
-	members       *postgres.OrgMemberRepo
+	members       *tidb.OrgMemberRepo
 	stats         *searchMixedStats
 	phases        *searchMixedPhaseStats
 	corpusIndex   *searchMixedCorpusIndex

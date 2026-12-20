@@ -36,7 +36,7 @@ func (r *OrgMemberRepo) AddMember(ctx context.Context, m *org.Member) error {
 		return err
 	}
 
-	target := MemberTarget(uuid.Nil, m.OrgID, m.UserID)
+	target := audit.MemberTarget(uuid.Nil, m.OrgID, m.UserID)
 	err = changeTx(
 		ctx,
 		r.pool,
@@ -89,7 +89,7 @@ func (r *OrgMemberRepo) RemoveMember(ctx context.Context, orgID, userID uuid.UUI
 		return err
 	}
 
-	target := MemberTarget(uuid.Nil, orgID, userID)
+	target := audit.MemberTarget(uuid.Nil, orgID, userID)
 	err = changeTx(
 		ctx,
 		r.pool,

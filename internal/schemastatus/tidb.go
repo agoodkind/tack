@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/adapters/tidb"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
 )
 
@@ -23,7 +23,7 @@ func ApplyTiDBRecorded(
 	steps audit.StepRecorder,
 ) (int64, audit.OutcomeDetails, error) {
 	read := func() (Status, error) { return readTiDBStatus(ctx, dsn) }
-	migrate := func(target int64) error { return tidb.MigrateTo(ctx, dsn, target) }
+	migrate := func(target int64) error { return tidbmigration.MigrateTo(ctx, dsn, target) }
 
 	return applyRecorded(ctx, guard, steps, read, migrate)
 }
@@ -45,14 +45,14 @@ func ReadTiDBOutput(
 }
 
 func readTiDBStatus(ctx context.Context, dsn string) (Status, error) {
-	migrations, err := tidb.Migrations()
+	migrations, err := tidbmigration.Migrations()
 	if err != nil {
 		slog.ErrorContext(ctx, "schemastatus.tidb_migrations_failed", slog.Any("err", err))
 
 		return Status{}, fmt.Errorf("read TiDB migrations: %w", err)
 	}
 
-	readVersion := func() (bool, int64, error) { return tidb.AppliedVersion(ctx, dsn) }
+	readVersion := func() (bool, int64, error) { return tidbmigration.AppliedVersion(ctx, dsn) }
 
 	return readStatus(ctx, migrations, readVersion)
 }

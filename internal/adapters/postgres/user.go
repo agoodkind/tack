@@ -38,7 +38,7 @@ func (r *UserRepo) Create(ctx context.Context, u *user.User) (*user.User, error)
 		return nil, err
 	}
 
-	target := UserTarget(u.ID)
+	target := audit.UserTarget(u.ID)
 	err = changeTx(
 		ctx,
 		r.db,

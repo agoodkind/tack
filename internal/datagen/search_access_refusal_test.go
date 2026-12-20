@@ -18,8 +18,9 @@ import (
 
 	"github.com/google/uuid"
 
+	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
@@ -51,8 +52,17 @@ const (
 // checks an unknown bearer token and a caller without an organization.
 func TestRefusedRejectsNonAuthorizationToolError(t *testing.T) {
 	ctx := t.Context()
-	t.Setenv("DATABASE_URL", testenv.Ledger(t))
-	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
+	clusterFile := testenv.FoundationDB(t)
+	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
+	if err != nil {
+		t.Fatalf("open FoundationDB stores: %v", err)
+	}
+	if err := stores.EnableRevisionAudit(ctx); err != nil {
+		t.Fatalf("enable revision audit: %v", err)
+	}
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
+	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cursorKey := configureUncontactedSearch(t)
 	cfg, err := config.Load()
 	if err != nil {
@@ -199,12 +209,8 @@ func requireNoOrganizationRefusal(
 			memberEntryArgument,
 		)
 	}
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
-	if err != nil {
-		t.Fatalf("open ledger pool: %v", err)
-	}
-	t.Cleanup(pool.Close)
-	if err := postgres.NewOrgMemberRepo(pool).RemoveMember(
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		withTestMutation(t, ctx),
 		workspace.OrgID,
 		actor.UserID,

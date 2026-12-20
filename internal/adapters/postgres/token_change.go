@@ -104,7 +104,7 @@ func (r *TokenRepo) insertToken(
 		return nil, err
 	}
 
-	target := TokenTarget(id, label)
+	target := audit.TokenTarget(id, label)
 	t := emptyToken()
 	err = changeTx(
 		ctx,
@@ -162,7 +162,7 @@ func (r *TokenRepo) Delete(ctx context.Context, orgID, id uuid.UUID) error {
 		return err
 	}
 
-	target := TokenTarget(id, "")
+	target := audit.TokenTarget(id, "")
 	err = changeTx(
 		ctx,
 		r.db,
@@ -190,7 +190,7 @@ func (r *TokenRepo) Delete(ctx context.Context, orgID, id uuid.UUID) error {
 				return err
 			}
 
-			change, err := newChange(ctx, TokenTarget(id, t.Label), before, nil)
+			change, err := newChange(ctx, audit.TokenTarget(id, t.Label), before, nil)
 			if err != nil {
 				return err
 			}

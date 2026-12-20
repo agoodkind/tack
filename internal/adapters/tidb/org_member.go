@@ -7,7 +7,6 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/org"
@@ -75,7 +74,7 @@ func (repo *OrgMemberRepo) AddMember(ctx context.Context, member *org.Member) er
 			}
 
 			stored = current
-			target := postgres.MemberTarget(current.ID, current.OrgID, current.UserID)
+			target := audit.MemberTarget(current.ID, current.OrgID, current.UserID)
 
 			return queueAccountChange(ctx, transaction, change, target, previous, current)
 		},
@@ -175,7 +174,7 @@ func (repo *OrgMemberRepo) RemoveMember(ctx context.Context, orgID, userID uuid.
 				return fmt.Errorf("delete TiDB member %s: %w", previous.ID, err)
 			}
 
-			target := postgres.MemberTarget(previous.ID, orgID, userID)
+			target := audit.MemberTarget(previous.ID, orgID, userID)
 
 			return queueAccountChange(ctx, transaction, operation, target, previous, nil)
 		},

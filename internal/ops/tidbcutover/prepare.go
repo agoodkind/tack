@@ -8,6 +8,7 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/internal/adapters/tidb"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/config"
 )
 
@@ -34,7 +35,7 @@ func runPrepare(ctx context.Context, cfg *config.Config, dryRun bool) (Result, e
 
 	result := newResult(StagePrepare, dryRun, loginLabels(logins))
 	if dryRun {
-		present, version, err := tidb.AppliedVersion(ctx, adminDSN)
+		present, version, err := tidbmigration.AppliedVersion(ctx, adminDSN)
 		if err != nil {
 			slog.ErrorContext(
 				ctx,
@@ -51,7 +52,7 @@ func runPrepare(ctx context.Context, cfg *config.Config, dryRun bool) (Result, e
 		return result, nil
 	}
 
-	if err := tidb.Migrate(ctx, adminDSN); err != nil {
+	if err := tidbmigration.Migrate(ctx, adminDSN); err != nil {
 		slog.ErrorContext(ctx, "tidb.cutover.migrate_failed", slog.String("err", err.Error()))
 
 		return result, fmt.Errorf("migrate TiDB schema: %w", err)
@@ -100,7 +101,7 @@ func runPrepare(ctx context.Context, cfg *config.Config, dryRun bool) (Result, e
 }
 
 func verifySchemaState(ctx context.Context, adminDSN string, pool *sql.DB) (int64, int, error) {
-	present, version, err := tidb.AppliedVersion(ctx, adminDSN)
+	present, version, err := tidbmigration.AppliedVersion(ctx, adminDSN)
 	if err != nil {
 		slog.ErrorContext(ctx, "tidb.cutover.version_read_failed", slog.String("err", err.Error()))
 

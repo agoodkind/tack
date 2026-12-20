@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/tidb"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain"
@@ -22,7 +23,7 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 	}
 
 	ctx := t.Context()
-	if err := tidb.Migrate(ctx, dsn); err != nil {
+	if err := tidbmigration.Migrate(ctx, dsn); err != nil {
 		t.Fatal(err)
 	}
 

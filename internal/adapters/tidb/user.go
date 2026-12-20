@@ -7,7 +7,6 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain/user"
 )
@@ -101,7 +100,7 @@ func (repo *UserRepo) Create(ctx context.Context, record *user.User) (*user.User
 				ctx,
 				transaction,
 				operation,
-				postgres.UserTarget(userID),
+				audit.UserTarget(userID),
 				nil,
 				current,
 			)

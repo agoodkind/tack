@@ -1,27 +1,22 @@
-package tidb
+package tidb_test
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/google/uuid"
+
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/internal/testenv"
 )
 
 func TestTiDBUserCreationRollsBackWhenAuditQueueRejectsInsert(t *testing.T) {
-	dsn := os.Getenv("TACK_TEST_TIDB_DSN")
-	if dsn == "" {
-		t.Skip("set TACK_TEST_TIDB_DSN to a disposable TiDB instance")
-	}
+	dsn := testenv.TiDB(t)
 
-	if err := Migrate(t.Context(), dsn); err != nil {
-		t.Fatal(err)
-	}
-
-	repo := NewUserRepo(
+	repo := tidb.NewUserRepo(
 		integrationLogin(
 			t,
 			dsn,
