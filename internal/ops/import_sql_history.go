@@ -18,6 +18,8 @@ import (
 	"goodkind.io/tack/internal/ops/tidbcutover"
 )
 
+const minCutoverSourceConns = 8
+
 type tiDBCutoverOutput struct {
 	clispec.ResultMarker
 
@@ -89,6 +91,10 @@ func runTiDBLedgerCutover(
 	sourceConfig, err := pgxpool.ParseConfig(cfg.TiDBCutoverSourceDSN)
 	if err != nil {
 		return errCutoverSourceConfig
+	}
+
+	if sourceConfig.MaxConns < minCutoverSourceConns {
+		sourceConfig.MaxConns = minCutoverSourceConns
 	}
 
 	source, err := pgxpool.NewWithConfig(ctx, sourceConfig)

@@ -3,17 +3,26 @@ package auditmigration
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 )
 
 const (
-	copyPageSize = 512
-	copyCursor   = "audit_copy_cursor"
+	copyPageSize        = 1024
+	copyPageWorkers     = 6
+	maxPageAttempts     = 3
+	progressLogInterval = 100
+	firstRetryBackoff   = 100 * time.Millisecond
+	secondRetryBackoff  = 250 * time.Millisecond
+	copyCursor          = "audit_copy_cursor"
 )
 
 func copyPages(ctx context.Context, source pgx.Tx, target *sql.DB, table copyTable) (int64, error) {
@@ -23,22 +32,51 @@ func copyPages(ctx context.Context, source pgx.Tx, target *sql.DB, table copyTab
 	}
 
 	fetchQuery := "FETCH FORWARD " + strconv.Itoa(copyPageSize) + " FROM " + copyCursor
-	var sourceCount int64
 
-	for {
-		page, err := readSourcePage(ctx, source, table, fetchQuery)
-		if err != nil {
-			return sourceCount, err
-		}
+	pageCtx, cancelPages := context.WithCancel(ctx)
+	defer cancelPages()
 
-		if len(page) == 0 {
-			break
-		}
+	pages := make(chan [][]sql.NullString, copyPageWorkers)
 
-		sourceCount += int64(len(page))
-		if err := writeTargetPage(ctx, target, table, page); err != nil {
-			return sourceCount, err
-		}
+	var errOnce sync.Once
+	var firstErr error
+
+	recordErr := func(err error) {
+		errOnce.Do(func() {
+			firstErr = err
+			cancelPages()
+		})
+	}
+
+	var workers sync.WaitGroup
+
+	for range copyPageWorkers {
+		workers.Go(func() {
+			for page := range pages {
+				if pageCtx.Err() != nil {
+					return
+				}
+
+				if err := writeTargetPageWithRetry(pageCtx, target, table, page); err != nil {
+					recordErr(err)
+
+					return
+				}
+			}
+		})
+	}
+
+	sourceCount := fetchPagesIntoQueue(ctx, pageCtx, source, table, fetchQuery, pages, recordErr)
+
+	close(pages)
+	workers.Wait()
+
+	if firstErr != nil {
+		return sourceCount, firstErr
+	}
+
+	if err := ctx.Err(); err != nil {
+		return sourceCount, databaseFailure("read YugabyteDB "+table.source, err)
 	}
 
 	if _, err := source.Exec(
@@ -50,6 +88,61 @@ func copyPages(ctx context.Context, source pgx.Tx, target *sql.DB, table copyTab
 	}
 
 	return sourceCount, nil
+}
+
+func fetchPagesIntoQueue(
+	ctx context.Context,
+	pageCtx context.Context,
+	source pgx.Tx,
+	table copyTable,
+	fetchQuery string,
+	pages chan<- [][]sql.NullString,
+	recordErr func(error),
+) int64 {
+	var sourceCount int64
+	var pageCount int64
+
+	for {
+		if pageCtx.Err() != nil {
+			return sourceCount
+		}
+
+		page, err := readSourcePage(pageCtx, source, table, fetchQuery)
+		if err != nil {
+			recordErr(err)
+
+			return sourceCount
+		}
+
+		if len(page) == 0 {
+			return sourceCount
+		}
+
+		sourceCount += int64(len(page))
+		pageCount++
+
+		select {
+		case pages <- page:
+		case <-pageCtx.Done():
+			return sourceCount
+		}
+
+		logTableProgress(ctx, table.target, pageCount, sourceCount)
+	}
+}
+
+func logTableProgress(ctx context.Context, tableName string, pages, rows int64) {
+	if pages%progressLogInterval != 0 {
+		return
+	}
+
+	slog.InfoContext(
+		ctx,
+		"audit.copy.table_progress",
+		slog.String("table", tableName),
+		slog.Int64("pages", pages),
+		slog.Int64("rows", rows),
+	)
 }
 
 func readSourcePage(
@@ -80,6 +173,52 @@ func readSourcePage(
 	}
 
 	return page, nil
+}
+
+func writeTargetPageWithRetry(
+	ctx context.Context,
+	target *sql.DB,
+	table copyTable,
+	page [][]sql.NullString,
+) error {
+	var err error
+
+	for attempt := 1; attempt <= maxPageAttempts; attempt++ {
+		err = writeTargetPage(ctx, target, table, page)
+		if err == nil || errors.Is(err, errCopyConflict) || ctx.Err() != nil {
+			return err
+		}
+
+		if attempt == maxPageAttempts {
+			return err
+		}
+
+		if waitErr := waitPageRetry(ctx, table.target, pageRetryBackoff(attempt)); waitErr != nil {
+			return waitErr
+		}
+	}
+
+	return err
+}
+
+func pageRetryBackoff(attempt int) time.Duration {
+	if attempt == 1 {
+		return firstRetryBackoff
+	}
+
+	return secondRetryBackoff
+}
+
+func waitPageRetry(ctx context.Context, table string, delay time.Duration) error {
+	timer := time.NewTimer(delay)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return databaseFailure("retry TiDB page for "+table, ctx.Err())
+	case <-timer.C:
+		return nil
+	}
 }
 
 func writeTargetPage(
