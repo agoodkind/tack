@@ -15,6 +15,7 @@ import (
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/internal/ops/tidbcutover"
 )
 
 type tiDBCutoverOutput struct {
@@ -103,7 +104,14 @@ func runTiDBLedgerCutover(
 
 	defer source.Close()
 
-	target, err := tidb.NewPool(ctx, cfg.DatabaseURL)
+	targetDSN, err := tidbcutover.AdminDSN(cfg)
+	if err != nil {
+		slog.ErrorContext(ctx, "audit.cutover.target_dsn_failed", slog.Any("err", err))
+
+		return fmt.Errorf("build TiDB cutover target DSN: %w", err)
+	}
+
+	target, err := tidb.NewPool(ctx, targetDSN)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.cutover.target_open_failed", slog.Any("err", err))
 

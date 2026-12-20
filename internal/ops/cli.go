@@ -149,6 +149,7 @@ func RegisterCommands(reg *clispec.Registry, f *cli.Factory) {
 	clispec.Register(reg, parentRelationshipBackfillOp(f))
 	clispec.Register(reg, auditPartitionNamesBackfillOp(f))
 	clispec.Register(reg, tiDBLedgerCutoverOp(f))
+	clispec.Register(reg, tiDBCutoverPrepOp(f))
 	clispec.Register(reg, killtestSchemaBackfillOp(f))
 	registerBatchOps(reg, f)
 	reg.AddHandwritten(clispec.HandwrittenCommand{
