@@ -31,6 +31,9 @@ type Config struct {
 
 	// TiDBCutoverSourceDSN connects to the frozen source during import.
 	TiDBCutoverSourceDSN string `env:"TACK_TIDB_CUTOVER_SOURCE_DSN"`
+	// TiDBRootPassword and TiDBAdminAddr override administrative TiDB cutover connections.
+	TiDBRootPassword string `env:"TACK_TIDB_ROOT_PASSWORD"`
+	TiDBAdminAddr    string `env:"TACK_TIDB_ADMIN_ADDR"`
 
 	// telemetry.Setup passes these settings to gklog without branching on ENV.
 	// Empty log paths use the XDG state directory. A path of "-" disables its
@@ -168,12 +171,14 @@ type Config struct {
 
 	AuditConsumerGroupID string `env:"AUDIT_CONSUMER_GROUP_ID" envDefault:"tack-audit-projector"`
 
-	AuditConsumerBatchSize       int           `env:"AUDIT_CONSUMER_BATCH_SIZE"             envDefault:"256"`
-	AuditConsumerPollInterval    time.Duration `env:"AUDIT_CONSUMER_POLL_INTERVAL"          envDefault:"250ms"`
-	AuditConsumerYugabyteDSN     string        `env:"AUDIT_CONSUMER_YUGABYTE_DSN"`
-	AuditConsumerSigningKeyPath  string        `env:"AUDIT_CONSUMER_SIGNING_KEY_PATH"`
-	AuditConsumerLagWarnMessages int64         `env:"TACK_AUDIT_CONSUMER_LAG_WARN_MESSAGES" envDefault:"1000"`
-	AuditConsumerSummaryEvery    int           `env:"TACK_AUDIT_CONSUMER_SUMMARY_EVERY"     envDefault:"100"`
+	AuditConsumerBatchSize        int           `env:"AUDIT_CONSUMER_BATCH_SIZE"             envDefault:"256"`
+	AuditConsumerPollInterval     time.Duration `env:"AUDIT_CONSUMER_POLL_INTERVAL"          envDefault:"250ms"`
+	AuditConsumerYugabyteDSN      string        `env:"AUDIT_CONSUMER_YUGABYTE_DSN"`
+	AuditConsumerTiDBWriterDSN    string        `env:"AUDIT_CONSUMER_TIDB_WRITER_DSN"`
+	AuditConsumerTiDBPublisherDSN string        `env:"AUDIT_CONSUMER_TIDB_PUBLISHER_DSN"`
+	AuditConsumerSigningKeyPath   string        `env:"AUDIT_CONSUMER_SIGNING_KEY_PATH"`
+	AuditConsumerLagWarnMessages  int64         `env:"TACK_AUDIT_CONSUMER_LAG_WARN_MESSAGES" envDefault:"1000"`
+	AuditConsumerSummaryEvery     int           `env:"TACK_AUDIT_CONSUMER_SUMMARY_EVERY"     envDefault:"100"`
 	// Deploy verification compares every app and audit-consumer replica with
 	// the requested image registry, tag, and Compose project labels.
 	DeployRegistry       string `env:"TACK_DEPLOY_REGISTRY"        envDefault:"ghcr.io/agoodkind"`
