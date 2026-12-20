@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain"
@@ -33,11 +33,11 @@ func BootstrapIdentities(
 	if err := mintTokens(&identities, cfg); err != nil {
 		return Identities{}, err
 	}
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
+	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
-		return Identities{}, loggedError(ctx, "qa datagen: open postgres", err)
+		return Identities{}, loggedError(ctx, "qa datagen: open tidb", err)
 	}
-	defer pool.Close()
+	defer func() { _ = pool.Close() }()
 	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		return Identities{}, loggedError(ctx, "qa datagen: open foundationdb", err)
@@ -45,9 +45,9 @@ func BootstrapIdentities(
 	if cfg.SearchEndpoint != "" {
 		stores.EnableSearchWork()
 	}
-	users := postgres.NewUserRepo(pool)
-	tokens := postgres.NewTokenRepo(pool)
-	members := postgres.NewOrgMemberRepo(pool)
+	users := tidb.NewUserRepo(pool)
+	tokens := tidb.NewTokenRepo(pool)
+	members := tidb.NewOrgMemberRepo(pool)
 	seededOrgs := make(map[string]struct{})
 	for workspaceIndex := range identities.Workspaces {
 		workspace := &identities.Workspaces[workspaceIndex]
@@ -125,9 +125,9 @@ func mintTokens(identities *Identities, cfg *config.Config) error {
 
 func bootstrapActors(
 	ctx context.Context,
-	users *postgres.UserRepo,
-	tokens *postgres.TokenRepo,
-	members *postgres.OrgMemberRepo,
+	users *tidb.UserRepo,
+	tokens *tidb.TokenRepo,
+	members *tidb.OrgMemberRepo,
 	workspace *WorkspaceIdentity,
 ) error {
 	for actorIndex := range workspace.Actors {
@@ -174,7 +174,7 @@ func bootstrapActors(
 // validation error.
 func bootstrapToken(
 	ctx context.Context,
-	tokens *postgres.TokenRepo,
+	tokens *tidb.TokenRepo,
 	orgID uuid.UUID,
 	userID uuid.UUID,
 	actor *Actor,
@@ -197,7 +197,7 @@ func bootstrapToken(
 // application login cannot update api_tokens.
 func expireToken(
 	ctx context.Context,
-	tokens *postgres.TokenRepo,
+	tokens *tidb.TokenRepo,
 	raw string,
 	workspace WorkspaceIdentity,
 ) error {

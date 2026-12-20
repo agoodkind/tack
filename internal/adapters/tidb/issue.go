@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain/token"
 )
@@ -138,7 +137,7 @@ func (repo *TokenRepo) insertToken(
 				ctx,
 				transaction,
 				operation,
-				postgres.TokenTarget(tokenID, ""),
+				audit.TokenTarget(tokenID, ""),
 				nil,
 				tokenRevisionFor(record),
 			)

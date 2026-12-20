@@ -2,6 +2,7 @@
 # TACK_BACKUP_YB_IMAGE for backup tools and the restore drill's temporary
 # engine. Read the yugabyte service's pin comment before changing the tag.
 x-yugabyte-image: &yugabyte_image yugabytedb/yugabyte:2024.2.8.0-b85
+x-tidb-image: &tidb_image pingcap/tidb:v8.5.7
 
 # The search client environment of the app service. Compose interpolates
 # every variable below except OPENSEARCH_CA from the shell environment or
@@ -247,6 +248,20 @@ services:
       # This start period covers replay on a small node. A full node takes
       # longer and reports unhealthy until replay ends and the next check passes.
       start_period: 180s
+
+  tidb:
+    image: *tidb_image
+    restart: unless-stopped
+    mem_limit: 2g
+    hostname: tidb
+    command:
+      - --store=unistore
+      - --path=/var/lib/tidb
+    ports:
+      - "4000:4000"
+      - "10080:10080"
+    volumes:
+      - tidb-data:/var/lib/tidb
 
   fdb:
     # Tack's Makefile FDB_VERSION variable sets the engine version; the
@@ -699,6 +714,7 @@ secrets:
 
 volumes:
   yugabyte-data:
+  tidb-data:
   fdb-data:
   tack-logs:
   kafka-data:

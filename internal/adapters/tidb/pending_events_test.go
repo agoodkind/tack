@@ -1,4 +1,4 @@
-package tidb
+package tidb_test
 
 import (
 	"bytes"

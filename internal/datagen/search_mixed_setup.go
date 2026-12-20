@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/runtime"
 )
@@ -60,18 +60,18 @@ func newSearchMixed(
 		graph.Close()
 		return nil, nil, err
 	}
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
+	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		resources.close(ctx)
 		graph.Close()
 		return nil, nil, loggedError(
 			ctx,
-			"qa datagen search-mixed: the command could not connect to YugabyteDB for the revocation check",
+			"qa datagen search-mixed: the command could not connect to TiDB for the revocation check",
 			err,
 		)
 	}
 	closeAll := func() {
-		pool.Close()
+		_ = pool.Close()
 		resources.close(ctx)
 		graph.Close()
 	}
@@ -100,7 +100,7 @@ func newSearchMixed(
 		backlog:       backlog,
 		clusterStatus: &searchMixedFoundationDBStatus{db: backlog.db},
 		resources:     resources,
-		members:       postgres.NewOrgMemberRepo(pool),
+		members:       tidb.NewOrgMemberRepo(pool),
 		stats:         &searchMixedStats{},
 		phases:        &searchMixedPhaseStats{skipped: []string{}},
 		corpusIndex:   corpusIndex,

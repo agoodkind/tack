@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/domain/org"
@@ -86,11 +86,11 @@ func openSearchFixtureStores(ctx context.Context, cfg *config.Config, purpose st
 		return nil, nil, nil, loggedError(ctx, "qa datagen: open foundationdb for "+purpose, err)
 	}
 	stores.EnableSearchWork()
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
+	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
-		return nil, nil, nil, loggedError(ctx, "qa datagen: open postgres for "+purpose, err)
+		return nil, nil, nil, loggedError(ctx, "qa datagen: open tidb for "+purpose, err)
 	}
-	return stores, postgres.NewOrgMemberRepo(pool), pool.Close, nil
+	return stores, tidb.NewOrgMemberRepo(pool), func() { _ = pool.Close() }, nil
 }
 
 // newSearchFixture stores one included and one excluded definition and one

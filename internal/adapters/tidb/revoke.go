@@ -8,7 +8,6 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain"
 )
@@ -55,7 +54,7 @@ func (repo *TokenRepo) Delete(ctx context.Context, orgID, tokenID uuid.UUID) err
 				ctx,
 				transaction,
 				operation,
-				postgres.TokenTarget(tokenID, ""),
+				audit.TokenTarget(tokenID, ""),
 				tokenRevisionFor(record),
 				nil,
 			)

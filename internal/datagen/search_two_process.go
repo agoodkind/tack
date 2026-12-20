@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain/org"
@@ -285,12 +285,12 @@ func (r searchRun) revokeAcross(
 			errors.New("member search returned no continuation cursor"),
 		)
 	}
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
+	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
-		return loggedError(ctx, "qa datagen: open postgres for revocation", err)
+		return loggedError(ctx, "qa datagen: open tidb for revocation", err)
 	}
-	defer pool.Close()
-	members := postgres.NewOrgMemberRepo(pool)
+	defer func() { _ = pool.Close() }()
+	members := tidb.NewOrgMemberRepo(pool)
 	member, err := findOrgMember(ctx, members, workspace.OrgID, actor.UserID)
 	if err != nil {
 		return err

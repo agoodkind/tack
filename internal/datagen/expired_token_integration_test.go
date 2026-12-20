@@ -3,15 +3,16 @@ package datagen
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"errors"
-	"net/url"
+	"fmt"
 	"testing"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain"
@@ -20,26 +21,18 @@ import (
 )
 
 // TestExpireTokenRunsAsTheAppLogin pins the QA failure of 2026-09-18: after
-// migration 015 took UPDATE on api_tokens away from app_auth, the generator's
+// the application role lost UPDATE on api_tokens, the generator's
 // expired-token step failed with permission denied and every soak stopped at
-// bootstrap. The step now runs as a login holding only app_auth, stores a
+// bootstrap. The step now runs as a login holding only tack_app, stores a
 // token already past its expiry, and the real validator refuses it.
 func TestExpireTokenRunsAsTheAppLogin(t *testing.T) {
-	dsn := testenv.Ledger(t)
-	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-	t.Cleanup(admin.Close)
-	app, err := pgxpool.New(ctx, appLoginDSN(ctx, t, admin, dsn))
-	if err != nil {
-		t.Fatalf("app pool: %v", err)
-	}
-	t.Cleanup(app.Close)
+	dsn := testenv.TiDB(t)
+	ctx := t.Context()
+	admin := testenv.TiDBPool(t, dsn)
+	app := testenv.TiDBPool(t, appLoginDSN(ctx, t, admin, dsn))
 
 	ctx = withTestMutation(t, ctx)
-	holder, err := postgres.NewUserRepo(app).Create(
+	holder, err := tidb.NewUserRepo(app).Create(
 		ctx,
 		&user.User{
 			ID:          uuid.Must(uuid.NewV7()),
@@ -51,7 +44,15 @@ func TestExpireTokenRunsAsTheAppLogin(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create the holder as the app login: %v", err)
 	}
-	t.Cleanup(func() { _, _ = admin.Exec(ctx, `DELETE FROM users WHERE id = $1`, holder.ID) })
+	t.Cleanup(func() {
+		cleanupCtx := context.WithoutCancel(ctx)
+		_, _ = admin.ExecContext(
+			cleanupCtx,
+			`DELETE FROM tack.api_tokens WHERE user_id = ?`,
+			holder.ID[:],
+		)
+		_, _ = admin.ExecContext(cleanupCtx, `DELETE FROM tack.users WHERE id = ?`, holder.ID[:])
+	})
 
 	raw, err := tokenFor()
 	if err != nil {
@@ -72,17 +73,17 @@ func TestExpireTokenRunsAsTheAppLogin(t *testing.T) {
 		Name:    "",
 		Actors:  []Actor{actor},
 	}
-	if err := expireToken(ctx, postgres.NewTokenRepo(app), raw, workspace); err != nil {
+	if err := expireToken(ctx, tidb.NewTokenRepo(app), raw, workspace); err != nil {
 		t.Fatalf("expireToken as the app login: %v", err)
 	}
 
-	if _, err := postgres.NewTokenRepo(app).Validate(
+	if _, err := tidb.NewTokenRepo(app).Validate(
 		ctx,
 		raw,
 	); !errors.Is(err, domain.ErrUnauthenticated) {
 		t.Fatalf("Validate(expired) err = %v, want unauthenticated", err)
 	}
-	stored, err := postgres.NewTokenRepo(app).List(ctx, holder.ID)
+	stored, err := tidb.NewTokenRepo(app).List(ctx, holder.ID)
 	if err != nil || len(stored) != 1 {
 		t.Fatalf("list the holder's tokens: %d, %v", len(stored), err)
 	}
@@ -120,9 +121,9 @@ func withTestMutation(t *testing.T, ctx context.Context) context.Context {
 	return attached
 }
 
-// appLoginDSN creates a throwaway login that inherits app_auth and nothing
+// appLoginDSN creates a throwaway TiDB login that inherits tack_app and nothing
 // else and returns the DSN rewritten to connect as it.
-func appLoginDSN(ctx context.Context, t *testing.T, admin *pgxpool.Pool, adminDSN string) string {
+func appLoginDSN(ctx context.Context, t *testing.T, admin *sql.DB, adminDSN string) string {
 	t.Helper()
 	suffix := make([]byte, 4)
 	if _, err := rand.Read(suffix); err != nil {
@@ -134,20 +135,28 @@ func appLoginDSN(ctx context.Context, t *testing.T, admin *pgxpool.Pool, adminDS
 	}
 	login := "tack_test_datagen_" + hex.EncodeToString(suffix)
 	encodedSecret := hex.EncodeToString(secret)
-	if _, err := admin.Exec(
+	identity := fmt.Sprintf("'%s'@'%%'", login)
+	if _, err := admin.ExecContext(
 		ctx,
-		"CREATE ROLE "+login+" LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '"+encodedSecret+"'",
+		fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, encodedSecret),
 	); err != nil {
 		t.Fatalf("create %s: %v", login, err)
 	}
-	t.Cleanup(func() { _, _ = admin.Exec(ctx, "DROP ROLE IF EXISTS "+login) })
-	if _, err := admin.Exec(ctx, "GRANT app_auth TO "+login); err != nil {
-		t.Fatalf("grant app_auth to %s: %v", login, err)
+	t.Cleanup(func() {
+		_, _ = admin.ExecContext(context.WithoutCancel(ctx), "DROP USER IF EXISTS "+identity)
+	})
+	for _, query := range []string{
+		"GRANT 'tack_app' TO " + identity,
+		"SET DEFAULT ROLE 'tack_app' TO " + identity,
+	} {
+		if _, err := admin.ExecContext(ctx, query); err != nil {
+			t.Fatalf("grant tack_app to %s: %v", login, err)
+		}
 	}
-	parsed, err := url.Parse(adminDSN)
+	parsed, err := mysql.ParseDSN(adminDSN)
 	if err != nil {
 		t.Fatalf("parse the test DSN: %v", err)
 	}
-	parsed.User = url.UserPassword(login, encodedSecret)
-	return parsed.String()
+	parsed.User, parsed.Passwd = login, encodedSecret
+	return parsed.FormatDSN()
 }

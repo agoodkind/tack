@@ -8,6 +8,7 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/internal/adapters/tidb"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 )
@@ -52,7 +53,7 @@ func runVerifyRestore(ctx context.Context, cfg *config.Config, dryRun bool) (Res
 	defer func() { _ = restorePool.Close() }()
 
 	if dryRun {
-		present, version, err := tidb.AppliedVersion(ctx, restoreAdminDSN)
+		present, version, err := tidbmigration.AppliedVersion(ctx, restoreAdminDSN)
 		if err != nil {
 			slog.ErrorContext(
 				ctx,

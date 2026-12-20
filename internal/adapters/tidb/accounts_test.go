@@ -1,38 +1,29 @@
-package tidb
+package tidb_test
 
 import (
 	"errors"
-	"os"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
+
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/internal/testenv"
 )
 
 func TestTiDBAccountChangesQueueDigests(t *testing.T) {
-	dsn := os.Getenv("TACK_TEST_TIDB_DSN")
-	if dsn == "" {
-		t.Skip("set TACK_TEST_TIDB_DSN to a disposable TiDB instance")
-	}
-
+	dsn := testenv.TiDB(t)
 	ctx := t.Context()
-	if err := Migrate(ctx, dsn); err != nil {
-		t.Fatal(err)
-	}
-
-	admin, err := NewPool(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = admin.Close() })
+	admin := testenv.TiDBPool(t, dsn)
 
 	app := integrationRoleLogin(t, dsn, "tack_app")
-	users, tokens, members := NewUserRepo(app), NewTokenRepo(app), NewOrgMemberRepo(app)
+	users, tokens, members := tidb.NewUserRepo(app), tidb.NewTokenRepo(app), tidb.NewOrgMemberRepo(
+		app,
+	)
 	actor := audit.Actor{Type: audit.ActorSystem, ID: uuid.New()}
 	operation, err := audit.NewMutationOperation(actor, audit.SourceSystem, "tidb.account.test")
 	if err != nil {

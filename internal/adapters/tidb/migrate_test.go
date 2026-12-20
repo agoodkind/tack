@@ -1,70 +1,34 @@
-package tidb
+package tidb_test
 
 import (
 	"context"
 	"database/sql"
 	"errors"
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/internal/testenv"
 )
 
-func TestConnectionConfigClearsDefaultDatabase(t *testing.T) {
-	t.Parallel()
-
-	config, err := connectionConfig(
-		"tack_audit_publisher:fixture_secret_01@tcp(tack-tidb:4000)/tack?tls=false",
-	)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	if config.DBName != "" {
-		t.Fatalf("DBName = %q, want empty", config.DBName)
-	}
-
-	if !config.ParseTime {
-		t.Fatal("ParseTime = false, want true")
-	}
-
-	if got := config.Params["time_zone"]; got != "'+00:00'" {
-		t.Fatalf("time_zone = %q, want %q", got, "'+00:00'")
-	}
-
-	if got := config.Params["tidb_txn_mode"]; got != "'pessimistic'" {
-		t.Fatalf("tidb_txn_mode = %q, want %q", got, "'pessimistic'")
-	}
-}
+const testAccountDatabase = "tack"
 
 func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
-	dsn := os.Getenv("TACK_TEST_TIDB_DSN")
-	if dsn == "" {
-		t.Skip("set TACK_TEST_TIDB_DSN to a disposable TiDB instance")
-	}
-
+	dsn := testenv.TiDB(t)
 	ctx := t.Context()
-	if err := Migrate(ctx, dsn); err != nil {
-		t.Fatal(err)
-	}
-
-	if err := Migrate(ctx, dsn); err != nil {
+	if err := tidbmigration.Migrate(ctx, dsn); err != nil {
 		t.Fatalf("repeat migration: %v", err)
 	}
 
-	present, version, err := AppliedVersion(ctx, dsn)
+	present, version, err := tidbmigration.AppliedVersion(ctx, dsn)
 	if err != nil || !present || version != 5 {
 		t.Fatalf("migration history = %t, %d, %v", present, version, err)
 	}
 
-	admin, err := NewPool(ctx, dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = admin.Close() })
+	admin := testenv.TiDBPool(t, dsn)
 
 	var groupCount int
 	if err := admin.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.outbox_groups").Scan(
@@ -115,7 +79,7 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	parsedDSN.DBName = accountDatabase
+	parsedDSN.DBName = testAccountDatabase
 	dsnWithTackDB := parsedDSN.FormatDSN()
 
 	reader := integrationRoleLogin(t, dsnWithTackDB, "tack_audit_reader")
@@ -164,24 +128,14 @@ func integrationRoleLogin(t *testing.T, dsn, role string) *sql.DB {
 func integrationLogin(t *testing.T, dsn string, grants func(string) []string) *sql.DB {
 	t.Helper()
 	ctx := t.Context()
-	config, err := connectionConfig(dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	admin, err := openPool(ctx, config)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(func() { _ = admin.Close() })
+	admin := testenv.TiDBPool(t, dsn)
 
 	name := "qa_" + uuid.New().String()[:8]
 	password := uuid.NewString()
 	identity := fmt.Sprintf("'%s'@'%%'", name)
 	create := fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, password)
 	if _, err := admin.ExecContext(ctx, create); err != nil {
-		t.Fatal("create disposable SQL login")
+		t.Fatalf("create disposable SQL login: %v", err)
 	}
 
 	t.Cleanup(func() {
@@ -199,13 +153,12 @@ func integrationLogin(t *testing.T, dsn string, grants func(string) []string) *s
 		}
 	}
 
-	config.User, config.Passwd = name, password
-	app, err := openPool(ctx, config)
+	parsed, err := mysql.ParseDSN(dsn)
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	t.Cleanup(func() { _ = app.Close() })
+	parsed.User, parsed.Passwd = name, password
 
-	return app
+	return testenv.TiDBPool(t, parsed.FormatDSN())
 }
