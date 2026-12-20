@@ -1,0 +1,16 @@
+name: Set up Tack server CI runner
+description: Install FoundationDB and Go for Tack server CI jobs.
+
+runs:
+  using: composite
+  steps:
+    - name: Install FoundationDB client
+      uses: foundationdb-rs/foundationdb-actions-install@main
+      with:
+        version: "7.4.6"
+
+    - name: Set up Go
+      uses: actions/setup-go@v7
+      with:
+        go-version-file: go.mod
+        cache-dependency-path: go.sum

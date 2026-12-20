@@ -1,0 +1,21 @@
+name: Install golangci-lint
+description: Install the golangci-lint binary and export GOLANGCI_LINT.
+
+runs:
+  using: composite
+  steps:
+    - name: Install golangci-lint binary
+      uses: golangci/golangci-lint-action@v9
+      env:
+        GOBIN: ${{ runner.temp }}/go-mk-golangci-bin
+      with:
+        version: v2.16.0
+        install-mode: binary
+        install-only: true
+        skip-cache: true
+
+    - name: Select installed golangci-lint
+      shell: bash
+      run: |
+        golangci_lint="$(command -v golangci-lint)"
+        printf 'GOLANGCI_LINT=%s\n' "$golangci_lint" >> "$GITHUB_ENV"

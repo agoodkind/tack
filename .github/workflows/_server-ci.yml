@@ -1,0 +1,53 @@
+name: Server CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  quality:
+    name: Quality
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/server-setup
+      - uses: ./.github/actions/install-golangci-lint
+      - name: Run build-check quality gate
+        uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+        with:
+          gate: build-check
+
+  test:
+    name: Test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/server-setup
+      - name: Run unit tests
+        uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+        with:
+          gate: test
+
+  build:
+    name: Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/server-setup
+      - name: Build server binary
+        run: make build
