@@ -11,8 +11,6 @@ import (
 	"goodkind.io/tack/internal/audit"
 )
 
-const copyPageSize = 128
-
 var (
 	errCopyConnections   = errors.New("TiDB audit copy requires at least two target connections")
 	errCopySourcePending = errors.New("drain YugabyteDB audit work before copying")
@@ -28,8 +26,9 @@ type TableCopy struct {
 
 // Copy previews or copies YugabyteDB accounts and audit history into TiDB.
 //
-// Callers must stop source and target writers before calling Copy. Copy reads a
-// consistent source snapshot and commits one target page at a time.
+// Callers must stop source and target writers before calling Copy. Copy reads
+// each table from a read-only source snapshot and commits one target page at a
+// time.
 //
 //   - With execute=false and 200 source rows versus 128 target rows, Copy
 //     reports both counts without inserting the remaining rows.
@@ -42,17 +41,7 @@ func Copy(
 	target *sql.DB,
 	execute bool,
 ) ([]TableCopy, error) {
-	transaction, err := source.BeginTx(
-		ctx,
-		pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly},
-	)
-	if err != nil {
-		return nil, databaseFailure("open YugabyteDB read-only snapshot", err)
-	}
-
-	defer func() { _ = transaction.Rollback(ctx) }()
-
-	if err := requireDrainedSource(ctx, transaction); err != nil {
+	if err := requireDrainedSource(ctx, source); err != nil {
 		return nil, err
 	}
 
@@ -69,12 +58,16 @@ func Copy(
 	report := make([]TableCopy, 0, len(tables))
 
 	for _, table := range tables {
-		result, err := copyTableRows(ctx, transaction, target, table, execute)
+		result, err := copyTableRows(ctx, source, target, table, execute)
 		if err != nil {
 			return report, err
 		}
 
 		report = append(report, result)
+	}
+
+	if err := requireDrainedSource(ctx, source); err != nil {
+		return report, err
 	}
 
 	if execute {
@@ -83,11 +76,11 @@ func Copy(
 		}
 	}
 
-	if err := transaction.Commit(ctx); err != nil {
-		return report, databaseFailure("close YugabyteDB snapshot", err)
-	}
-
 	return report, nil
+}
+
+func sourceSnapshotOptions() pgx.TxOptions {
+	return pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly}
 }
 
 func lockCopy(ctx context.Context, target *sql.DB) (*sql.Tx, error) {
@@ -117,28 +110,33 @@ func lockCopy(ctx context.Context, target *sql.DB) (*sql.Tx, error) {
 	return transaction, nil
 }
 
-func requireDrainedSource(ctx context.Context, source pgx.Tx) error {
+func requireDrainedSource(ctx context.Context, source *pgxpool.Pool) error {
 	const query = `
 		SELECT
-			EXISTS (SELECT 1 FROM public.ops_outbox),
-			EXISTS (SELECT 1 FROM public.ops_outbox_parts),
-			EXISTS (SELECT 1 FROM public.ops_read_state WHERE outcome IS NULL OR published_at IS NULL),
-			EXISTS (SELECT 1 FROM audit.event_assemblies),
-			EXISTS (SELECT 1 FROM audit.event_assembly_parts)
+			EXISTS (SELECT 1 FROM public.ops_outbox)
+			OR EXISTS (SELECT 1 FROM public.ops_outbox_parts)
+			OR EXISTS (SELECT 1 FROM public.ops_read_state WHERE outcome IS NULL OR published_at IS NULL)
+			OR EXISTS (SELECT 1 FROM audit.event_assemblies)
+			OR EXISTS (SELECT 1 FROM audit.event_assembly_parts)
 	`
-	var queue, parts, reads, assemblies, assemblyParts bool
-	if err := source.QueryRow(ctx, query).Scan(
-		&queue,
-		&parts,
-		&reads,
-		&assemblies,
-		&assemblyParts,
-	); err != nil {
+	transaction, err := source.BeginTx(ctx, sourceSnapshotOptions())
+	if err != nil {
+		return databaseFailure("open YugabyteDB read-only snapshot", err)
+	}
+
+	defer func() { _ = transaction.Rollback(ctx) }()
+
+	var pending bool
+	if err := transaction.QueryRow(ctx, query).Scan(&pending); err != nil {
 		return databaseFailure("check YugabyteDB audit drain", err)
 	}
 
-	if queue || parts || reads || assemblies || assemblyParts {
+	if pending {
 		return errCopySourcePending
+	}
+
+	if err := transaction.Commit(ctx); err != nil {
+		return databaseFailure("close YugabyteDB snapshot", err)
 	}
 
 	return nil
@@ -146,24 +144,18 @@ func requireDrainedSource(ctx context.Context, source pgx.Tx) error {
 
 func copyTableRows(
 	ctx context.Context,
-	source pgx.Tx,
+	source *pgxpool.Pool,
 	target *sql.DB,
 	table copyTable,
 	execute bool,
 ) (TableCopy, error) {
 	result := TableCopy{Table: table.target, Source: 0, Target: 0}
-	if err := source.QueryRow(ctx, "SELECT count(*) FROM "+table.source).Scan(
-		&result.Source,
-	); err != nil {
-		return result, databaseFailure("count YugabyteDB "+table.source, err)
+	sourceCount, err := readSourceTable(ctx, source, target, table, execute)
+	if err != nil {
+		return result, err
 	}
 
-	if execute {
-		if err := copyPages(ctx, source, target, table); err != nil {
-			return result, err
-		}
-	}
-
+	result.Source = sourceCount
 	if err := target.QueryRowContext(ctx, "SELECT count(*) FROM "+table.target).Scan(
 		&result.Target,
 	); err != nil {
@@ -184,4 +176,37 @@ func copyTableRows(
 	}
 
 	return result, nil
+}
+
+func readSourceTable(
+	ctx context.Context,
+	source *pgxpool.Pool,
+	target *sql.DB,
+	table copyTable,
+	execute bool,
+) (int64, error) {
+	transaction, err := source.BeginTx(ctx, sourceSnapshotOptions())
+	if err != nil {
+		return 0, databaseFailure("open YugabyteDB read-only snapshot", err)
+	}
+
+	defer func() { _ = transaction.Rollback(ctx) }()
+
+	var sourceCount int64
+	if execute {
+		sourceCount, err = copyPages(ctx, transaction, target, table)
+		if err != nil {
+			return 0, err
+		}
+	} else if err := transaction.QueryRow(ctx, "SELECT count(*) FROM "+table.source).Scan(
+		&sourceCount,
+	); err != nil {
+		return 0, databaseFailure("count YugabyteDB "+table.source, err)
+	}
+
+	if err := transaction.Commit(ctx); err != nil {
+		return sourceCount, databaseFailure("close YugabyteDB snapshot", err)
+	}
+
+	return sourceCount, nil
 }

@@ -3,6 +3,7 @@ package auditmigration
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -166,4 +167,137 @@ func requireCopySuccess(t *testing.T, err error) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestStatementBuilders(t *testing.T) {
+	t.Parallel()
+
+	users := findHistoricalTable(t, "tack.users")
+	events := findHistoricalTable(t, "audit.events")
+
+	for _, table := range []copyTable{users, events} {
+		query := table.sourceSelect()
+		if !strings.HasPrefix(query, "SELECT ") ||
+			!strings.HasSuffix(query, " FROM "+table.source) {
+			t.Fatalf("unexpected sourceSelect for %s: %s", table.source, query)
+		}
+
+		if strings.Contains(query, "ORDER BY") || strings.Contains(query, "WHERE") ||
+			strings.Contains(query, "LIMIT") {
+			t.Fatalf("sourceSelect for %s must not sort, filter, or limit: %s", table.source, query)
+		}
+	}
+
+	wantUsersInsert := "INSERT INTO tack.users " +
+		"(`id`, `email`, `display_name`, `avatar_url`, `is_active`, `created_at`, `updated_at`) " +
+		"VALUES (UNHEX(?), ?, ?, ?, ?, ?, ?), (UNHEX(?), ?, ?, ?, ?, ?, ?) " +
+		"ON DUPLICATE KEY UPDATE `id` = `id`"
+	if got := users.targetInsertBatch(2); got != wantUsersInsert {
+		t.Fatalf("users targetInsertBatch:\ngot:  %s\nwant: %s", got, wantUsersInsert)
+	}
+
+	eventsInsert := events.targetInsertBatch(2)
+	if !strings.HasPrefix(eventsInsert, "INSERT INTO audit.events (`org_id`, ") ||
+		!strings.HasSuffix(eventsInsert, " ON DUPLICATE KEY UPDATE `org_id` = `org_id`") ||
+		strings.Count(eventsInsert, "), (") != 1 {
+		t.Fatalf("unexpected events targetInsertBatch: %s", eventsInsert)
+	}
+
+	wantUsersVerifySuffix := " FROM tack.users WHERE `id` IN (UNHEX(?), UNHEX(?))"
+	if got := users.targetVerifyBatch(2); !strings.HasSuffix(got, wantUsersVerifySuffix) {
+		t.Fatalf("users targetVerifyBatch:\ngot:  %s\nwant suffix: %s", got, wantUsersVerifySuffix)
+	}
+
+	wantEventsVerifySuffix := " FROM audit.events WHERE (`org_id`, `shard`, `event_time`, `seq`, `event_id`) " +
+		"IN ((UNHEX(?), ?, ?, ?, UNHEX(?)), (UNHEX(?), ?, ?, ?, UNHEX(?)))"
+	if got := events.targetVerifyBatch(2); !strings.HasSuffix(got, wantEventsVerifySuffix) {
+		t.Fatalf(
+			"events targetVerifyBatch:\ngot:  %s\nwant suffix: %s",
+			got,
+			wantEventsVerifySuffix,
+		)
+	}
+}
+
+func TestRowKeyAndVerifyPageRows(t *testing.T) {
+	t.Parallel()
+
+	nullField := sql.NullString{String: "", Valid: false}
+	emptyField := sql.NullString{String: "", Valid: true}
+	if rowKey([]sql.NullString{nullField}) == rowKey([]sql.NullString{emptyField}) {
+		t.Fatal("rowKey collided NULL with empty string")
+	}
+
+	firstSplit := rowKey([]sql.NullString{{String: "ab", Valid: true}, {String: "c", Valid: true}})
+	secondSplit := rowKey([]sql.NullString{{String: "a", Valid: true}, {String: "bc", Valid: true}})
+	if firstSplit == secondSplit {
+		t.Fatal("rowKey collided different column boundaries")
+	}
+
+	users := findHistoricalTable(t, "tack.users")
+	sourceRow := []sql.NullString{
+		{String: "00112233445566778899aabbccddeeff", Valid: true},
+		{String: "alice@example.com", Valid: true},
+		nullField,
+		nullField,
+		{String: "1", Valid: true},
+		{String: "2026-01-01 00:00:00.000000", Valid: true},
+		{String: "2026-01-01 00:00:00.000000", Valid: true},
+	}
+	matching := map[string][]sql.NullString{rowKey(sourceRow[:1]): sourceRow}
+	requireCopySuccess(
+		t,
+		verifyPageRows(t.Context(), users, [][]sql.NullString{sourceRow}, matching),
+	)
+
+	missingErr := verifyPageRows(
+		t.Context(),
+		users,
+		[][]sql.NullString{sourceRow},
+		map[string][]sql.NullString{},
+	)
+	if !errors.Is(missingErr, errCopyConflict) ||
+		!strings.Contains(missingErr.Error(), "matches another row's unique key") {
+		t.Fatalf("missing target row error = %v", missingErr)
+	}
+
+	changedEmail := append([]sql.NullString(nil), sourceRow...)
+	changedEmail[1] = sql.NullString{String: "bob@example.com", Valid: true}
+	emailErr := verifyPageRows(
+		t.Context(),
+		users,
+		[][]sql.NullString{sourceRow},
+		map[string][]sql.NullString{rowKey(sourceRow[:1]): changedEmail},
+	)
+	if !errors.Is(emailErr, errCopyConflict) ||
+		!strings.Contains(emailErr.Error(), "in column email") {
+		t.Fatalf("changed email error = %v", emailErr)
+	}
+
+	emptyDisplayName := append([]sql.NullString(nil), sourceRow...)
+	emptyDisplayName[2] = emptyField
+	nullErr := verifyPageRows(
+		t.Context(),
+		users,
+		[][]sql.NullString{sourceRow},
+		map[string][]sql.NullString{rowKey(sourceRow[:1]): emptyDisplayName},
+	)
+	if !errors.Is(nullErr, errCopyConflict) ||
+		!strings.Contains(nullErr.Error(), "in column display_name") {
+		t.Fatalf("null versus empty display_name error = %v", nullErr)
+	}
+}
+
+func findHistoricalTable(t *testing.T, target string) copyTable {
+	t.Helper()
+
+	for _, table := range historicalTables() {
+		if table.target == target {
+			return table
+		}
+	}
+
+	t.Fatalf("historicalTables omitted %s", target)
+
+	return copyTable{}
 }
