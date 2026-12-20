@@ -2,9 +2,11 @@ package audit
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"database/sql"
 	"fmt"
+	"slices"
 
 	"github.com/google/uuid"
 )
@@ -12,6 +14,26 @@ import (
 type auditChainKey struct {
 	organization uuid.UUID
 	shard        int16
+}
+
+func sortedTiDBChainKeys(heads map[auditChainKey]chainHead) []auditChainKey {
+	keys := make([]auditChainKey, 0, len(heads))
+	for key := range heads {
+		keys = append(keys, key)
+	}
+
+	slices.SortFunc(
+		keys,
+		func(left, right auditChainKey) int {
+			if order := bytes.Compare(left.organization[:], right.organization[:]); order != 0 {
+				return order
+			}
+
+			return cmp.Compare(left.shard, right.shard)
+		},
+	)
+
+	return keys
 }
 
 func readTiDBChainHeads(
