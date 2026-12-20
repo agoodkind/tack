@@ -140,3 +140,11 @@ func recordTiDBTokenUse(
 
 	return nil
 }
+
+func nullableJSON(value json.RawMessage) []byte {
+	if len(value) == 0 {
+		return nil
+	}
+
+	return value
+}

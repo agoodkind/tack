@@ -65,7 +65,6 @@ type datagenSeedLedgerVerbsOutput struct {
 func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	ctx := t.Context()
 	adminDSN := testenv.TiDB(t)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
@@ -74,7 +73,6 @@ func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditReaderDSN = readerLoginDSN(t, admin, adminDSN)
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.ledger-verbs-test-" + uuid.NewString()[:8]

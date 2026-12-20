@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 )
@@ -14,9 +15,21 @@ func actorRedactorFor(cfg *config.Config) ActorRedactor {
 	if cfg.AuditReaderDSN == "" || cfg.AuditRedactorDSN == "" {
 		return nil
 	}
+
 	return func(ctx context.Context, orgID, actorID uuid.UUID) (audit.ActorRedaction, error) {
-		reader, err := audit.NewReader(ctx, cfg.AuditReaderDSN)
+		readerPool, err := tidb.NewPool(ctx, cfg.AuditReaderDSN)
 		if err != nil {
+			return audit.ActorRedaction{}, loggedError(
+				ctx,
+				"qa datagen: open TiDB reader pool from AUDIT_READER_DSN",
+				err,
+			)
+		}
+
+		reader, err := audit.NewTiDBReader(ctx, readerPool)
+		if err != nil {
+			_ = readerPool.Close()
+
 			return audit.ActorRedaction{}, loggedError(
 				ctx,
 				"qa datagen: open audit reader from AUDIT_READER_DSN",
@@ -24,15 +37,29 @@ func actorRedactorFor(cfg *config.Config) ActorRedactor {
 			)
 		}
 		defer reader.Close()
-		redactor, err := audit.NewRedactor(ctx, cfg.AuditRedactorDSN)
+
+		redactorPool, err := tidb.NewPool(ctx, cfg.AuditRedactorDSN)
 		if err != nil {
+			return audit.ActorRedaction{}, loggedError(
+				ctx,
+				"qa datagen: open TiDB redactor pool from AUDIT_REDACTOR_DSN",
+				err,
+			)
+		}
+
+		redactor, err := audit.NewTiDBRedactor(ctx, redactorPool)
+		if err != nil {
+			_ = redactorPool.Close()
+
 			return audit.ActorRedaction{}, loggedError(ctx, "qa datagen: open audit redactor", err)
 		}
 		defer redactor.Close()
+
 		redaction, err := audit.RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
 		if err != nil {
 			return audit.ActorRedaction{}, loggedError(ctx, "qa datagen: redact actor", err)
 		}
+
 		return redaction, nil
 	}
 }

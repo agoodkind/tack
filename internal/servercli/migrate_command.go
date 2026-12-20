@@ -11,9 +11,7 @@ import (
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/migrations"
 )
 
 // migrateInput contains the inputs for a migration run. A zero flag value does
@@ -116,26 +114,13 @@ func runMigrations(
 	steps audit.StepRecorder,
 ) (audit.OutcomeDetails, error) {
 	guard := schemastatus.Guard{ExpectFrom: int64(in.ExpectFrom), To: int64(in.To)}
-	var applied int64
-	var details audit.OutcomeDetails
-	var err error
-	if factory.Cfg.SQLBackend == config.SQLBackendTiDB {
-		applied, details, err = schemastatus.ApplyTiDBRecorded(
-			ctx,
-			factory.Cfg.DatabaseURL,
-			guard,
-			steps,
-		)
-	} else {
-		applied, details, err = schemastatus.ApplyRecorded(
-			ctx,
-			factory.Cfg.DatabaseURL,
-			migrations.FS,
-			guard,
-			steps,
-		)
-	}
 
+	applied, details, err := schemastatus.ApplyTiDBRecorded(
+		ctx,
+		factory.Cfg.DatabaseURL,
+		guard,
+		steps,
+	)
 	if err != nil {
 		slog.ErrorContext(ctx, "migrate.failed", slog.String("err", err.Error()))
 
@@ -192,19 +177,7 @@ func readMigrationStatus(
 	factory *cli.Factory,
 	jsonOutput bool,
 ) (audit.OperatorReadOutput, error) {
-	var output audit.OperatorReadOutput
-	var err error
-	if factory.Cfg.SQLBackend == config.SQLBackendTiDB {
-		output, err = schemastatus.ReadTiDBOutput(ctx, factory.Cfg.DatabaseURL, jsonOutput)
-	} else {
-		output, err = schemastatus.ReadOutput(
-			ctx,
-			factory.Cfg.DatabaseURL,
-			migrations.FS,
-			jsonOutput,
-		)
-	}
-
+	output, err := schemastatus.ReadTiDBOutput(ctx, factory.Cfg.DatabaseURL, jsonOutput)
 	if err != nil {
 		slog.ErrorContext(ctx, "migrate.status_failed", slog.Any("err", err))
 

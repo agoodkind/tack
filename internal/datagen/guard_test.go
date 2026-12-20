@@ -10,7 +10,7 @@ import (
 func TestValidateTargetRejectsEmptyAllowTarget(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{
-		DatabaseURL: "postgres://user@yugabyte/tack",
+		DatabaseURL: "user@tcp(tidb:4000)/tack",
 	}
 	err := ValidateTarget(cfg)
 	if err == nil || !strings.Contains(err.Error(), "TACK_DATAGEN_ALLOW_TARGET") {
@@ -21,7 +21,7 @@ func TestValidateTargetRejectsEmptyAllowTarget(t *testing.T) {
 func TestValidateTargetAllowsQA(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{
-		DatabaseURL:        "postgres://user@yugabyte/tack",
+		DatabaseURL:        "user@tcp(tidb:4000)/tack",
 		DatagenAllowTarget: " QA ",
 	}
 	if err := ValidateTarget(cfg); err != nil {
@@ -39,37 +39,27 @@ func TestValidateTargetRejectsProductionDespiteAllowTarget(t *testing.T) {
 		{
 			name:      "database hostname",
 			configure: setDatabaseURL,
-			value:     "postgres://user@tack.home.goodkind.io/tack",
+			value:     "user@tcp(tack.home.goodkind.io:4000)/tack",
 		},
 		{
 			name:      "database IPv6",
 			configure: setDatabaseURL,
-			value:     "postgres://user@[3d06:bad:b01::117]/tack",
+			value:     "user@tcp([3d06:bad:b01::117]:4000)/tack",
 		},
 		{
 			name:      "database expanded IPv6",
 			configure: setDatabaseURL,
-			value:     "postgres://user@[3d06:0bad:0b01:0:0:0:0:117]/tack",
-		},
-		{
-			name:      "audit writer",
-			configure: setAuditWriterDSN,
-			value:     "postgres://user@tack.home.goodkind.io/tack",
+			value:     "user@tcp([3d06:0bad:0b01:0:0:0:0:117]:4000)/tack",
 		},
 		{
 			name:      "audit reader",
 			configure: setAuditReaderDSN,
-			value:     "postgres://user@tack.home.goodkind.io/tack",
+			value:     "user@tcp(tack.home.goodkind.io:4000)/tack",
 		},
 		{
 			name:      "audit redactor",
 			configure: setAuditRedactorDSN,
-			value:     "postgres://user@tack.home.goodkind.io/tack",
-		},
-		{
-			name:      "audit operator",
-			configure: setAuditOperatorDSN,
-			value:     "postgres://user@tack.home.goodkind.io/tack",
+			value:     "user@tcp(tack.home.goodkind.io:4000)/tack",
 		},
 		{
 			name:      "audit Kafka",
@@ -82,7 +72,7 @@ func TestValidateTargetRejectsProductionDespiteAllowTarget(t *testing.T) {
 			testCase.name,
 			func(t *testing.T) {
 				cfg := &config.Config{
-					DatabaseURL:        "postgres://user@yugabyte/tack",
+					DatabaseURL:        "user@tcp(tidb:4000)/tack",
 					DatagenAllowTarget: "qa",
 				}
 				testCase.configure(cfg, testCase.value)
@@ -97,13 +87,9 @@ func TestValidateTargetRejectsProductionDespiteAllowTarget(t *testing.T) {
 
 func setDatabaseURL(cfg *config.Config, value string) { cfg.DatabaseURL = value }
 
-func setAuditWriterDSN(cfg *config.Config, value string) { cfg.AuditWriterDSN = value }
-
 func setAuditReaderDSN(cfg *config.Config, value string) { cfg.AuditReaderDSN = value }
 
 func setAuditRedactorDSN(cfg *config.Config, value string) { cfg.AuditRedactorDSN = value }
-
-func setAuditOperatorDSN(cfg *config.Config, value string) { cfg.AuditOperatorDSN = value }
 
 func setAuditKafkaBrokers(cfg *config.Config, value string) {
 	cfg.AuditKafkaBrokers = value
@@ -112,7 +98,7 @@ func setAuditKafkaBrokers(cfg *config.Config, value string) {
 func TestValidateTargetRejectsUnknownAllowTarget(t *testing.T) {
 	t.Parallel()
 	cfg := &config.Config{
-		DatabaseURL:        "postgres://user@yugabyte/tack",
+		DatabaseURL:        "user@tcp(tidb:4000)/tack",
 		DatagenAllowTarget: "staging",
 	}
 	if err := ValidateTarget(cfg); err == nil {

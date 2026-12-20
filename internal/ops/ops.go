@@ -1,7 +1,7 @@
 // Package ops registers and runs maintenance operations against Tack stores.
 // The CLI selects operations by lowercase, dot-separated names such as
 // reindex and backfill.default_children. Run initializes shared
-// configuration, a Postgres pool, and FDB stores before execution, then
+// configuration, a TiDB pool, and FDB stores before execution, then
 // closes the environment.
 package ops
 
@@ -12,7 +12,6 @@ import (
 	"log/slog"
 	"sort"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
@@ -36,11 +35,9 @@ type Operation struct {
 }
 
 // Env provides shared dependencies for an operation. NewEnv opens Stores and
-// the configured SQL pool (Pool for YugabyteDB, TiDB for TiDB); Env.Close
-// releases the open SQL pool after execution.
+// the TiDB SQL pool; Env.Close releases the open SQL pool after execution.
 type Env struct {
 	Cfg    *config.Config
-	Pool   *pgxpool.Pool
 	TiDB   *sql.DB
 	Stores *fdbadapter.Stores
 	Log    *slog.Logger
@@ -53,20 +50,20 @@ func (e *Env) Close() {
 		return
 	}
 
-	closeEnvSQL(e.Pool, e.TiDB)
+	closeEnvSQL(e.TiDB)
 }
 
-// NewEnv opens the configured SQL pool and FDB stores for op use. Callers must
+// NewEnv opens the TiDB SQL pool and FDB stores for op use. Callers must
 // Close the returned env.
 func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
-	pool, tidbPool, err := openEnvSQL(ctx, cfg)
+	tidbPool, err := openEnvSQL(ctx, cfg)
 	if err != nil {
 		return nil, err
 	}
 
 	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
-		closeEnvSQL(pool, tidbPool)
+		closeEnvSQL(tidbPool)
 		return nil, fmt.Errorf("foundationdb: %w", err)
 	}
 
@@ -76,7 +73,6 @@ func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
 
 	return &Env{
 		Cfg:    cfg,
-		Pool:   pool,
 		TiDB:   tidbPool,
 		Stores: stores,
 		Log:    slog.Default(),

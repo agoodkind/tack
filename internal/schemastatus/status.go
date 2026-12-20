@@ -14,7 +14,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/pressly/goose/v3"
 
 	"goodkind.io/tack/internal/version"
@@ -131,20 +130,6 @@ func Available(ctx context.Context, migrationsFS fs.FS) ([]Migration, error) {
 	return available, nil
 }
 
-// Read reports the migration state of the database at dsn in one read-only
-// transaction. It uses to_regclass to check whether the goose version table
-// exists and considers only rows with is_applied when reading the highest
-// applied version.
-func Read(ctx context.Context, dsn string, migrationsFS fs.FS) (Status, error) {
-	return readStatus(
-		ctx,
-		migrationsFS,
-		func() (bool, int64, error) {
-			return readApplied(ctx, dsn)
-		},
-	)
-}
-
 func readStatus(
 	ctx context.Context,
 	migrationsFS fs.FS,
@@ -182,85 +167,4 @@ func readStatus(
 		Pending:               pending,
 		ImageCommit:           version.Commit(),
 	}, nil
-}
-
-func readApplied(ctx context.Context, dsn string) (bool, int64, error) {
-	table := goose.DefaultTablename
-	connection, err := pgx.Connect(ctx, dsn)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"schemastatus.connect_failed",
-			slog.String("table", table),
-			slog.String("err", err.Error()),
-		)
-
-		return false, 0, fmt.Errorf("connect to read the migration table %s: %w", table, err)
-	}
-
-	defer func() { _ = connection.Close(context.WithoutCancel(ctx)) }()
-	transaction, err := connection.BeginTx(ctx, pgx.TxOptions{AccessMode: pgx.ReadOnly})
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"schemastatus.begin_failed",
-			slog.String("table", table),
-			slog.String("err", err.Error()),
-		)
-
-		return false, 0, fmt.Errorf(
-			"begin the read-only read of the migration table %s: %w",
-			table,
-			err,
-		)
-	}
-
-	defer func() { _ = transaction.Rollback(context.WithoutCancel(ctx)) }()
-	var present bool
-	if err := transaction.QueryRow(ctx, `SELECT to_regclass($1) IS NOT NULL`, table).Scan(
-		&present,
-	); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"schemastatus.table_check_failed",
-			slog.String("table", table),
-			slog.String("err", err.Error()),
-		)
-
-		return false, 0, fmt.Errorf("check for the migration table %s: %w", table, err)
-	}
-
-	var applied int64
-	if present {
-		query := `SELECT COALESCE(max(version_id), 0) FROM ` + pgx.Identifier{
-			table,
-		}.Sanitize() + ` WHERE is_applied`
-		if err := transaction.QueryRow(ctx, query).Scan(&applied); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"schemastatus.version_read_failed",
-				slog.String("table", table),
-				slog.String("err", err.Error()),
-			)
-
-			return false, 0, fmt.Errorf("read the applied version from %s: %w", table, err)
-		}
-	}
-
-	if err := transaction.Commit(ctx); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"schemastatus.commit_failed",
-			slog.String("table", table),
-			slog.String("err", err.Error()),
-		)
-
-		return false, 0, fmt.Errorf(
-			"end the read-only read of the migration table %s: %w",
-			table,
-			err,
-		)
-	}
-
-	return present, applied, nil
 }

@@ -8,7 +8,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
@@ -18,60 +17,6 @@ import (
 // processing. The consumer derives chain shards from payloads independently
 // of this throughput setting (TACK-305).
 const auditTopicPartitions = 256
-
-// pingYugabyteReadyCapWait caps the backoff between Yugabyte readiness pings.
-const pingYugabyteReadyCapWait = 5 * time.Second
-
-// pingYugabyteUntilReady retries with capped linear backoff until connection
-// succeeds or ctx ends. Fresh deployments may start before ops audit seed-roles
-// creates logins. The retry loop permits role initialization without crash
-// loops; failed attempts log at Warn (TACK-301).
-func pingYugabyteUntilReady(ctx context.Context, pool *pgxpool.Pool) error {
-	attempts := 0
-
-	for {
-		attempts++
-		err := pool.Ping(ctx)
-		if err == nil {
-			break
-		}
-
-		if ctx.Err() != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.consumer.yugabyte_ping_failed",
-				slog.String("err", err.Error()),
-			)
-
-			return fmt.Errorf("audit consumer yugabyte ping: %w", err)
-		}
-
-		wait := min(time.Duration(attempts)*time.Second, pingYugabyteReadyCapWait)
-		slog.WarnContext(
-			ctx,
-			"audit.consumer.yugabyte_not_ready",
-			slog.Int("attempt", attempts),
-			slog.String("err", err.Error()),
-		)
-		select {
-		case <-ctx.Done():
-			slog.ErrorContext(
-				ctx,
-				"audit.consumer.yugabyte_ping_failed",
-				slog.String("err", ctx.Err().Error()),
-			)
-
-			return fmt.Errorf("audit consumer yugabyte ping: %w", ctx.Err())
-		case <-time.After(wait):
-		}
-	}
-
-	if attempts > 1 {
-		slog.InfoContext(ctx, "audit.consumer.yugabyte_ready", slog.Int("attempts", attempts))
-	}
-
-	return nil
-}
 
 // retentionConfigKey controls how long the broker retains records, including
 // records the consumer has not committed.

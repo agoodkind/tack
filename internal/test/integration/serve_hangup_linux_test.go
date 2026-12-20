@@ -9,7 +9,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -30,7 +29,6 @@ func TestServeExitsOnHangup(t *testing.T) {
 	serverLog := filepath.Join(logs, "tack.jsonl")
 	environment := append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+ledger,
 		"FDB_CLUSTER_FILE="+testenv.FreshFoundationDB(t),
 		"ENV=development",

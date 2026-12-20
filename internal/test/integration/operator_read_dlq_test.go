@@ -48,7 +48,6 @@ func TestOperatorReadDLQSummary(t *testing.T) {
 	})
 	tidbDSN := testenv.TiDB(t)
 	cfg := &config.Config{
-		SQLBackend:     config.SQLBackendTiDB,
 		DatabaseURL:    tidbDSN,
 		AuditReaderDSN: tidbDSN,
 	}

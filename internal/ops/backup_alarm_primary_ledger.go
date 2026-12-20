@@ -15,6 +15,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -51,8 +52,21 @@ func sleepBackupAlarmGrace(ctx context.Context, grace time.Duration) {
 // openBackupAlarmLedger opens AUDIT_READER_DSN and logs transport failures.
 // The caller separately records the resulting alarm decision.
 func openBackupAlarmLedger(ctx context.Context, cfg *config.Config) (backupAlarmLedger, error) {
-	reader, err := audit.NewReader(ctx, cfg.AuditReaderDSN)
+	pool, err := tidb.NewPool(ctx, cfg.AuditReaderDSN)
 	if err != nil {
+		wrapped := fmt.Errorf("open the TiDB ledger pool from AUDIT_READER_DSN: %w", err)
+		telemetry.L(ctx).WarnContext(
+			ctx,
+			"backup.staleness.ledger_open_failed",
+			slog.String("err", wrapped.Error()),
+		)
+
+		return nil, wrapped
+	}
+
+	reader, err := audit.NewTiDBReader(ctx, pool)
+	if err != nil {
+		_ = pool.Close()
 		wrapped := fmt.Errorf("open the ledger reader from AUDIT_READER_DSN: %w", err)
 		telemetry.L(ctx).WarnContext(
 			ctx,

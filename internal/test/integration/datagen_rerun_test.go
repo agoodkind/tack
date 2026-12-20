@@ -15,7 +15,6 @@ func auditedDatagenConfig(t *testing.T) *config.Config {
 	t.Helper()
 	cfg := harnessConfig(t)
 	cfg.AuditKafkaBrokers = ""
-	cfg.AuditWriterDSN = cfg.DatabaseURL
 	cfg.AuditAllowUnrecorded = false
 	cfg.AuditReadFlushInterval = 10 * time.Millisecond
 	return cfg

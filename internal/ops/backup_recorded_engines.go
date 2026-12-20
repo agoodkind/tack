@@ -22,14 +22,6 @@ type continuousBackupEvidence struct {
 
 func (continuousBackupEvidence) isStepEvidence() {}
 
-type snapshotScheduleEvidence struct {
-	Filter           string `json:"filter"`
-	IntervalMinutes  int    `json:"interval_minutes"`
-	RetentionMinutes int    `json:"retention_minutes"`
-}
-
-func (snapshotScheduleEvidence) isStepEvidence() {}
-
 // runBackupFDBContinuousInitRecorded runs fdb-continuous-init as one step.
 // It refuses to start when TACK_BACKUP_FDB_CONTINUOUS is false.
 func runBackupFDBContinuousInitRecorded(
@@ -64,38 +56,5 @@ func runBackupFDBContinuousInitRecorded(
 		steps,
 		step,
 		func(ctx context.Context) error { return RunBackupFDBContinuousInit(ctx, cfg) },
-	)
-}
-
-func runBackupYBPITRInitRecorded(
-	ctx context.Context,
-	cfg *config.Config,
-	steps audit.StepRecorder,
-) (audit.OutcomeDetails, error) {
-	if cfg.BackupYBImage == "" {
-		err := RunBackupYBPITRInit(ctx, cfg)
-		return commandOutcome(audit.OutcomeRefused, commandConfigCode, err), err
-	}
-
-	filter := "ysql." + cfg.YugabyteDB
-	evidence, err := encodeEvidence(
-		ctx,
-		snapshotScheduleEvidence{
-			Filter:           filter,
-			IntervalMinutes:  cfg.BackupYBPITRIntervalMinutes,
-			RetentionMinutes: cfg.BackupYBPITRRetentionMinutes,
-		},
-	)
-	if err != nil {
-		return commandOutcome(audit.OutcomeFailed, commandFailedCode, err), err
-	}
-
-	step := audit.ExternalStep(externalTarget("yugabyte/snapshot-schedule/"+filter), evidence)
-
-	return recordedStep(
-		ctx,
-		steps,
-		step,
-		func(ctx context.Context) error { return RunBackupYBPITRInit(ctx, cfg) },
 	)
 }

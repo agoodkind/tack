@@ -13,7 +13,7 @@ import (
 type subcommand string
 
 const (
-	subcommandLedger       subcommand = "ledger"
+	subcommandTiDB         subcommand = "tidb"
 	subcommandFoundationDB subcommand = "foundationdb"
 	subcommandOpenSearch   subcommand = "opensearch"
 	subcommandObjectStore  subcommand = "objectstore"
@@ -26,7 +26,7 @@ const (
 	subcommandDown         subcommand = "down"
 )
 
-const usage = "usage: testenv ledger | foundationdb | opensearch | objectstore | kafka | " +
+const usage = "usage: testenv tidb | foundationdb | opensearch | objectstore | kafka | " +
 	"objectstore-stop CONTAINER | objectstore-start CONTAINER | search-cluster MEMBERS | " +
 	"search-cluster-drill MEMBERS | shared-dir | down | " +
 	"run-mac --root ROOT --image ID --evidence-dir DIR -- GO_TEST_FLAGS"
@@ -90,8 +90,8 @@ func run(args []string) int {
 
 	slog.Info("testenv.start", slog.String("command", args[0]), slog.String("argument", argument))
 	switch command {
-	case subcommandLedger:
-		return runStep(func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, testenv.Ledger(step)) })
+	case subcommandTiDB:
+		return runStep(func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, testenv.TiDB(step)) })
 	case subcommandFoundationDB:
 		return runStep(
 			func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, testenv.FoundationDB(step)) },

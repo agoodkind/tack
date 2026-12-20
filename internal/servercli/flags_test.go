@@ -4,13 +4,13 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"database/sql"
 	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -24,17 +24,12 @@ import (
 // --allow-unverified and --since change verification results and exit status.
 // The config supplies the signer set, local key, and reader DSN.
 func TestAuditSignersCommandAppliesVerificationFlags(t *testing.T) {
-	dsn := testenv.Ledger(t)
+	dsn := testenv.TiDB(t)
 	ctx := context.Background()
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		t.Fatalf("pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, dsn)
 	orgID := uuid.Must(uuid.NewV7())
 	t.Cleanup(func() {
-		_, _ = pool.Exec(ctx, `DELETE FROM audit.notarizations WHERE org_id = $1`, orgID)
+		_, _ = pool.ExecContext(ctx, `DELETE FROM audit.notarizations WHERE org_id = ?`, orgID[:])
 	})
 
 	dir := t.TempDir()
@@ -101,7 +96,7 @@ func TestAuditSignersCommandAppliesVerificationFlags(t *testing.T) {
 
 func insertSignedNotarization(
 	t *testing.T,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	orgID uuid.UUID,
 	priv ed25519.PrivateKey,
 	signingKey string,
@@ -113,15 +108,16 @@ func insertSignedNotarization(
 		t.Fatalf("root: %v", err)
 	}
 
-	_, err := pool.Exec(
+	_, err := pool.ExecContext(
 		context.Background(),
 		`
 		INSERT INTO audit.notarizations (org_id, notarized_at, merkle_root, shard_heads, signature, signing_key, signing_host)
-		VALUES ($1, $2, $3, '[]'::jsonb, $4, $5, 'command-test')
+		VALUES (?, ?, ?, ?, ?, ?, 'command-test')
 	`,
-		orgID,
-		at,
+		orgID[:],
+		at.UTC().Truncate(time.Microsecond),
 		root,
+		[]byte("[]"),
 		ed25519.Sign(priv, root),
 		signingKey,
 	)

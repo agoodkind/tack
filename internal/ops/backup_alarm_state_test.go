@@ -72,7 +72,7 @@ func TestBackupStalenessAlarmLeavesAnotherRunsTemporary(t *testing.T) {
 
 	runStaleBackupStalenessCheck(t, cfg)
 	alarmed, found := alarmedBackupMetrics(t, cfg)
-	if !found || len(alarmed) != 3 {
+	if !found || len(alarmed) != 1 {
 		t.Fatalf(
 			"the checker must record accepted mail beside the other temporary, found = %v state = %v",
 			found,
@@ -99,7 +99,7 @@ func TestBackupStalenessAlarmInterleavedSavesKeepLastCommit(t *testing.T) {
 		Generation: 1,
 	}
 	second := backupAlarmState{
-		Alarmed:    map[string]time.Time{backupStalenessExportName: at},
+		Alarmed:    map[string]time.Time{backupStalenessFDBName: at},
 		Generation: 1,
 	}
 	firstBody, err := json.Marshal(first)

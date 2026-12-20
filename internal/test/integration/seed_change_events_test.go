@@ -15,7 +15,6 @@ import (
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
 )
@@ -86,7 +85,6 @@ func runSeedCommand(t *testing.T, binary, dsn, clusterFile string, operatorID uu
 	)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
 		"AUDIT_OPERATOR_DSN="+dsn,
 		"FDB_CLUSTER_FILE="+clusterFile,

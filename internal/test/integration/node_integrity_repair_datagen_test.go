@@ -145,7 +145,6 @@ func TestNodeIntegrityRepairDatagenProvesEveryClass(t *testing.T) {
 func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, error) {
 	t.Helper()
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,

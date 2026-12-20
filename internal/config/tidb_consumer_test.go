@@ -7,9 +7,7 @@ import (
 
 func TestTiDBConsumerRequiresSeparateConnections(t *testing.T) {
 	t.Setenv("ENV", "production")
-	t.Setenv("TACK_SQL_BACKEND", SQLBackendTiDB)
 	t.Setenv("AUDIT_CONSUMER_KAFKA_BROKERS", "kafka:9092")
-	t.Setenv("AUDIT_CONSUMER_YUGABYTE_DSN", "")
 	t.Setenv("AUDIT_CONSUMER_TIDB_WRITER_DSN", "writer@tcp(tidb:4000)/tack")
 	t.Setenv("AUDIT_CONSUMER_TIDB_PUBLISHER_DSN", "")
 
@@ -24,7 +22,7 @@ func TestTiDBConsumerRequiresSeparateConnections(t *testing.T) {
 		t.Fatalf("load TiDB audit consumer: %v", err)
 	}
 
-	if settings.TiDBPublisherDSN == settings.TiDBWriterDSN || settings.YugabyteDSN != "" {
+	if settings.TiDBPublisherDSN == settings.TiDBWriterDSN {
 		t.Fatal("TiDB consumer did not select the configured writer and publisher")
 	}
 }

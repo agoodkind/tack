@@ -3,12 +3,12 @@ package ops_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -23,27 +23,34 @@ const probeFailureText = "probe the audit infrastructure"
 // no listener. The command must refuse to run and return both the probe
 // connection failure and the failed intent record.
 func TestProvisionReturnsTheProbeFailure(t *testing.T) {
-	outboxPool, err := pgxpool.New(t.Context(), closedOutboxDSN)
+	outboxPool, err := sql.Open("mysql", closedOutboxDSN)
 	if err != nil {
 		t.Fatalf("open the operator outbox pool: %v", err)
 	}
 
-	t.Cleanup(outboxPool.Close)
+	t.Cleanup(func() { _ = outboxPool.Close() })
 	factory := &cli.Factory{Cfg: nil, In: nil, Out: &bytes.Buffer{}, Err: &bytes.Buffer{}}
 	root := executeGateRoot(t, factory)
 	factory.SetOperatorIdentitySource(cli.FlagOperatorSource{Factory: factory})
-	factory.SetAuditOutbox(audit.NewPoolOutbox(outboxPool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(outboxPool))
 	factory.SetAuditInfrastructureProbe(
 		func(ctx context.Context) (audit.InfrastructureState, error) {
-			connection, err := pgx.Connect(ctx, closedOutboxDSN)
-			if err != nil {
+			connection, openErr := sql.Open("mysql", closedOutboxDSN)
+			if openErr != nil {
 				return audit.InfrastructureState{}, fmt.Errorf(
 					"connect the audit infrastructure probe: %w",
-					err,
+					openErr,
 				)
 			}
 
-			defer func() { _ = connection.Close(context.WithoutCancel(ctx)) }()
+			defer func() { _ = connection.Close() }()
+
+			if pingErr := connection.PingContext(ctx); pingErr != nil {
+				return audit.InfrastructureState{}, fmt.Errorf(
+					"connect the audit infrastructure probe: %w",
+					pingErr,
+				)
+			}
 
 			return audit.InfrastructureState{
 				OutboxTableExists:   false,

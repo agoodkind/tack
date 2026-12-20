@@ -28,7 +28,6 @@ const previewCommandTarget = "tack:command/" + string(audit.VerbOpsBackfillMetad
 func TestRuntimeAuditGeneratedPreviewRecordsRead(t *testing.T) {
 	tidbDSN := testenv.TiDB(t)
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           tidbDSN,
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,

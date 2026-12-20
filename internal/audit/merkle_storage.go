@@ -7,7 +7,6 @@ import (
 	"sync/atomic"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 const notarizerHeads = `
@@ -22,7 +21,6 @@ func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
 	}
 
 	return &Notarizer{
-		pool:    nil,
 		tidb:    pool,
 		signer:  key,
 		keyID:   keyID,
@@ -35,44 +33,28 @@ func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
 }
 
 func (n *Notarizer) readHeads(ctx context.Context) (map[uuid.UUID][]chainHead, error) {
-	if n.tidb != nil {
-		rows, err := n.tidb.QueryContext(ctx, notarizerHeads)
-		if err != nil {
-			return nil, logAuditStorageFailure(ctx, fmt.Errorf("query TiDB chain heads: %w", err))
-		}
-
-		defer func() { _ = rows.Close() }()
-
-		heads, err := collectNotarizerHeads(ctx, rows)
-		if err != nil {
-			return nil, err
-		}
-
-		if err := rows.Err(); err != nil {
-			return nil, logAuditStorageFailure(ctx, fmt.Errorf("read TiDB chain heads: %w", err))
-		}
-
-		return heads, nil
-	}
-
-	rows, err := n.pool.Query(ctx, notarizerHeads)
+	rows, err := n.tidb.QueryContext(ctx, notarizerHeads)
 	if err != nil {
-		return nil, logAuditStorageFailure(ctx, fmt.Errorf("query YugabyteDB chain heads: %w", err))
+		return nil, logAuditStorageFailure(ctx, fmt.Errorf("query TiDB chain heads: %w", err))
 	}
-	defer rows.Close()
 
-	return collectNotarizerHeads(ctx, rows)
-}
+	defer func() { _ = rows.Close() }()
 
-type notarizationRows interface {
-	pgx.Row
-	Next() bool
-	Err() error
+	heads, err := collectNotarizerHeads(ctx, rows)
+	if err != nil {
+		return nil, err
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, logAuditStorageFailure(ctx, fmt.Errorf("read TiDB chain heads: %w", err))
+	}
+
+	return heads, nil
 }
 
 func collectNotarizerHeads(
 	ctx context.Context,
-	rows notarizationRows,
+	rows *sql.Rows,
 ) (map[uuid.UUID][]chainHead, error) {
 	heads := make(map[uuid.UUID][]chainHead)
 
@@ -100,36 +82,14 @@ func (n *Notarizer) writeNotarization(
 	manifest []byte,
 	signature []byte,
 ) error {
-	if n.tidb != nil {
-		_, err := n.tidb.ExecContext(
-			ctx,
-			`
-			INSERT INTO audit.notarizations (
-				org_id, notarized_at, merkle_root, shard_heads, signature, signing_key, signing_host
-			) VALUES (?, UTC_TIMESTAMP(6), ?, ?, ?, ?, ?)
-		`,
-			organizationID[:],
-			root,
-			manifest,
-			signature,
-			n.keyID,
-			n.host,
-		)
-		if err != nil {
-			return logAuditStorageFailure(ctx, fmt.Errorf("write TiDB notarization: %w", err))
-		}
-
-		return nil
-	}
-
-	_, err := n.pool.Exec(
+	_, err := n.tidb.ExecContext(
 		ctx,
 		`
 		INSERT INTO audit.notarizations (
 			org_id, notarized_at, merkle_root, shard_heads, signature, signing_key, signing_host
-		) VALUES ($1, now(), $2, $3, $4, $5, $6)
+		) VALUES (?, UTC_TIMESTAMP(6), ?, ?, ?, ?, ?)
 	`,
-		organizationID,
+		organizationID[:],
 		root,
 		manifest,
 		signature,
@@ -137,7 +97,7 @@ func (n *Notarizer) writeNotarization(
 		n.host,
 	)
 	if err != nil {
-		return logAuditStorageFailure(ctx, fmt.Errorf("write YugabyteDB notarization: %w", err))
+		return logAuditStorageFailure(ctx, fmt.Errorf("write TiDB notarization: %w", err))
 	}
 
 	return nil

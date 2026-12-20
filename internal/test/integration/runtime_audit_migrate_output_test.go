@@ -13,7 +13,6 @@ import (
 
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -52,7 +51,6 @@ func TestRuntimeAuditMigrateOutputFailure(t *testing.T) {
 	)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
 		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+dsn,

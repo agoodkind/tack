@@ -116,7 +116,6 @@ func breakGlassDeps(t *testing.T, pool *sql.DB, dsn, recipient, msmtprc string) 
 
 	return dbSQLDeps{
 		cfg: &config.Config{
-			SQLBackend:             config.SQLBackendTiDB,
 			DatabaseURL:            dsn,
 			BackupAlarmEmail:       recipient,
 			BackupAlarmMsmtprcPath: msmtprc,

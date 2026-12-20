@@ -1,14 +1,14 @@
-// Package testenv gives tests a real YugabyteDB ledger, PostgreSQL server,
+// Package testenv gives tests a real TiDB server,
 // FoundationDB cluster, OpenSearch engine, and SeaweedFS object store.
 // Each process starts its engines as containers with the Docker SDK.
 // [Release] removes the engines at the end of TestMain. The signal handler
 // removes them on SIGINT or SIGTERM. A watcher process removes them when a
 // test binary ends in any other way. A later nonisolated test process removes
-// the engines of a process when its watcher could not run. The ledger and
+// the engines of a process when its watcher could not run. The TiDB and
 // FoundationDB images match the live stores in docker-compose.yml. The object
 // store uses the release pinned by the configs repository.
 //
-// A test that needs a store calls [Ledger], [PostgreSQL], [FoundationDB],
+// A test that needs a store calls [TiDB], [FoundationDB],
 // [OpenSearch], or [ObjectStore]. When the Docker daemon does not answer,
 // the test fails with the reason. A `go test -short` run skips it.
 // OpenSearch tests require [SearchIntegrationVariable] to be "1".
@@ -66,7 +66,6 @@ func (state *provisioned) get(t T, provision func(context.Context) (string, erro
 }
 
 var (
-	ledgerState       provisioned
 	foundationDBState provisioned
 	dockerState       provisioned
 )
@@ -80,16 +79,6 @@ func skipWhenShort(t T) {
 		_, _ = fmt.Fprintln(t.Output(), "testenv: store-backed test skipped under -short")
 		t.SkipNow()
 	}
-}
-
-// Ledger returns the connection string for this process's fully migrated
-// YugabyteDB ledger. Tests connect as the engine superuser and can create
-// roles and databases.
-func Ledger(t T) string {
-	t.Helper()
-	skipWhenShort(t)
-
-	return ledgerState.get(t, provisionLedger)
 }
 
 // FoundationDB returns the path of a cluster file for this process's

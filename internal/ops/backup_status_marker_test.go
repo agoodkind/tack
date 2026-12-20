@@ -20,7 +20,7 @@ func TestBackupStatusMarkerRoundTrip(t *testing.T) {
 		store.putBytes,
 		backupStalenessRehearsalName,
 		at,
-		"restore drill rt20260829T033000Z passed: fdb, yugabyte",
+		"restore drill rt20260829T033000Z passed: fdb",
 	); err != nil {
 		t.Fatalf("writeBackupStatusMarker: %v", err)
 	}
@@ -30,7 +30,7 @@ func TestBackupStatusMarkerRoundTrip(t *testing.T) {
 		t.Fatal("the writer did not create the expected marker key")
 	}
 
-	wantBody := `{"at":"2026-08-29T03:30:00Z","detail":"restore drill rt20260829T033000Z passed: fdb, yugabyte"}`
+	wantBody := `{"at":"2026-08-29T03:30:00Z","detail":"restore drill rt20260829T033000Z passed: fdb"}`
 	if string(body) != wantBody {
 		t.Fatalf("marker body mismatch:\n got=%s\nwant=%s", body, wantBody)
 	}
@@ -48,7 +48,7 @@ func TestBackupStatusMarkerRoundTrip(t *testing.T) {
 		t.Fatalf("marker at = %s, want %s", marker.At, at)
 	}
 
-	if !strings.Contains(marker.Detail, "passed: fdb, yugabyte") {
+	if !strings.Contains(marker.Detail, "passed: fdb") {
 		t.Fatalf("marker detail = %q", marker.Detail)
 	}
 }
@@ -64,24 +64,20 @@ func TestBackupStatusMarkerStoresUTC(t *testing.T) {
 	if err := writeBackupStatusMarker(
 		ctx,
 		store.putBytes,
-		backupStalenessReplicationName,
+		backupStalenessRehearsalName,
 		at,
-		"0 dead nodes",
+		"restore drill passed",
 	); err != nil {
 		t.Fatalf("writeBackupStatusMarker: %v", err)
 	}
 
-	stored, _ := store.object("backup-status/replication.json")
+	stored, _ := store.object("backup-status/rehearsal.json")
 	body := string(stored)
 	if !strings.Contains(body, `"at":"2026-08-29T10:30:00Z"`) {
 		t.Fatalf("marker must store UTC, got %s", body)
 	}
 
-	marker, found, err := readBackupStatusMarker(
-		ctx,
-		store.getBytes,
-		backupStalenessReplicationName,
-	)
+	marker, found, err := readBackupStatusMarker(ctx, store.getBytes, backupStalenessRehearsalName)
 	if err != nil || !found {
 		t.Fatalf("readBackupStatusMarker: %v found=%v", err, found)
 	}
@@ -116,12 +112,12 @@ func TestReadBackupStatusMarkerAbsent(t *testing.T) {
 // without a timestamp fails instead of indicating success at the zero time.
 func TestReadBackupStatusMarkerRejectsUndatedMarker(t *testing.T) {
 	store := newBackupTestStore(t, nil)
-	store.put(backupStatusKey(backupStalenessReplicationName), []byte(`{"detail":"no timestamp"}`))
+	store.put(backupStatusKey(backupStalenessRehearsalName), []byte(`{"detail":"no timestamp"}`))
 
 	if _, found, err := readBackupStatusMarker(
 		context.Background(),
 		store.getBytes,
-		backupStalenessReplicationName,
+		backupStalenessRehearsalName,
 	); err == nil || found {
 		t.Fatalf("an undated marker must be an error, got found=%v err=%v", found, err)
 	}
@@ -160,61 +156,14 @@ func TestGetObjectBytesRefusesAnOversizedObject(t *testing.T) {
 	}
 }
 
-// TestStalenessCheckReadsRehearsalMarker checks that drill recording and
-// staleness measurement use the same marker key, time, run, and verified legs.
-func TestStalenessCheckReadsRehearsalMarker(t *testing.T) {
-	drilledAt := time.Date(2026, 8, 29, 6, 0, 0, 0, time.UTC)
-	nowFunc = func() time.Time { return drilledAt }
-	t.Cleanup(func() { nowFunc = time.Now })
-
-	ctx := context.Background()
-	store := newBackupTestStore(t, nil)
-	if err := recordRestoreDrillRehearsal(
-		ctx,
-		store.putBytes,
-		"rt20260829T060000Z-42",
-		[]string{"fdb", "yugabyte"},
-		true,
-	); err != nil {
-		t.Fatalf("recordRestoreDrillRehearsal: %v", err)
-	}
-
-	marker, found, err := readBackupStatusMarker(ctx, store.getBytes, backupStalenessRehearsalName)
-	if err != nil || !found {
-		t.Fatalf("the check must find the drill's marker: found=%v err=%v", found, err)
-	}
-
-	if !marker.At.Equal(drilledAt) {
-		t.Fatalf("marker at = %s, want the drill's clock %s", marker.At, drilledAt)
-	}
-
-	if marker.Detail != "restore drill rt20260829T060000Z-42 passed: fdb, yugabyte" {
-		t.Fatalf("marker detail = %q", marker.Detail)
-	}
-
-	// Report age uses the recorded success time.
-	metric := knownBackupStalenessMetric(
-		ctx,
-		backupStalenessRehearsalName,
-		drilledAt.Add(2*time.Hour),
-		marker.At,
-		8*24*time.Hour,
-		marker.Detail,
-	)
-	if metric.stale() {
-		t.Fatal("a two-hour-old drill must remain fresh")
-	}
-}
-
 // TestBackupStatusKey checks shared object keys for writers and readers.
 func TestBackupStatusKey(t *testing.T) {
-	tests := map[string]string{
-		backupStalenessRehearsalName:   "backup-status/rehearsal.json",
-		backupStalenessReplicationName: "backup-status/replication.json",
-	}
-	for metric, want := range tests {
-		if got := backupStatusKey(metric); got != want {
-			t.Errorf("backupStatusKey(%q) = %q, want %q", metric, got, want)
-		}
+	if got := backupStatusKey(backupStalenessRehearsalName); got != "backup-status/rehearsal.json" {
+		t.Errorf(
+			"backupStatusKey(%q) = %q, want %q",
+			backupStalenessRehearsalName,
+			got,
+			"backup-status/rehearsal.json",
+		)
 	}
 }

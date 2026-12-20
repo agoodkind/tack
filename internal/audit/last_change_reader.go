@@ -186,7 +186,7 @@ func (r *Reader) nodeHistoryPage(
 	page := make([]Row, 0, limit)
 
 	for rows.Next() {
-		row, err := readAuditRow(rows)
+		row, err := readAuditRow(rows.Rows)
 		if err != nil {
 			return nil, err
 		}

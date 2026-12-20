@@ -3,9 +3,12 @@ package datagen
 import (
 	"fmt"
 	"log/slog"
+	"net"
 	"net/netip"
 	"net/url"
 	"strings"
+
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/config"
 )
@@ -24,10 +27,8 @@ func ValidateTarget(cfg *config.Config) error {
 	}
 	endpoints := []targetEndpoint{
 		{name: "DATABASE_URL", value: cfg.DatabaseURL},
-		{name: "AUDIT_WRITER_DSN", value: cfg.AuditWriterDSN},
 		{name: "AUDIT_READER_DSN", value: cfg.AuditReaderDSN},
 		{name: "AUDIT_REDACTOR_DSN", value: cfg.AuditRedactorDSN},
-		{name: "AUDIT_OPERATOR_DSN", value: cfg.AuditOperatorDSN},
 	}
 	for _, endpoint := range endpoints {
 		if err := validateEndpoint(endpoint); err != nil {
@@ -80,16 +81,43 @@ func validateEndpoint(endpoint targetEndpoint) error {
 func endpointHost(endpoint targetEndpoint) (string, error) {
 	value := endpoint.value
 	if endpoint.kafka {
-		value = "kafka://" + value
+		return urlEndpointHost(endpoint.name, "kafka://"+value)
 	}
-	parsed, err := url.Parse(value)
+
+	if strings.Contains(value, "://") {
+		return urlEndpointHost(endpoint.name, value)
+	}
+
+	parsed, err := mysql.ParseDSN(value)
 	if err != nil {
 		slog.Error("qa.datagen.failed", slog.String("err", err.Error()))
 		return "", fmt.Errorf("qa datagen: parse %s: %w", endpoint.name, err)
 	}
-	host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
+
+	host := parsed.Addr
+	if splitHost, _, splitErr := net.SplitHostPort(host); splitErr == nil {
+		host = splitHost
+	}
+
+	host = strings.ToLower(strings.TrimSuffix(strings.Trim(host, "[]"), "."))
 	if host == "" {
 		return "", fmt.Errorf("qa datagen: %s host is required", endpoint.name)
 	}
+
+	return host, nil
+}
+
+func urlEndpointHost(name, value string) (string, error) {
+	parsed, err := url.Parse(value)
+	if err != nil {
+		slog.Error("qa.datagen.failed", slog.String("err", err.Error()))
+		return "", fmt.Errorf("qa datagen: parse %s: %w", name, err)
+	}
+
+	host := strings.ToLower(strings.TrimSuffix(parsed.Hostname(), "."))
+	if host == "" {
+		return "", fmt.Errorf("qa datagen: %s host is required", name)
+	}
+
 	return host, nil
 }

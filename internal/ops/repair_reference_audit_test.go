@@ -2,77 +2,56 @@ package ops
 
 import (
 	"context"
+	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/response"
 	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/testenv/opsoutbox"
 )
 
-// repairAuditReadLimit exceeds test package row counts. The org filter applies
-// after reading the outbox.
-const repairAuditReadLimit = 10000
-
-// repairAuditOutbox opens the ledger outbox and returns a fresh org id.
+// repairAuditOutbox opens the TiDB outbox and returns a fresh org id.
 // Cleanup deletes that org's outbox rows.
-func repairAuditOutbox(t *testing.T) (*audit.PoolOutbox, uuid.UUID) {
+func repairAuditOutbox(t *testing.T) (*sql.DB, *audit.TiDBOutbox, uuid.UUID) {
 	t.Helper()
-	dsn := testenv.Ledger(t)
-	pool, err := pgxpool.New(context.Background(), dsn)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
-	}
-
-	outbox := audit.NewPoolOutbox(pool)
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	outbox := audit.NewTiDBOutbox(pool)
 	orgID := uuid.Must(uuid.NewV7())
 	t.Cleanup(func() {
-		ctx := context.Background()
-		rows, readErr := outbox.ReadBatch(ctx, repairAuditReadLimit)
-		if readErr != nil {
-			t.Errorf("read the outbox during cleanup: %v", readErr)
+		_, err := pool.ExecContext(
+			context.Background(),
+			`DELETE FROM audit.pending_events WHERE JSON_UNQUOTE(JSON_EXTRACT(CONVERT(event USING utf8mb4), '$.context.org_id')) = ?`,
+			orgID.String(),
+		)
+		if err != nil {
+			t.Errorf("delete outbox rows for org %s during cleanup: %v", orgID, err)
 		}
-
-		for _, row := range rows {
-			if row.Event.Context.OrgID != orgID {
-				continue
-			}
-
-			if deleteErr := outbox.Delete(ctx, row.EventID); deleteErr != nil {
-				t.Errorf("delete outbox row %s during cleanup: %v", row.EventID, deleteErr)
-			}
-		}
-
-		outbox.Close()
 	})
 
-	return outbox, orgID
+	return pool, outbox, orgID
 }
 
 // repairAuditRecordedEvents returns the outbox events that belong to orgID.
 func repairAuditRecordedEvents(
 	t *testing.T,
-	outbox *audit.PoolOutbox,
+	pool *sql.DB,
 	orgID uuid.UUID,
 ) []audit.Event {
 	t.Helper()
-	rows, err := outbox.ReadBatch(context.Background(), repairAuditReadLimit)
-	if err != nil {
-		t.Fatalf("read the outbox: %v", err)
-	}
 
-	events := make([]audit.Event, 0, len(rows))
-	for _, row := range rows {
-		if row.Event.Context.OrgID == orgID {
-			events = append(events, row.Event)
-		}
-	}
-
-	return events
+	return opsoutbox.Events(
+		t,
+		pool,
+		opsoutbox.Filter{
+			Path:  []string{"context", "org_id"},
+			Value: orgID.String(),
+		},
+	)
 }
 
 func repairAuditTestReport(orgID uuid.UUID) RepairReferenceReport {
@@ -138,7 +117,7 @@ func repairAuditEventOfClass(t *testing.T, events []audit.Event, class string) a
 // TestReferenceRepairRecordsEveryChangeItApplied checks that each rename,
 // counter seed, and key claim produces a detailed audit event (TACK-448).
 func TestReferenceRepairRecordsEveryChangeItApplied(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	occurredAt := time.Date(2026, time.August, 16, 21, 0, 0, 0, time.UTC)
 
 	err := recordReferenceRepair(
@@ -152,7 +131,7 @@ func TestReferenceRepairRecordsEveryChangeItApplied(t *testing.T) {
 		t.Fatalf("record repair: %v", err)
 	}
 
-	events := repairAuditRecordedEvents(t, outbox, orgID)
+	events := repairAuditRecordedEvents(t, pool, orgID)
 	if len(events) != 3 {
 		t.Fatalf("events = %d, want one per rename, counter seed, and key", len(events))
 	}
@@ -209,7 +188,7 @@ func TestReferenceRepairRecordsEveryChangeItApplied(t *testing.T) {
 // TestLiveReferenceRepairEventsExcludeReconstructionMetadata checks that live repair events
 // do not include reconstruction markers, historical times, or evidence citations.
 func TestLiveReferenceRepairEventsExcludeReconstructionMetadata(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	err := recordReferenceRepair(
 		context.Background(),
 		outbox,
@@ -221,7 +200,7 @@ func TestLiveReferenceRepairEventsExcludeReconstructionMetadata(t *testing.T) {
 		t.Fatalf("record repair: %v", err)
 	}
 
-	for _, event := range repairAuditRecordedEvents(t, outbox, orgID) {
+	for _, event := range repairAuditRecordedEvents(t, pool, orgID) {
 		var fields map[string]json.RawMessage
 		if unmarshalErr := json.Unmarshal(event.Extra, &fields); unmarshalErr != nil {
 			t.Fatalf("decode extra: %v", unmarshalErr)
@@ -242,7 +221,7 @@ func TestLiveReferenceRepairEventsExcludeReconstructionMetadata(t *testing.T) {
 // TestReferenceRepairDeduplicatesRepeatedChangeRecords checks that repeated recording
 // of the same changes preserves one row per change, with the first run's identity.
 func TestReferenceRepairDeduplicatesRepeatedChangeRecords(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	principal := repairAuditTestPrincipal()
 	first := time.Date(2026, time.August, 16, 21, 0, 0, 0, time.UTC)
 	second := first.Add(time.Hour)
@@ -268,7 +247,7 @@ func TestReferenceRepairDeduplicatesRepeatedChangeRecords(t *testing.T) {
 		t.Fatalf("second run: %v", err)
 	}
 
-	events := repairAuditRecordedEvents(t, outbox, orgID)
+	events := repairAuditRecordedEvents(t, pool, orgID)
 	if len(events) != 3 {
 		t.Fatalf("events = %d after two runs, want 3", len(events))
 	}

@@ -72,7 +72,6 @@ func startScalingRun(t *testing.T, instances int) *scalingRun {
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	drained := drainEarlierOutbox(t, clusterFile)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cfg, err := config.Load()
@@ -82,7 +81,7 @@ func startScalingRun(t *testing.T, instances int) *scalingRun {
 			err,
 		)
 	}
-	cfg.AuditKafkaBrokers, cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", "", true
+	cfg.AuditKafkaBrokers, cfg.AuditAllowUnrecorded = "", true
 	handlers := make([]http.Handler, 0, instances)
 	var first *appruntime.Graph
 	for range instances {

@@ -98,7 +98,7 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 		t.Fatal(err)
 	}
 	seedText := strconv.FormatInt(seed, 10)
-	writerDSN := cfg.AuditWriterDSN
+	readerDSN := cfg.AuditReaderDSN
 	for _, refusal := range []struct {
 		name, marker, message string
 		arguments             []string
@@ -143,9 +143,9 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 			refusal.name,
 			func(t *testing.T) {
 				cfg.DatagenAllowTarget = refusal.marker
-				cfg.AuditWriterDSN = writerDSN
+				cfg.AuditReaderDSN = readerDSN
 				if refusal.name == "production-target" {
-					cfg.AuditWriterDSN = "postgres://writer@tack.home.goodkind.io:5433/yugabyte"
+					cfg.AuditReaderDSN = "reader@tcp(tack.home.goodkind.io:4000)/tack"
 				}
 				output.Reset()
 				command := searchCommandRoot(factory)
@@ -166,6 +166,6 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 		)
 	}
 	cfg.DatagenAllowTarget = "local"
-	cfg.AuditWriterDSN = writerDSN
+	cfg.AuditReaderDSN = readerDSN
 	requirePreparationAudit(t, pool)
 }

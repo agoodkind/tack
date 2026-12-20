@@ -3,7 +3,6 @@ package ops
 import (
 	"context"
 	"errors"
-	"maps"
 	"strings"
 	"testing"
 	"time"
@@ -38,38 +37,18 @@ func TestBackupAlarmHandlesReportWriteFailure(t *testing.T) {
 		t.Fatalf("report failure must not prevent fault email, sent %d", len(captured.messages))
 	}
 
-	if alarmed, found := alarmedBackupMetrics(t, staleCfg); !found || len(alarmed) != 3 {
+	if alarmed, found := alarmedBackupMetrics(t, staleCfg); !found || len(alarmed) != 1 {
 		t.Fatalf("state must record acceptance, found = %v state = %v", found, alarmed)
 	}
 
-	objects := ybExportRunObjects(
-		t,
-		"20260829T100000Z",
-		newYBSnapshotManifest(
-			"20260829T100000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
+	objects := map[string][]byte{
+		backupStatusKey(backupStalenessRehearsalName): marshalBackupStatusMarker(
+			t,
+			now.Add(-6*time.Hour),
+			"restore drill passed every leg",
 		),
-	)
-	maps.Copy(
-		objects,
-		map[string][]byte{
-			backupStatusKey(backupStalenessRehearsalName): marshalBackupStatusMarker(
-				t,
-				now.Add(-6*time.Hour),
-				"restore drill passed every leg",
-			),
-			backupStatusKey(backupStalenessReplicationName): marshalBackupStatusMarker(
-				t,
-				now.Add(-10*time.Minute),
-				"0 dead nodes, 0 under-replicated tablets",
-			),
-		},
-	)
+	}
 	freshCfg := storedBackupStalenessConfig(t, newBackupTestStore(t, objects))
-	seesHealthyCluster(t, freshCfg)
 	err = RunBackupStalenessCheck(context.Background(), freshCfg, out)
 	if !errors.Is(err, writeErr) {
 		t.Fatalf("fresh runs must return the report write error, got %v", err)

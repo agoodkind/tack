@@ -61,14 +61,6 @@
         }
       ]
     },
-    "ledgerCa": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "configMap": { "type": "string" },
-        "key": { "type": "string", "minLength": 1 }
-      }
-    },
     "opensearchCa": {
       "type": "object",
       "additionalProperties": false,
@@ -96,10 +88,6 @@
     "environment": {
       "type": "string",
       "enum": ["qa", "staging", "production"]
-    },
-    "sqlBackend": {
-      "type": "string",
-      "enum": ["tidb"]
     },
     "kafkaBootstrap": { "type": "string" },
     "auditTopic": { "type": "string", "minLength": 1 },
@@ -144,8 +132,6 @@
       "properties": {
         "identity": { "type": "string" },
         "secret": { "type": "string" },
-        "initializeRoles": { "const": false },
-        "roleSecret": { "type": "string" },
         "seed": { "type": "boolean" },
         "seedSecret": { "type": "string" },
         "seedSettings": { "type": "object" },

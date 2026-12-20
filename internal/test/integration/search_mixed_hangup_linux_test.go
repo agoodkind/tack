@@ -14,7 +14,6 @@ import (
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -50,7 +49,6 @@ func TestSearchMixedKeepsRunningAfterHangup(t *testing.T) {
 	commandLogs := filepath.Join(logs, hangupCommandLogFolder)
 	environment := append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"TACK_DATAGEN_ALLOW_TARGET=local",
 		"AUDIT_OPERATOR_DSN="+cfg.DatabaseURL,
 		"AUDIT_WRITER_DSN="+cfg.DatabaseURL,

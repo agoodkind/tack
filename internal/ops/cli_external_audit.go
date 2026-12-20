@@ -39,19 +39,6 @@ type emptyInput struct{}
 
 func (emptyInput) isCommandInput() {}
 
-type restoreDrillInput struct {
-	YBRunKey      string `json:"yb_run_key,omitempty"`
-	FDBTargetTime string `json:"fdb_target_time,omitempty"`
-}
-
-func (restoreDrillInput) isCommandInput() {}
-
-type archiveNodeInput struct {
-	RunKey string `json:"run_key,omitempty"`
-}
-
-func (archiveNodeInput) isCommandInput() {}
-
 func emptyCommandInput() (json.RawMessage, error) {
 	return encodeCommandInput(emptyInput{})
 }

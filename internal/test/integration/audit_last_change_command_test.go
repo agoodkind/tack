@@ -15,7 +15,6 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -103,7 +102,6 @@ func builtAuditCommand(t *testing.T, readerDSN string, args ...string) builtAudi
 
 	environment = append(
 		environment,
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+tidbDSN,
 		"FDB_CLUSTER_FILE="+testenv.FoundationDB(t),
 		"ENV=development",

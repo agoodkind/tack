@@ -20,42 +20,6 @@ type messageProducer interface {
 	produceMessage(ctx context.Context, key, value []byte) error
 }
 
-// produceRow records a plain row through Recorder or produces multipart messages
-// in order using a Kafka key from the event's organization and shard.
-func (r *Relay) produceRow(ctx context.Context, row OutboxRow) (bool, error) {
-	if len(row.Messages) == 0 {
-		if err := r.recorder.Record(ctx, row.Event); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.relay.event_produce_failed",
-				slog.String("event_id", row.EventID.String()),
-				slog.String("err", err.Error()),
-			)
-
-			return false, fmt.Errorf("produce event %s: %w", row.EventID, err)
-		}
-
-		return r.stopAfterProduce(ctx, row.EventID), nil
-	}
-
-	for _, raw := range row.Messages {
-		message, _, err := decodeTransportMessage(raw)
-		if err != nil {
-			return false, err
-		}
-
-		if err := r.produceMessage(ctx, message.partitionKey(), raw); err != nil {
-			return false, err
-		}
-
-		if r.stopAfterProduce(ctx, row.EventID) {
-			return true, nil
-		}
-	}
-
-	return false, nil
-}
-
 // produceEntry produces one FoundationDB outbox entry as a plain event or transport message.
 // It sets a missing manifest commit_version from the entry's versionstamp
 // and preserves part messages unchanged.

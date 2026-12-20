@@ -33,7 +33,6 @@ func testCommandReferenceRepair(t *testing.T) {
 	mark := outboxTail(t, env)
 	operatorID := uuid.Must(uuid.NewV7())
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,

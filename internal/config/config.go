@@ -6,8 +6,6 @@ import "time"
 
 // Config defines the server and operator environment settings.
 type Config struct {
-	// SQLBackend selects the database driver for DATABASE_URL.
-	SQLBackend     string `env:"TACK_SQL_BACKEND"      envDefault:"yugabyte"`
 	DatabaseURL    string `env:"DATABASE_URL,required"`
 	FDBClusterFile string `env:"FDB_CLUSTER_FILE"      envDefault:"/etc/foundationdb/fdb.cluster"`
 	// FDBTransactionTimeout bounds a transaction and all its retries,
@@ -28,12 +26,6 @@ type Config struct {
 	// RepairDir restricts every request, manifest, and export path for
 	// ops backfill once-node-integrity to this directory.
 	RepairDir string `env:"TACK_REPAIR_DIR"`
-
-	// TiDBCutoverSourceDSN connects to the frozen source during import.
-	TiDBCutoverSourceDSN string `env:"TACK_TIDB_CUTOVER_SOURCE_DSN"`
-	// TiDBRootPassword and TiDBAdminAddr override administrative TiDB cutover connections.
-	TiDBRootPassword string `env:"TACK_TIDB_ROOT_PASSWORD"`
-	TiDBAdminAddr    string `env:"TACK_TIDB_ADMIN_ADDR"`
 
 	// telemetry.Setup passes these settings to gklog without branching on ENV.
 	// Empty log paths use the XDG state directory. A path of "-" disables its
@@ -73,18 +65,8 @@ type Config struct {
 
 	// Audit roles use separate connection strings from the application role.
 	// Empty values disable their corresponding subsystems.
-	AuditWriterDSN   string `env:"AUDIT_WRITER_DSN"`
 	AuditReaderDSN   string `env:"AUDIT_READER_DSN"`
 	AuditRedactorDSN string `env:"AUDIT_REDACTOR_DSN"`
-	AuditOperatorDSN string `env:"AUDIT_OPERATOR_DSN"`
-	// Only ops audit seed-roles reads role passwords. Normal connections
-	// authenticate with the credentials in their connection strings.
-	AuditWriterPassword   string `env:"AUDIT_WRITER_PASSWORD"`
-	AuditReaderPassword   string `env:"AUDIT_READER_PASSWORD"`
-	AuditRedactorPassword string `env:"AUDIT_REDACTOR_PASSWORD"`
-	AuditOperatorPassword string `env:"AUDIT_OPERATOR_PASSWORD"`
-	AppPassword           string `env:"TACK_APP_PASSWORD"`
-	MigratorPassword      string `env:"TACK_MIGRATOR_PASSWORD"`
 	// AuditAllowUnrecorded explicitly permits operation without a ledger.
 	// Production leaves this false; recording failures otherwise stop startup.
 	AuditAllowUnrecorded bool `env:"AUDIT_ALLOW_UNRECORDED"`
@@ -96,8 +78,7 @@ type Config struct {
 	AuditSigningKeyPath string `env:"AUDIT_SIGNING_KEY_PATH"`
 	// AuditValidSigners lists comma-separated audit.KeyIdentifier values.
 	// Verification rejects manifests from signers outside this list.
-	AuditValidSigners string `env:"AUDIT_VALID_SIGNERS"`
-	// Empty AuditKafkaBrokers selects synchronous Yugabyte audit recording.
+	AuditValidSigners        string        `env:"AUDIT_VALID_SIGNERS"`
 	AuditKafkaBrokers        string        `env:"AUDIT_KAFKA_BROKERS"`
 	AuditKafkaTopic          string        `env:"AUDIT_KAFKA_TOPIC"           envDefault:"audit.events.v1"`
 	AuditKafkaClientID       string        `env:"AUDIT_KAFKA_CLIENT_ID"       envDefault:"tack-audit-producer"`
@@ -127,32 +108,12 @@ type Config struct {
 	BackupS3SecretKey  string `env:"TACK_BACKUP_S3_SECRET_ACCESS_KEY"`
 	BackupS3Region     string `env:"TACK_BACKUP_S3_REGION"            envDefault:"us-east-1"`
 	BackupS3BucketMain string `env:"TACK_BACKUP_S3_BUCKET_MAIN"       envDefault:"tack-backups"`
-	// BackupYBImage must match the deployed engine for SQL dumps, yb-admin,
-	// and restore drills. Commands reject an empty value rather than choosing
-	// a different engine version. PITR intervals and retention use minutes.
-	BackupYBImage                string `env:"TACK_BACKUP_YB_IMAGE"`
-	BackupYBMasterAddresses      string `env:"TACK_BACKUP_YB_MASTER_ADDRESSES"       envDefault:"yugabyte:7100"`
-	BackupYBPITRIntervalMinutes  int    `env:"TACK_BACKUP_YB_PITR_INTERVAL_MINUTES"  envDefault:"60"`
-	BackupYBPITRRetentionMinutes int    `env:"TACK_BACKUP_YB_PITR_RETENTION_MINUTES" envDefault:"10080"`
-	// Engine administration uses these TLS settings. SQL pools instead read
-	// sslmode and certificate paths from their connection strings.
-	LedgerTLSEnabled bool   `env:"TACK_LEDGER_TLS_ENABLED" envDefault:"false"`
-	LedgerCertsDir   string `env:"TACK_LEDGER_CERTS_DIR"`
-	// LedgerNodeHosts maps certificate hostnames to guest addresses with
-	// comma-separated name=address pairs for encrypted SQL dump connections.
-	LedgerNodeHosts string `env:"TACK_LEDGER_NODE_HOSTS"`
-	// Restore commands require explicit engine data and overlay paths.
-	// BackupYBRocksDBDir contains per-tablet .snapshots directories.
-	// Engine overlays support the IPv6-only bridge during restore drills.
-	BackupYBRocksDBDir   string `env:"TACK_BACKUP_YB_ROCKSDB_DIR"`
-	BackupYBOverlayPath  string `env:"TACK_BACKUP_YB_OVERLAY_PATH"`
+	// BackupFDBOverlayPath supports the IPv6-only bridge for FoundationDB containers.
 	BackupFDBOverlayPath string `env:"TACK_BACKUP_FDB_OVERLAY_PATH"`
 	// Staleness checks compare artifact ages with these second-based limits.
 	// Defaults tolerate a missed scheduled run.
-	BackupStalenessExportMaxSeconds      int `env:"TACK_BACKUP_STALENESS_EXPORT_MAX_SECONDS"      envDefault:"129600"`
-	BackupStalenessRehearsalMaxSeconds   int `env:"TACK_BACKUP_STALENESS_REHEARSAL_MAX_SECONDS"   envDefault:"691200"`
-	BackupStalenessReplicationMaxSeconds int `env:"TACK_BACKUP_STALENESS_REPLICATION_MAX_SECONDS" envDefault:"1800"`
-	BackupStalenessFDBMaxSeconds         int `env:"TACK_BACKUP_STALENESS_FDB_MAX_SECONDS"         envDefault:"7200"`
+	BackupStalenessRehearsalMaxSeconds int `env:"TACK_BACKUP_STALENESS_REHEARSAL_MAX_SECONDS" envDefault:"691200"`
+	BackupStalenessFDBMaxSeconds       int `env:"TACK_BACKUP_STALENESS_FDB_MAX_SECONDS"       envDefault:"7200"`
 	// A stale mechanism triggers one email per transition and a nonzero exit.
 	// An empty recipient logs the skipped email without saving alarm state.
 	// BackupAlarmMsmtprcPath supplies SMTP settings; an msmtp binary is unnecessary.
@@ -163,7 +124,6 @@ type Config struct {
 	BackupAlarmPrimaryService       string `env:"TACK_BACKUP_ALARM_PRIMARY_SERVICE"`
 	BackupAlarmPrimaryWindowSeconds int    `env:"TACK_BACKUP_ALARM_PRIMARY_WINDOW_SECONDS" envDefault:"1500"`
 	BackupAlarmPrimaryGraceSeconds  int    `env:"TACK_BACKUP_ALARM_PRIMARY_GRACE_SECONDS"  envDefault:"90"`
-	YugabyteDB                      string `env:"YUGABYTE_DB"                              envDefault:"tack"`
 
 	// The audit-consumer binary reads these settings from the shared environment.
 	AuditConsumerKafkaBrokers string `env:"AUDIT_CONSUMER_KAFKA_BROKERS"`
@@ -173,7 +133,6 @@ type Config struct {
 
 	AuditConsumerBatchSize        int           `env:"AUDIT_CONSUMER_BATCH_SIZE"             envDefault:"256"`
 	AuditConsumerPollInterval     time.Duration `env:"AUDIT_CONSUMER_POLL_INTERVAL"          envDefault:"250ms"`
-	AuditConsumerYugabyteDSN      string        `env:"AUDIT_CONSUMER_YUGABYTE_DSN"`
 	AuditConsumerTiDBWriterDSN    string        `env:"AUDIT_CONSUMER_TIDB_WRITER_DSN"`
 	AuditConsumerTiDBPublisherDSN string        `env:"AUDIT_CONSUMER_TIDB_PUBLISHER_DSN"`
 	AuditConsumerSigningKeyPath   string        `env:"AUDIT_CONSUMER_SIGNING_KEY_PATH"`

@@ -35,9 +35,9 @@ func provisionCommand(f *cli.Factory) *cobra.Command {
 	in := provisionInput{AllowFDBInit: false}
 	cmd := &cobra.Command{
 		Use:   "provision",
-		Short: "Bring a fresh environment to ready: fdb init (opt-in), migrate, seed audit roles, start fdb continuous backup, seed product",
+		Short: "Bring a fresh environment to ready: fdb init (opt-in), migrate, start fdb continuous backup, seed product",
 		Long: "Ordered and idempotent: configure fdb only when unconfigured and --allow-fdb-init is set (fresh environments only, never prod), " +
-			"run migrations, seed the audit roles, start the FoundationDB continuous backup session when TACK_BACKUP_FDB_CONTINUOUS is true, " +
+			"run migrations, start the FoundationDB continuous backup session when TACK_BACKUP_FDB_CONTINUOUS is true, " +
 			"then seed initial product data when SEED_EMAIL and SEED_NAME are set. Each step does nothing when its work is already done.",
 		Args: cobra.NoArgs,
 	}

@@ -13,32 +13,21 @@ import (
 // backupOutageStart records the guest's last successful pre-outage observation.
 var backupOutageStart = time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC)
 
-// readBackupStoreBeforeOutage starts with export age 35h50m against 36h,
-// rehearsal age one day, and a locally observed healthy cluster against 30m.
-// Later master responses are follower pages without a usable leader report.
+// readBackupStoreBeforeOutage starts with rehearsal age 191h50m against 192h
+// (8 days) so 3 minutes later it is still fresh and 31 minutes later it passes
+// threshold.
 func readBackupStoreBeforeOutage(t *testing.T) (*backupTestStore, *config.Config) {
 	t.Helper()
 	fixBackupStalenessClock(t, backupOutageStart)
-	objects := ybExportRunObjects(
-		t,
-		"20260828T001000Z",
-		newYBSnapshotManifest(
-			"20260828T001000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
+	objects := map[string][]byte{
+		backupStatusKey(backupStalenessRehearsalName): marshalBackupStatusMarker(
+			t,
+			backupOutageStart.Add(-191*time.Hour-50*time.Minute),
+			"restore drill passed every leg",
 		),
-	)
-	objects[backupStatusKey(backupStalenessRehearsalName)] = marshalBackupStatusMarker(
-		t,
-		backupOutageStart.Add(-24*time.Hour),
-		"restore drill passed every leg",
-	)
+	}
 	store := newBackupTestStore(t, objects)
 	cfg := storedBackupStalenessConfig(t, store)
-	startYBMasterHealthServer(t, ybHealthAllGood, ybFollowerHealthPage)
-	cfg.BackupYBMasterAddresses = "[::1]:7100"
 	runFreshBackupStalenessCheck(t, cfg)
 
 	return store, cfg
@@ -73,13 +62,8 @@ func TestBackupStalenessAlarmSkipsEmailDuringShortStoreOutage(t *testing.T) {
 		)
 	}
 
-	if strings.Count(report, "unreadable, dated from the reading at 2026-08-29T12:00:00Z") != 2 {
+	if strings.Count(report, "unreadable, dated from the reading at 2026-08-29T12:00:00Z") != 1 {
 		t.Errorf("the report must date unreadable readings from the prior observation:\n%s", report)
-	}
-
-	// Store availability does not determine this guest's cluster observation age.
-	if !strings.Contains(report, "age=180s threshold=1800s FRESH") {
-		t.Errorf("cluster age must use the guest's own observation:\n%s", report)
 	}
 }
 
@@ -108,8 +92,7 @@ func TestBackupStalenessAlarmMailsTheObjectStoreOnceAfterTheThreshold(t *testing
 	}
 
 	for _, detail := range []string{
-		"ledger-export age=130860s threshold=129600s STALE",
-		"replication   age=1860s threshold=1800s STALE",
+		"rehearsal age=692460s threshold=691200s STALE",
 		"unreadable, dated from the reading at 2026-08-29T12:00:00Z",
 		store.bucket.Endpoint,
 	} {

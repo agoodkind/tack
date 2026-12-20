@@ -8,8 +8,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/jackc/pgx/v5"
 )
 
 // requestPathLine is the shape of the line the middleware logs, decoded from
@@ -38,28 +36,12 @@ func captureDefaultLog(t *testing.T) *bytes.Buffer {
 // in the middleware's log record.
 func TestRequestPathCounterLogsOneRequestsTotals(t *testing.T) {
 	logged := captureDefaultLog(t)
-	tracer := &CountingQueryTracer{Next: nil}
 	handler := RequestPathCounter(
 		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			ctx := r.Context()
-			tracer.TraceQueryStart(
-				ctx,
-				nil,
-				pgx.TraceQueryStartData{
-					SQL:  "SELECT id FROM api_tokens WHERE token_hash = $1",
-					Args: nil,
-				},
-			)
-			tracer.TraceQueryStart(
-				ctx,
-				nil,
-				pgx.TraceQueryStartData{SQL: "UPDATE api_tokens SET last_used = now()", Args: nil},
-			)
-			tracer.TraceQueryStart(
-				ctx,
-				nil,
-				pgx.TraceQueryStartData{SQL: "select distinct org_id from org_members", Args: nil},
-			)
+			CountLedgerQuery(ctx, "SELECT id FROM api_tokens WHERE token_hash = ?")
+			CountLedgerQuery(ctx, "UPDATE api_tokens SET last_used = now()")
+			CountLedgerQuery(ctx, "select distinct org_id from org_members")
 			CountSyncProduce(ctx)
 			CountSyncProduce(ctx)
 			w.WriteHeader(http.StatusOK)
@@ -123,14 +105,6 @@ func TestCountingSkipsContextsWithoutRequestCounters(t *testing.T) {
 	ctx := context.Background()
 	CountLedgerQuery(ctx, "SELECT 1")
 	CountSyncProduce(ctx)
-	tracer := &CountingQueryTracer{Next: nil}
-	if got := tracer.TraceQueryStart(
-		ctx,
-		nil,
-		pgx.TraceQueryStartData{SQL: "SELECT 1", Args: nil},
-	); got != ctx {
-		t.Fatal("a tracer with no Next must return the context it was given")
-	}
 
 	if _, ok := RequestPathFrom(ctx); ok {
 		t.Fatal("no request path is attached to a bare context")

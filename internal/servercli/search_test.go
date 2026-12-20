@@ -8,10 +8,9 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -19,12 +18,12 @@ import (
 )
 
 // TestSeedCommandStoresSearchDecisionOnEverySeededDefinition runs `seed`
-// through the audited command tree against the test ledger, the real
+// through the audited command tree against the test TiDB ledger, the real
 // operator outbox, and the test FoundationDB. Every definition the command
 // stores for the seeded organization must declare search inclusion or
 // exclusion when read back from FoundationDB.
 func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
 	clusterFile := testenv.FoundationDB(t)
 	suffix := uuid.NewString()[:8]
 	email := "seed-search-" + suffix + "@example.test"
@@ -39,17 +38,12 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 	}
 
 	isolateSeedKeys(t, cfg, []byte("seed-search-test:"+suffix+":"))
-	pool, err := pgxpool.New(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, ledgerDSN)
 
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := buildRoot(factory)
 	root.SetContext(t.Context())
@@ -67,10 +61,7 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 		t.Fatalf("seed: %v\n%s\n%s", err, output.String(), printed)
 	}
 
-	orgIDs, err := postgres.NewOrgMemberRepo(pool).ListOrgIDsForUser(
-		t.Context(),
-		userIDForEmail(email),
-	)
+	orgIDs, err := tidb.NewOrgMemberRepo(pool).ListOrgIDsForUser(t.Context(), userIDForEmail(email))
 	if err != nil || len(orgIDs) != 1 {
 		t.Fatalf("seeded organizations of %s = %v, %v, want one", email, orgIDs, err)
 	}

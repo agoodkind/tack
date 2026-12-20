@@ -174,7 +174,6 @@ func TestOpsDBSQLRefusesSessionWithoutService(t *testing.T) {
 // mail at the Mailpit account.
 func breakGlassConfig(ledgerDSN string, mail testenv.MailpitFixture) *config.Config {
 	return &config.Config{
-		SQLBackend:             config.SQLBackendTiDB,
 		DatabaseURL:            ledgerDSN,
 		BackupAlarmEmail:       attributionRecipient,
 		BackupAlarmMsmtprcPath: mail.Msmtprc,

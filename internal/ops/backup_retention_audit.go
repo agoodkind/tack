@@ -56,11 +56,6 @@ func retentionStep(
 	count, effectErr := effect()
 	evidence.DeletedObjects = count
 	evidence.RequestedObjects = count
-	var deletionError *retentionDeleteError
-	if errors.As(effectErr, &deletionError) {
-		evidence.RequestedObjects = deletionError.requested
-		evidence.Uncertain = deletionError.uncertain
-	}
 
 	details := commandOutcome(audit.OutcomeCompleted, "", nil)
 	if effectErr != nil {

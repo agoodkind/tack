@@ -35,7 +35,6 @@ func TestExportRecordsRequestedSelection(t *testing.T) {
 				}
 
 				factory := cli.System(&config.Config{
-					SQLBackend:          config.SQLBackendTiDB,
 					AuditReaderDSN:      dsn,
 					AuditSigningKeyPath: keyPath,
 				})

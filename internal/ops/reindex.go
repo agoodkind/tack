@@ -2,7 +2,6 @@ package ops
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -109,34 +108,7 @@ func runReindex(ctx context.Context, env *Env) error {
 // listOrgIDs reads distinct org_id values from SQL org_members.
 // FDB entity stores require orgID and do not provide an all-org scan.
 func listOrgIDs(ctx context.Context, env *Env) (map[uuid.UUID]struct{}, error) {
-	if env.TiDB != nil {
-		return listTiDBOrgIDs(ctx, env)
-	}
-
-	rows, err := env.Pool.Query(ctx, "SELECT DISTINCT org_id FROM org_members")
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	orgIDs := map[uuid.UUID]struct{}{}
-
-	for rows.Next() {
-		var id uuid.UUID
-		if err := rows.Scan(&id); err != nil {
-			env.Log.ErrorContext(ctx, "ops: scan org id", slog.String("err", err.Error()))
-			continue
-		}
-
-		orgIDs[id] = struct{}{}
-	}
-
-	if err := rows.Err(); err != nil {
-		env.Log.ErrorContext(ctx, "ops.org_rows_failed", slog.String("err", err.Error()))
-
-		return nil, fmt.Errorf("iterate org IDs: %w", err)
-	}
-
-	return orgIDs, nil
+	return listTiDBOrgIDs(ctx, env)
 }
 
 // indexedPropsFor selects indexed PropertyDefs that apply to nt using the

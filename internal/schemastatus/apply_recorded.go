@@ -5,12 +5,10 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io/fs"
 	"log/slog"
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres/migration"
 	"goodkind.io/tack/internal/audit"
 )
 
@@ -54,37 +52,6 @@ type migrationRange struct {
 // applied version that the database reports.
 type migrationResult struct {
 	AppliedVersion int64 `json:"applied_version"`
-}
-
-// ApplyRecorded checks guard against the database migration state at dsn
-// before applying migrations through the target version. It returns refused
-// if guard rejects the run before any migration runs.
-//
-// Before the run, ApplyRecorded saves one step with the version range and
-// each planned migration file's SHA-256 digest. After the run, it reads the
-// applied version again and saves the step result. It determines the outcome:
-//
-//   - It returns completed at the target version.
-//   - It returns partially_completed with the file names of applied migrations
-//     if the run stops below the target after applying some migrations.
-//   - It returns failed if the run stops below the target without applying any
-//     migration.
-//
-// If the second read fails, ApplyRecorded returns incomplete.
-func ApplyRecorded(
-	ctx context.Context,
-	dsn string,
-	migrationsFS fs.FS,
-	guard Guard,
-	steps audit.StepRecorder,
-) (int64, audit.OutcomeDetails, error) {
-	return applyRecorded(
-		ctx,
-		guard,
-		steps,
-		func() (Status, error) { return Read(ctx, dsn, migrationsFS) },
-		func(target int64) error { return migration.MigrateTo(ctx, dsn, migrationsFS, target) },
-	)
 }
 
 func applyRecorded(

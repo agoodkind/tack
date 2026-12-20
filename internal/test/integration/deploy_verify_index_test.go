@@ -85,9 +85,6 @@ func runOpsDeployVerifyArgs(
 	t.Helper()
 	pool := testenv.TiDBPool(t, ledgerDSN)
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer

@@ -2,16 +2,13 @@ package ops_test
 
 import (
 	"bytes"
-	_ "embed"
-	"errors"
+	"database/sql"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
-	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
@@ -19,16 +16,12 @@ import (
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/testenv"
 )
-
-//go:embed testdata/audit_gate_roles.sql
-var gateRoleStateQuery string
 
 const (
 	// closedOutboxDSN connects to a loopback port with no listener. Every
 	// outbox write through it fails at connect, before any command body runs.
-	closedOutboxDSN = "host=::1 port=1 user=tack_audit_operator dbname=tack sslmode=disable connect_timeout=2"
+	closedOutboxDSN = "tack_audit_operator@tcp([::1]:1)/tack?timeout=1s"
 	// unwiredProbeError is the choke-point's error for a command that creates
 	// the audit infrastructure when no infrastructure probe is wired.
 	unwiredProbeError = "audit infrastructure probe is unwired"
@@ -42,38 +35,32 @@ const (
 	gateOperatorID = "019dd226-440e-729a-a442-281aaf73ca32"
 )
 
-// TestOnlyProvisionAndAuditBootstrapCreateAuditInfrastructure runs every
-// audited command in the rendered ops tree with --execute through the real
-// choke-point and the real operator outbox. Most commands use an outbox
-// pointed at a port with no listener. Seed-roles authenticates to an empty
-// disposable ledger. That ledger does not have an operator outbox. Each
-// command stops at its first record. A read stops with
-// "record read access", a mutating command with "record command intent", and
-// a command that declares CreatesAuditInfrastructure stops at the unwired
-// infrastructure probe. Only ops provision and ops ledger audit-bootstrap may
-// stop at the probe: any other command that ran before its record existed
-// would act unrecorded.
-func TestOnlyProvisionAndAuditBootstrapCreateAuditInfrastructure(t *testing.T) {
-	node := testenv.StartEmptyLedger(t, "tack-test-audit-gate-"+uuid.NewString()[:8])
+// TestOnlyProvisionCreatesAuditInfrastructure runs every audited command in
+// the rendered ops tree with --execute through the real choke-point and an
+// operator outbox pointed at a port with no listener. Each command stops at
+// its first record. Only ops provision may stop at the unwired infrastructure
+// probe: any other command that ran before its record existed would act
+// unrecorded.
+func TestOnlyProvisionCreatesAuditInfrastructure(t *testing.T) {
 	cfg := &config.Config{
-		DatabaseURL:           node.DSN,
-		AuditOperatorDSN:      node.DSN,
-		AuditOperatorPassword: uuid.NewString(),
+		DatabaseURL: closedOutboxDSN,
 	}
 
 	creators := map[string]string{}
 
 	for _, path := range auditedCommandPaths(t) {
-		outboxPool, err := pgxpool.New(t.Context(), closedOutboxDSN)
+		outboxPool, err := sql.Open("mysql", closedOutboxDSN)
 		if err != nil {
 			t.Fatalf("open the operator outbox pool: %v", err)
 		}
+
+		t.Cleanup(func() { _ = outboxPool.Close() })
 
 		factory := &cli.Factory{Cfg: cfg, In: nil, Out: &bytes.Buffer{}, Err: &bytes.Buffer{}}
 		t.Cleanup(factory.CloseAuditOutbox)
 		root := executeGateRoot(t, factory)
 		factory.SetOperatorIdentitySource(cli.FlagOperatorSource{Factory: factory})
-		factory.SetAuditOutbox(audit.NewPoolOutbox(outboxPool))
+		factory.SetAuditOutbox(audit.NewTiDBOutbox(outboxPool))
 		leaf, _, err := root.Find(path)
 		if err != nil {
 			t.Fatalf("find %v: %v", path, err)
@@ -97,16 +84,6 @@ func TestOnlyProvisionAndAuditBootstrapCreateAuditInfrastructure(t *testing.T) {
 			message = runErr.Error()
 		}
 
-		if strings.Join(path, " ") == "ops audit seed-roles" {
-			var postgresError *pgconn.PgError
-			if !errors.As(runErr, &postgresError) || postgresError.Code != "42P01" {
-				t.Errorf(
-					"seed-roles did not attempt recording in the missing outbox table: %v",
-					runErr,
-				)
-			}
-		}
-
 		switch {
 		case strings.Contains(message, unwiredProbeError):
 			creators[strings.Join(path, " ")] = leaf.Annotations[clispec.AuditVerbAnnotation]
@@ -122,38 +99,10 @@ func TestOnlyProvisionAndAuditBootstrapCreateAuditInfrastructure(t *testing.T) {
 	}
 
 	want := map[string]string{
-		"ops provision":              string(audit.VerbOpsProvision),
-		"ops ledger audit-bootstrap": string(audit.VerbOpsLedgerAuditBootstrap),
+		"ops provision": string(audit.VerbOpsProvision),
 	}
 	if !maps.Equal(creators, want) {
 		t.Fatalf("commands that create the audit infrastructure = %v, want %v", creators, want)
-	}
-
-	ledger, err := pgxpool.New(t.Context(), node.DSN)
-	if err != nil {
-		t.Fatalf("open the disposable ledger: %v", err)
-	}
-
-	t.Cleanup(ledger.Close)
-	roles := []string{
-		"tack_audit_writer",
-		"tack_audit_reader",
-		"tack_audit_redactor",
-		"tack_audit_operator",
-		"tack_app",
-		"tack_migrator",
-	}
-	rows, err := ledger.Query(t.Context(), gateRoleStateQuery, roles, []string{})
-	if err != nil {
-		t.Fatalf("read the disposable login roles: %v", err)
-	}
-	defer rows.Close()
-	if rows.Next() {
-		t.Fatal("seed-roles changed a login role without recording intent")
-	}
-
-	if err := rows.Err(); err != nil {
-		t.Fatalf("read the disposable login roles: %v", err)
 	}
 }
 

@@ -27,10 +27,6 @@ const (
 	// backupStalenessStoreUnreachable indicates an object-store transport
 	// failure without a response.
 	backupStalenessStoreUnreachable
-	// backupStalenessClusterUnseen indicates that every ledger master probe
-	// failed. A historical reading may date the last healthy observation, but
-	// the alarm cannot establish that the cluster is unhealthy (TACK-529).
-	backupStalenessClusterUnseen
 )
 
 // backupStoreReadCause distinguishes transport failures from API refusals.

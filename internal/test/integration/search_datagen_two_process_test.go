@@ -101,7 +101,6 @@ func newTwoProcessEngines(t *testing.T) *config.Config {
 		t.Fatalf("generate cursor key: %v", err)
 	}
 	for name, value := range map[string]string{
-		"TACK_SQL_BACKEND":                config.SQLBackendTiDB,
 		"DATABASE_URL":                    testenv.TiDB(t),
 		"FDB_CLUSTER_FILE":                cluster,
 		"ENV":                             "production",
@@ -194,7 +193,7 @@ func newTwoProcessEngines(t *testing.T) *config.Config {
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	cfg.DatagenAllowTarget, cfg.AuditKafkaBrokers, cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "local", "", cfg.DatabaseURL, false
+	cfg.DatagenAllowTarget, cfg.AuditKafkaBrokers, cfg.AuditAllowUnrecorded = "local", "", false
 	return cfg
 }
 

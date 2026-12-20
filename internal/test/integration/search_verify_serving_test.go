@@ -104,9 +104,6 @@ func TestSearchVerifyChecksTheRecordedServingIndex(t *testing.T) {
 func runOpsSearchVerify(t *testing.T, cfg *config.Config) (string, error) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer

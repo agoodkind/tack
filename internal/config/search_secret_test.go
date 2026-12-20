@@ -56,14 +56,20 @@ func TestLoadSearchMaintenanceCredentialsRequiresSeparateProductionFile(t *testi
 func TestLoadAuditConsumerSettingsReadsDSNFile(t *testing.T) {
 	t.Setenv("AUDIT_CONSUMER_KAFKA_BROKERS", "local-fixture:9092")
 	t.Setenv("ENV", "development")
-	t.Setenv("AUDIT_CONSUMER_YUGABYTE_DSN", "")
-	t.Setenv("AUDIT_CONSUMER_YUGABYTE_DSN_FILE", writeSecret(t, "postgres://consumer-fixture"))
+	t.Setenv("AUDIT_CONSUMER_TIDB_WRITER_DSN", "")
+	t.Setenv("AUDIT_CONSUMER_TIDB_WRITER_DSN_FILE", writeSecret(t, "writer@tcp(tidb:4000)/tack"))
+	t.Setenv("AUDIT_CONSUMER_TIDB_PUBLISHER_DSN", "")
+	t.Setenv(
+		"AUDIT_CONSUMER_TIDB_PUBLISHER_DSN_FILE",
+		writeSecret(t, "publisher@tcp(tidb:4000)/tack"),
+	)
 	settings, err := config.LoadAuditConsumerSettings()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if settings.YugabyteDSN != "postgres://consumer-fixture" {
+	if settings.TiDBWriterDSN != "writer@tcp(tidb:4000)/tack" ||
+		settings.TiDBPublisherDSN != "publisher@tcp(tidb:4000)/tack" {
 		t.Fatal("consumer configuration did not resolve its DSN files")
 	}
 }

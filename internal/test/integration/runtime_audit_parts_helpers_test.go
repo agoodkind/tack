@@ -112,7 +112,6 @@ func (p partsPipeline) startRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,
-			Yugabyte:     nil,
 			FoundationDB: nil,
 			PollInterval: 100 * time.Millisecond,
 			BatchSize:    64,

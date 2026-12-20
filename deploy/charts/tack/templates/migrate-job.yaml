@@ -46,8 +46,6 @@ spec:
               value: /etc/foundationdb/fdb.cluster
             - name: DATABASE_URL_FILE
               value: /run/tack/DATABASE_URL
-            - name: TACK_SQL_BACKEND
-              value: "tidb"
           resources:
             {{- toYaml .Values.migrations.resources | nindent 12 }}
           volumeMounts:

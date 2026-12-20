@@ -137,7 +137,6 @@ func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,
-			Yugabyte:     nil,
 			FoundationDB: nil,
 			PollInterval: sqlAuditRelayInterval,
 			BatchSize:    sqlAuditRelayBatch,

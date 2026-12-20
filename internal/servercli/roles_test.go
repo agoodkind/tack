@@ -3,15 +3,16 @@ package servercli
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 )
@@ -26,10 +27,9 @@ func (o *recordingOutbox) WriteOutbox(_ context.Context, event audit.Event) erro
 	return nil
 }
 
-// auditLoginRoleDSN creates a temporary LOGIN role that inherits exactly one
-// audit base role and returns a DSN for that login. Each test assigns a password
-// to support databases that require password authentication or trust local logins.
-func auditLoginRoleDSN(t *testing.T, admin *pgxpool.Pool, adminDSN, base string) string {
+// auditLoginRoleDSN creates a temporary TiDB login that inherits exactly one
+// audit base role and returns a DSN for that login.
+func auditLoginRoleDSN(t *testing.T, admin *sql.DB, adminDSN, base string) string {
 	t.Helper()
 	ctx := context.Background()
 	suffix := make([]byte, 4)
@@ -44,74 +44,96 @@ func auditLoginRoleDSN(t *testing.T, admin *pgxpool.Pool, adminDSN, base string)
 
 	login := fmt.Sprintf("tack_test_%s_%s", base, hex.EncodeToString(suffix))
 	encodedSecret := hex.EncodeToString(secret)
-	if _, err := admin.Exec(
+	identity := fmt.Sprintf("'%s'@'%%'", login)
+	if _, err := admin.ExecContext(
 		ctx,
-		"CREATE ROLE "+login+" LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '"+encodedSecret+"'",
+		fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, encodedSecret),
 	); err != nil {
 		t.Fatalf("create %s: %v", login, err)
 	}
 
-	t.Cleanup(func() { _, _ = admin.Exec(ctx, "DROP ROLE IF EXISTS "+login) })
-	if _, err := admin.Exec(ctx, "GRANT "+base+" TO "+login); err != nil {
-		t.Fatalf("grant %s to %s: %v", base, login, err)
+	t.Cleanup(func() { _, _ = admin.ExecContext(ctx, "DROP USER IF EXISTS "+identity) })
+
+	for _, stmt := range []string{
+		fmt.Sprintf("GRANT '%s' TO %s", base, identity),
+		fmt.Sprintf("SET DEFAULT ROLE '%s' TO %s", base, identity),
+	} {
+		if _, err := admin.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("grant %s to %s: %v", base, login, err)
+		}
 	}
 
-	parsed, err := url.Parse(adminDSN)
+	parsed, err := mysql.ParseDSN(adminDSN)
 	if err != nil {
 		t.Fatalf("parse the admin DSN: %v", err)
 	}
 
-	parsed.User = url.UserPassword(login, encodedSecret)
+	parsed.User = login
+	parsed.Passwd = encodedSecret
 
-	return parsed.String()
+	return parsed.FormatDSN()
 }
 
-// recordActorEvent writes actor personal information with the production recorder
-// and returns the event ID. The recorder creates the pii_ref for redaction tests.
+// recordActorEvent writes an audit event and associated PII row directly into
+// TiDB for read and redaction command tests, returning the event ID.
 func recordActorEvent(
 	t *testing.T,
-	admin *pgxpool.Pool,
-	writerDSN string,
+	admin *sql.DB,
 	orgID uuid.UUID,
 	actorID uuid.UUID,
+	seq int64,
 ) uuid.UUID {
 	t.Helper()
 	ctx := context.Background()
-	recorder, err := audit.NewYBRecorder(ctx, writerDSN)
-	if err != nil {
-		t.Fatalf("recorder: %v", err)
-	}
-	defer recorder.Close()
 	eventID := uuid.Must(uuid.NewV7())
-	err = recorder.Record(
-		ctx,
-		audit.Event{
-			Verb:    string(audit.VerbNodeRead),
-			EventID: eventID,
-			Actor: audit.Actor{
-				Type:  audit.ActorUser,
-				ID:    actorID,
-				Email: "redaction-subject@example.com",
-				Name:  "Redaction Subject",
-			},
-			Entity:  audit.Entity{Type: "node", ID: uuid.Must(uuid.NewV7())},
-			Context: audit.EventContext{OrgID: orgID, Source: audit.SourceMCP},
-			Outcome: audit.OutcomeOK,
-		},
+	piiRef := uuid.Must(uuid.NewV7())
+	entityID := uuid.Must(uuid.NewV7())
+	eventTime := time.Now().UTC().Truncate(time.Microsecond)
+	rowHash := make([]byte, 32)
+	rowHash[0] = byte(seq)
+	contextJSON := fmt.Sprintf(`{"org_id":%q,"source":"mcp"}`, orgID.String())
+	piiPayload := []byte(
+		`{"actor":{"email":"redaction-subject@example.com","name":"Redaction Subject"}}`,
 	)
-	if err != nil {
-		t.Fatalf("record event: %v", err)
+
+	if _, err := admin.ExecContext(
+		ctx,
+		`INSERT INTO audit.pii (pii_ref, payload, redacted, subject_id, org_id) VALUES (?, ?, FALSE, ?, ?)`,
+		piiRef[:],
+		piiPayload,
+		actorID[:],
+		orgID[:],
+	); err != nil {
+		t.Fatalf("insert audit.pii: %v", err)
+	}
+
+	if _, err := admin.ExecContext(
+		ctx,
+		`INSERT INTO audit.events (
+			org_id, shard, event_time, event_id, seq, actor_id, actor_kind,
+			action, entity_kind, entity_id, context, delta, pii_ref,
+			prev_hash, row_hash, idempotency_key, outcome, hash_version
+		) VALUES (?, 0, ?, ?, ?, ?, 1, ?, 'node', ?, ?, '{}', ?, ?, ?, ?, ?, 3)`,
+		orgID[:],
+		eventTime,
+		eventID[:],
+		seq,
+		actorID[:],
+		string(audit.VerbNodeRead),
+		entityID[:],
+		[]byte(contextJSON),
+		piiRef[:],
+		[]byte{},
+		rowHash,
+		eventID.String(),
+		string(audit.OutcomeOK),
+	); err != nil {
+		t.Fatalf("insert audit.events: %v", err)
 	}
 
 	t.Cleanup(func() {
-		_, _ = admin.Exec(
-			ctx,
-			`DELETE FROM audit.pii WHERE pii_ref IN (SELECT pii_ref FROM audit.events WHERE event_id = $1)`,
-			eventID,
-		)
-		_, _ = admin.Exec(ctx, `DELETE FROM audit.events WHERE event_id = $1`, eventID)
-		_, _ = admin.Exec(ctx, `DELETE FROM audit.projected_events WHERE event_id = $1`, eventID)
-		_, _ = admin.Exec(ctx, `DELETE FROM audit.chain_heads WHERE org_id = $1`, orgID)
+		_, _ = admin.ExecContext(ctx, `DELETE FROM audit.pii WHERE pii_ref = ?`, piiRef[:])
+		_, _ = admin.ExecContext(ctx, `DELETE FROM audit.events WHERE event_id = ?`, eventID[:])
 	})
 
 	return eventID
@@ -119,23 +141,26 @@ func recordActorEvent(
 
 // unredactedCount counts the given events' personal information rows that still
 // store an unredacted payload.
-func unredactedCount(t *testing.T, admin *pgxpool.Pool, eventIDs ...uuid.UUID) int {
+func unredactedCount(t *testing.T, admin *sql.DB, eventIDs ...uuid.UUID) int {
 	t.Helper()
+	if len(eventIDs) == 0 {
+		return 0
+	}
 
-	ids := make([]string, 0, len(eventIDs))
+	placeholders := strings.Repeat("?,", len(eventIDs)-1) + "?"
+	args := make([]any, 0, len(eventIDs))
+
 	for _, id := range eventIDs {
-		ids = append(ids, id.String())
+		args = append(args, id[:])
 	}
 
 	var count int
-	err := admin.QueryRow(
+	err := admin.QueryRowContext(
 		context.Background(),
-		`
-		SELECT count(*) FROM audit.pii
-		 WHERE redacted = false
-		   AND pii_ref IN (SELECT pii_ref FROM audit.events WHERE event_id = ANY($1::uuid[]))
-	`,
-		ids,
+		`SELECT count(*) FROM audit.pii
+		 WHERE redacted = FALSE
+		   AND pii_ref IN (SELECT pii_ref FROM audit.events WHERE event_id IN (`+placeholders+`))`,
+		args...,
 	).Scan(
 		&count,
 	)

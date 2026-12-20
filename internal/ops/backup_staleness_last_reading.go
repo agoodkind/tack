@@ -34,21 +34,6 @@ type backupLastReadings struct {
 	Readings map[string]backupLastReading `json:"readings"`
 }
 
-// lastBackupStalenessSuccess returns a cached local success. Replication uses
-// this observation rather than another guest's shared health marker.
-func lastBackupStalenessSuccess(
-	ctx context.Context,
-	cfg *config.Config,
-	name string,
-) (time.Time, bool) {
-	last, found := loadBackupLastReadings(ctx, cfg).Readings[name]
-	if !found || last.SucceededAt.IsZero() {
-		return time.Time{}, false
-	}
-
-	return last.SucceededAt.UTC(), true
-}
-
 // rememberBackupStalenessReadings records current successes, removes successes
 // that the store explicitly denies, and dates unreadable metrics from cache.
 // Already dated metrics retain the age that their probe calculated.

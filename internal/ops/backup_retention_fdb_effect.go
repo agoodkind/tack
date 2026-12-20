@@ -15,6 +15,15 @@ import (
 
 const retentionFDBClusterFile = "/etc/foundationdb/fdb.cluster"
 
+type retentionDeleteError struct {
+	cause     error
+	requested int
+	uncertain bool
+}
+
+func (err *retentionDeleteError) Error() string { return err.cause.Error() }
+func (err *retentionDeleteError) Unwrap() error { return err.cause }
+
 // retentionFDBOperation is one fdbbackup operation that retention runs.
 type retentionFDBOperation string
 

@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/jackc/pgx/v5"
 	"github.com/twmb/franz-go/pkg/kgo"
 )
 
@@ -105,58 +104,4 @@ func replayOrigin(ctx context.Context, rec *kgo.Record) (DeadLetterKey, bool) {
 	}
 
 	return noDeadLetter, false
-}
-
-// verifiedReplayOrigin requires the referenced row's payload to equal the
-// replay record bytes before updating attempts. A header alone must not
-// authorize changes to an unrelated dead letter.
-func verifiedReplayOrigin(
-	ctx context.Context,
-	tx pgx.Tx,
-	rec *kgo.Record,
-) (DeadLetterKey, bool, error) {
-	origin, replaying := replayOrigin(ctx, rec)
-	if !replaying {
-		return noDeadLetter, false, nil
-	}
-
-	var matches bool
-	err := tx.QueryRow(
-		ctx,
-		`
-		SELECT EXISTS (
-			SELECT 1 FROM audit.events_dlq
-			 WHERE topic = $1 AND partition = $2 AND "offset" = $3 AND payload = $4
-		)
-	`,
-		origin.Topic,
-		origin.Partition,
-		origin.Offset,
-		recordPayload(rec),
-	).Scan(
-		&matches,
-	)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer.dlq_origin_check_failed",
-			slog.String("err", err.Error()),
-			slog.String("dead_letter", origin.String()),
-		)
-
-		return noDeadLetter, false, fmt.Errorf("check dead-letter origin %s: %w", origin, err)
-	}
-
-	if !matches {
-		slog.WarnContext(
-			ctx,
-			"audit.consumer.dlq_replay_origin_mismatch",
-			slog.String("dead_letter", origin.String()),
-			slog.Int64("offset", rec.Offset),
-		)
-
-		return noDeadLetter, false, nil
-	}
-
-	return origin, true, nil
 }

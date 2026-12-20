@@ -36,15 +36,12 @@ type MCPHarness struct {
 // testenv starts for this process.
 func harnessConfig(t *testing.T) *config.Config {
 	t.Helper()
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-
-	cfg.SQLBackend = config.SQLBackendTiDB
 
 	return cfg
 }
@@ -86,11 +83,9 @@ func harnessGraph(t *testing.T, audited bool) (*config.Config, *appruntime.Graph
 	cfg := harnessConfig(t)
 	cfg.AuditKafkaBrokers = ""
 	if audited {
-		cfg.AuditWriterDSN = cfg.DatabaseURL
 		cfg.AuditAllowUnrecorded = false
 		cfg.AuditReadFlushInterval = 10 * time.Millisecond
 	} else {
-		cfg.AuditWriterDSN = ""
 		cfg.AuditAllowUnrecorded = true
 	}
 

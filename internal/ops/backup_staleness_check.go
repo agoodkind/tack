@@ -62,7 +62,6 @@ func measureBackupStaleness(
 	// comparison clock to avoid falsely rejecting later healthy timestamps
 	// against an outdated start-of-run clock.
 	metrics := []backupStalenessMetric{
-		exportStalenessMetric(ctx, cfg, s3Client, opsNow().UTC()),
 		markerStalenessMetric(
 			ctx,
 			cfg,
@@ -71,7 +70,6 @@ func measureBackupStaleness(
 			opsNow().UTC(),
 			backupStalenessThreshold(cfg.BackupStalenessRehearsalMaxSeconds),
 		),
-		replicationStalenessMetric(ctx, cfg, s3Client, opsNow().UTC()),
 	}
 	if cfg.BackupFDBContinuous {
 		metrics = append(metrics, fdbStalenessMetric(ctx, cfg, s3Client, opsNow().UTC()))
@@ -150,82 +148,6 @@ func logBackupStalenessMetrics(ctx context.Context, metrics []backupStalenessMet
 	}
 
 	telemetry.L(ctx).InfoContext(ctx, "backup.staleness.metrics", slog.Any("readings", readings))
-}
-
-// exportStalenessMetric dates the newest complete export from its UTC run key
-// without a separate marker. Listing failure or absent complete runs produce
-// unknown age unless a prior local success can date the metric.
-func exportStalenessMetric(
-	ctx context.Context,
-	cfg *config.Config,
-	s3Client *s3.Client,
-	now time.Time,
-) backupStalenessMetric {
-	logger := telemetry.L(ctx)
-	threshold := backupStalenessThreshold(cfg.BackupStalenessExportMaxSeconds)
-	runIDs, err := listYBSnapshotRunIDs(ctx, s3Client, cfg.BackupS3BucketMain)
-	if err != nil {
-		return unknownBackupStalenessMetric(
-			backupStalenessExportName,
-			threshold,
-			backupStoreReadCause(err),
-			"listing export runs failed: "+err.Error(),
-		)
-	}
-
-	manifest, found, err := newestCompleteYBSnapshotRun(
-		runIDs,
-		func(runID string) (ybSnapshotManifest, error) {
-			return fetchYBSnapshotManifest(ctx, s3Client, cfg.BackupS3BucketMain, runID)
-		},
-		func(key string) (bool, error) {
-			return objectExists(ctx, s3Client, cfg.BackupS3BucketMain, key)
-		},
-		func(runID, reason string) {
-			logger.InfoContext(
-				ctx,
-				"backup.staleness.export_run_skipped",
-				slog.String("run_id", runID),
-				slog.String("reason", reason),
-			)
-		},
-	)
-	if err != nil {
-		return unknownBackupStalenessMetric(
-			backupStalenessExportName,
-			threshold,
-			backupStoreReadCause(err),
-			"walking export runs failed: "+err.Error(),
-		)
-	}
-
-	if !found {
-		return unknownBackupStalenessMetric(
-			backupStalenessExportName,
-			threshold,
-			backupStalenessNeverRecorded,
-			"no complete export run in "+cfg.BackupS3BucketMain,
-		)
-	}
-
-	at, err := time.Parse(ybSnapshotRunIDLayout, manifest.RunID)
-	if err != nil {
-		return unknownBackupStalenessMetric(
-			backupStalenessExportName,
-			threshold,
-			backupStalenessUnreadable,
-			"export run key "+manifest.RunID+" is not a run-key timestamp",
-		)
-	}
-
-	return knownBackupStalenessMetric(
-		ctx,
-		backupStalenessExportName,
-		now,
-		at,
-		threshold,
-		"newest complete run "+manifest.RunID,
-	)
 }
 
 // markerStalenessMetric dates success from a marker. Absent markers cannot

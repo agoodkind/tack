@@ -87,13 +87,7 @@ func Run() int {
 		slog.String("commit", version.Commit()),
 	)
 
-	if findErr != nil || target.CommandPath() != "tack ops audit seed-roles" {
-		configureAuditOutbox(factory)
-	}
-
-	if cfg.SQLBackend != config.SQLBackendTiDB {
-		configureAuditInfrastructureProbe(factory)
-	}
+	configureAuditOutbox(factory)
 
 	defer factory.CloseAuditOutbox()
 	ctx, span := telemetry.StartSpan(context.Background(), "cli")

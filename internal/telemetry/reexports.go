@@ -17,7 +17,3 @@ var (
 	StartSpan           = trace.StartSpan
 	RequestLogger       = trace.RequestLogger
 )
-
-// QueryTracer is the pgx.QueryTracer implementation tack attaches to its
-// pgxpool. Re-exported from gklog/trace.
-type QueryTracer = trace.QueryTracer

@@ -197,7 +197,6 @@ func configureSeedlessSearch(t *testing.T, engine testenv.OpenSearchFixture) {
 	secret := engine.Password
 
 	settings := map[string]string{
-		"TACK_SQL_BACKEND":                config.SQLBackendTiDB,
 		"OPENSEARCH_ENDPOINT":             engine.Endpoint,
 		"OPENSEARCH_CA":                   caPath,
 		"OPENSEARCH_USERNAME":             engine.Username,

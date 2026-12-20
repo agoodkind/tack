@@ -26,7 +26,7 @@ func unsetForTest(t *testing.T, name string) {
 
 func setRequiredForTest(t *testing.T) {
 	t.Helper()
-	t.Setenv("DATABASE_URL", "postgres://test")
+	t.Setenv("DATABASE_URL", "root@tcp(tidb:4000)/tack")
 }
 
 func TestLoadUses15SecondAuditKafkaProduceTimeoutWhenUnset(t *testing.T) {

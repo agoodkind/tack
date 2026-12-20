@@ -2,6 +2,7 @@ package servercli
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -9,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -250,7 +250,7 @@ func auditGetOp(factory *cli.Factory) clispec.Operation[auditGetInput] {
 			}
 			defer reader.Close()
 			row, err := reader.GetByID(ctx, eventID)
-			if errors.Is(err, pgx.ErrNoRows) {
+			if errors.Is(err, sql.ErrNoRows) {
 				return auditEventMissingError{EventID: eventID}
 			}
 

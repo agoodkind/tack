@@ -16,7 +16,6 @@ import (
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -102,7 +101,6 @@ func runProviderStatusRead(t *testing.T, tidbDSN, clusterFile, operatorDSN, serv
 	)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+tidbDSN,
 		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+operatorDSN,

@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
 )
@@ -130,7 +130,7 @@ func TestResourceReadRecordsOrgForSingleMembership(t *testing.T) {
 				readGettingStarted(
 					t,
 					ctx,
-					tools.NewResolver(nil, nil, postgres.NewOrgMemberRepo(nil), nil),
+					tools.NewResolver(nil, nil, tidb.NewOrgMemberRepo(nil), nil),
 				)
 
 				if got := resourceReadEvent(t, recorder).Context.OrgID; got != tc.want {

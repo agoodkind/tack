@@ -169,7 +169,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 
 	return &TestEnv{
 		Stores:  stores,
-		Ops:     &ops.Env{Cfg: nil, Pool: nil, TiDB: pool, Stores: stores, Log: slog.Default()},
+		Ops:     &ops.Env{Cfg: nil, TiDB: pool, Stores: stores, Log: slog.Default()},
 		NodeSvc: svc,
 		Seeder:  seeder,
 		OrgID:   orgID,

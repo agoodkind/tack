@@ -33,7 +33,7 @@ type storeAddressesInput struct {
 // storeStatusOp declares `ops store status`.
 func storeStatusOp(f *cli.Factory) clispec.Operation[noInput] {
 	return clispec.Operation[noInput]{
-		Name:     clispec.Name{Canonical: "status", CLIOverride: ""},
+		Name:     clispec.Name{Canonical: string(retentionFDBStatus), CLIOverride: ""},
 		Lifetime: clispec.Permanent,
 		Audit:    singletonReadSpec(audit.VerbOpsStoreStatus, "store/status"),
 		Group:    storeGroup,

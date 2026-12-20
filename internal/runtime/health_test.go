@@ -25,8 +25,8 @@ func newHealthHandler(probes map[string]func(context.Context) error) http.Handle
 
 func TestHealthzAllProbesPass(t *testing.T) {
 	h := newHealthHandler(map[string]func(context.Context) error{
-		"yugabyte": func(context.Context) error { return nil },
-		"fdb":      func(context.Context) error { return nil },
+		"tidb": func(context.Context) error { return nil },
+		"fdb":  func(context.Context) error { return nil },
 	})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/healthz", nil))
@@ -41,7 +41,7 @@ func TestHealthzAllProbesPass(t *testing.T) {
 
 func TestHealthzFailingProbeReturns503(t *testing.T) {
 	h := newHealthHandler(map[string]func(context.Context) error{
-		"yugabyte": func(context.Context) error { return errors.New("down") },
+		"tidb": func(context.Context) error { return errors.New("down") },
 	})
 	rec := httptest.NewRecorder()
 	h.ServeHTTP(rec, httptest.NewRequest("GET", "/healthz", nil))
@@ -49,15 +49,15 @@ func TestHealthzFailingProbeReturns503(t *testing.T) {
 		t.Fatalf("want 503, got %d", rec.Code)
 	}
 
-	if body := rec.Body.String(); body != "yugabyte unhealthy\n" {
-		t.Fatalf("body = %q, want %q", body, "yugabyte unhealthy\\n")
+	if body := rec.Body.String(); body != "tidb unhealthy\n" {
+		t.Fatalf("body = %q, want %q", body, "tidb unhealthy\\n")
 	}
 }
 
 func TestHealthzReportsFirstFailingProbeInNameOrder(t *testing.T) {
 	h := newHealthHandler(map[string]func(context.Context) error{
-		"yugabyte": func(context.Context) error { return errors.New("down") },
-		"fdb":      func(context.Context) error { return errors.New("down") },
+		"tidb": func(context.Context) error { return errors.New("down") },
+		"fdb":  func(context.Context) error { return errors.New("down") },
 	})
 
 	for i := range 32 {
@@ -82,8 +82,8 @@ func TestHealthzStartsHangingProbesConcurrently(t *testing.T) {
 		}
 	}
 	h := newHealthHandler(map[string]func(context.Context) error{
-		"fdb":      newHangingProbe("fdb"),
-		"yugabyte": newHangingProbe("yugabyte"),
+		"fdb":  newHangingProbe("fdb"),
+		"tidb": newHangingProbe("tidb"),
 	})
 	recorder := httptest.NewRecorder()
 	done := make(chan struct{})

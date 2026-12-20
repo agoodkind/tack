@@ -16,10 +16,6 @@ type tiDBPools struct {
 }
 
 func openTiDBPools(ctx context.Context, cfg config.AuditConsumerSettings) (tiDBPools, error) {
-	if cfg.SQLBackend != config.SQLBackendTiDB {
-		return tiDBPools{writer: nil, publisher: nil}, nil
-	}
-
 	writer, err := tidb.NewPool(ctx, cfg.TiDBWriterDSN)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.tidb_writer_failed", slog.Any("err", err))

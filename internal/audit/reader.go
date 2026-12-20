@@ -3,50 +3,41 @@ package audit
 import (
 	"context"
 	"database/sql"
+	"embed"
 	"errors"
 	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
 	"goodkind.io/tack/internal/telemetry"
 )
 
-// Reader queries audit.events using audit_reader_app grants that prohibit
-// data changes. Ledger policies also prohibit row updates and deletion.
-type Reader struct {
-	pool *readerPool
-	tidb *sql.DB
+//go:embed read_sql/*.sql
+var readStatements embed.FS
+
+// readStatement returns the embedded SQL statement identified by name.
+func readStatement(name string) string {
+	statement, err := readStatements.ReadFile("read_sql/" + name + ".sql")
+	if err != nil {
+		slog.Error(
+			"audit.read_lifecycle.statement_missing",
+			slog.String("name", name),
+			slog.String("err", err.Error()),
+		)
+
+		return ""
+	}
+
+	return string(statement)
 }
 
-// NewReader opens a pool against the audit_reader DSN.
-func NewReader(ctx context.Context, dsn string) (*Reader, error) {
-	if dsn == "" {
-		return nil, errors.New("audit: AUDIT_READER_DSN required")
-	}
-
-	cfg, err := parseReaderDSN(dsn)
-	if err != nil {
-		return nil, err
-	}
-
-	cfg.ConnConfig.Tracer = &telemetry.QueryTracer{}
-	opened, err := pgxpool.NewWithConfig(ctx, cfg)
-	if err != nil {
-		return nil, fmt.Errorf("audit reader pool open: %w", sanitizeReaderError(err))
-	}
-
-	pool := &readerPool{unsanitized: opened}
-	// A failed startup ping logs a warning; the pool retries on the first query.
-	if err := pool.Ping(ctx); err != nil {
-		slog.WarnContext(ctx, "audit.reader.ping_deferred", slog.String("err", err.Error()))
-	}
-
-	return &Reader{pool: pool, tidb: nil}, nil
+// Reader queries audit.events using read-only grants that prohibit
+// data changes.
+type Reader struct {
+	tidb *sql.DB
 }
 
 // Close releases the ledger reader's connection pool.
@@ -54,15 +45,10 @@ func NewReader(ctx context.Context, dsn string) (*Reader, error) {
 // Command cleanup can call Close after successful or incomplete initialization.
 //
 //   - After NewTiDBReader succeeds, Close closes the supplied SQL pool.
-//   - After NewReader succeeds, Close closes its PostgreSQL pool.
 //   - If initialization leaves the reader nil, Close returns without a panic.
 func (r *Reader) Close() {
 	if r != nil && r.tidb != nil {
 		_ = r.tidb.Close()
-	}
-
-	if r != nil && r.pool != nil {
-		r.pool.Close()
 	}
 }
 
@@ -148,7 +134,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 	var out []Row
 
 	for rows.Next() {
-		row, err := readAuditRow(rows)
+		row, err := readAuditRow(rows.Rows)
 		if err != nil {
 			return nil, err
 		}
@@ -214,10 +200,10 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 			return nil, fmt.Errorf("audit get %s: %w", eventID, err)
 		}
 
-		return nil, errors.Join(sql.ErrNoRows, pgx.ErrNoRows)
+		return nil, sql.ErrNoRows
 	}
 
-	row, err := readAuditRow(rows)
+	row, err := readAuditRow(rows.Rows)
 	if err != nil {
 		return nil, err
 	}

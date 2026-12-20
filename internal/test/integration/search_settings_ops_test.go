@@ -229,9 +229,6 @@ func runSearchSettingsCommand(
 ) json.RawMessage {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer

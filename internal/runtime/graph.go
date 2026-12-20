@@ -88,7 +88,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, err
 	}
 
-	auditRuntimeDeps, err := buildAuditRuntime(ctx, cfg, fdbStores.OpsOutbox)
+	auditRuntimeDeps, err := buildAuditRuntime(ctx, fdbStores.OpsOutbox)
 	if err != nil {
 		accounts.close()
 		return nil, err
@@ -121,10 +121,9 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	})
 	authMiddleware := buildAuthMiddleware(cfg, tokenRepo, orgMembers, auditRuntimeDeps.Recorder)
 	productReads := fdbStores.AuditReads(source)
-	var requestOutbox audit.BatchOutboxWriter = audit.NewBatchAppendOutbox(fdbStores.OpsOutbox)
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		requestOutbox = audit.NewAdmissionOutbox(requestOutbox)
-	}
+	var requestOutbox audit.BatchOutboxWriter = audit.NewAdmissionOutbox(
+		audit.NewBatchAppendOutbox(fdbStores.OpsOutbox),
+	)
 
 	requests := mcpadapter.NewRequestRecorder(requestOutbox)
 

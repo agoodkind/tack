@@ -161,7 +161,7 @@ func fdbBackupStatusText(ctx context.Context, b *backupCtx) (string, error) {
 			Image:      b.Cfg.BackupFDBImage,
 			Network:    b.Cfg.BackupFDBNetwork,
 			Entrypoint: []string{"/usr/bin/fdbbackup"},
-			Cmd:        []string{"status", "-C", "/etc/foundationdb/fdb.cluster"},
+			Cmd:        []string{string(retentionFDBStatus), "-C", "/etc/foundationdb/fdb.cluster"},
 			Env:        []string{"FDB_CLUSTER_FILE=/etc/foundationdb/fdb.cluster"},
 			Binds:      []string{fdbClusterReadOnlyBind(b.Cfg)},
 			ExtraHosts: nil,

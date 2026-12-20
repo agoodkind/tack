@@ -40,7 +40,6 @@ type nodeAuditLedger struct {
 func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 	t.Helper()
 	tidbDSN := testenv.TiDB(t)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", tidbDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
@@ -50,7 +49,6 @@ func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 		t.Fatalf("load config: %v", err)
 	}
 
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditReaderDSN = roleLoginDSN(t, admin, tidbDSN, "tack_audit_reader")
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.node-integrity-test-" + uuid.NewString()[:8]

@@ -62,7 +62,7 @@ func TestBackupAlarmSharedStateSuppressesDeputyDuplicateEmail(t *testing.T) {
 	}
 
 	shared, found := sharedAlarmedBackupMetrics(t, store)
-	if !found || len(shared) != 3 {
+	if !found || len(shared) != 1 {
 		t.Fatalf(
 			"shared state must record the accepted email, found = %v state = %v",
 			found,
@@ -70,19 +70,13 @@ func TestBackupAlarmSharedStateSuppressesDeputyDuplicateEmail(t *testing.T) {
 		)
 	}
 
-	for _, name := range []string{
-		backupStalenessExportName,
-		backupStalenessRehearsalName,
-		backupStalenessReplicationName,
-	} {
-		if !shared[name].Equal(now) {
-			t.Errorf(
-				"store memory dates %s at %s, want the accept time %s",
-				name,
-				shared[name],
-				now,
-			)
-		}
+	if !shared[backupStalenessRehearsalName].Equal(now) {
+		t.Errorf(
+			"store memory dates %s at %s, want the accept time %s",
+			backupStalenessRehearsalName,
+			shared[backupStalenessRehearsalName],
+			now,
+		)
 	}
 
 	logs := runStaleDeputyCheck(t, deputy)
@@ -98,7 +92,7 @@ func TestBackupAlarmSharedStateSuppressesDeputyDuplicateEmail(t *testing.T) {
 	}
 
 	cached, found := readBackupAlarmStateFile(t, deputy)
-	if !found || len(cached.Alarmed) != 3 || cached.Generation != 1 {
+	if !found || len(cached.Alarmed) != 1 || cached.Generation != 1 {
 		t.Fatalf(
 			"the deputy must cache shared faults at the shared generation, found = %v state = %+v",
 			found,
@@ -129,7 +123,7 @@ func TestBackupAlarmSharedStateSuppressesOwnerDuplicateEmail(t *testing.T) {
 		t.Fatalf("the deputy must log missing primary activity:\n%s", logs)
 	}
 
-	if shared, found := sharedAlarmedBackupMetrics(t, store); !found || len(shared) != 3 {
+	if shared, found := sharedAlarmedBackupMetrics(t, store); !found || len(shared) != 1 {
 		t.Fatalf(
 			"shared state must record the deputy's email, found = %v state = %v",
 			found,
@@ -178,7 +172,7 @@ func TestBackupStalenessAlarmMailsWhenTheSharedMemoryCannotBeRead(t *testing.T) 
 		t.Fatalf("the warning must include the unreadable state key and error:\n%s", logs)
 	}
 
-	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 3 {
+	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 1 {
 		t.Fatalf(
 			"local state must record the accepted email, found = %v state = %v",
 			found,
@@ -201,26 +195,9 @@ func TestBackupAlarmSharedStateAllowsEmailAfterRecovery(t *testing.T) {
 	now := time.Date(2026, 9, 6, 1, 25, 0, 0, time.UTC)
 	fixBackupStalenessClock(t, now)
 	captured := captureBackupAlarmSends(t, nil)
-	objects := ybExportRunObjects(
-		t,
-		"20260905T230000Z",
-		newYBSnapshotManifest(
-			"20260905T230000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
-		),
-	)
-	objects[backupStatusKey(backupStalenessReplicationName)] = marshalBackupStatusMarker(
-		t,
-		now.Add(-10*time.Minute),
-		"0 dead nodes, 0 under-replicated tablets",
-	)
-	store := newBackupTestStore(t, objects)
+	store := newBackupTestStore(t, nil)
 	owner := storedBackupStalenessConfig(t, store)
 	deputy := storedDeputyBackupStalenessConfig(t, store)
-	seesHealthyCluster(t, owner, deputy)
 	rehearsalKey := backupStatusKey(backupStalenessRehearsalName)
 
 	// The owner observes the first rehearsal fault.

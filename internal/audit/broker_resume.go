@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"sync"
-	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 )
@@ -55,22 +54,19 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 	}
 
 	consumer := &Consumer{
-		cfg:        cfg,
-		kclient:    client,
-		ybpool:     nil,
-		tidbpool:   pool,
-		notarizer:  nil,
-		partitions: nil,
-		stop:       make(chan struct{}),
-		stopped:    make(chan struct{}),
-		once:       sync.Once{},
+		cfg:       cfg,
+		kclient:   client,
+		tidbpool:  pool,
+		notarizer: nil,
+		stop:      make(chan struct{}),
+		stopped:   make(chan struct{}),
+		once:      sync.Once{},
 		summary: processedSummary{
 			count:        0,
 			verbCounts:   make(map[string]int),
 			commitOffset: 0,
 		},
 		consecutiveFailures: 0,
-		assemblyAlertAt:     time.Time{},
 	}
 	if cfg.SigningKeyPath != "" {
 		notarizer, err := newTiDBNotarizer(pool, cfg)

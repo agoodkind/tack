@@ -42,9 +42,6 @@ func searchReadCommandWithOutbox(
 ) (*cobra.Command, *bytes.Buffer) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	factory := cli.System(&cfgCopy)
 	output := &bytes.Buffer{}

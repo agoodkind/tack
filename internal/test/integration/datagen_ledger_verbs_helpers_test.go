@@ -6,6 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
@@ -78,7 +79,12 @@ func recordLedgerVerbEvents(t *testing.T, cfg *config.Config) {
 // recorded verb has a row on the system organization.
 func waitForLedgerVerbRows(t *testing.T, cfg *config.Config) {
 	t.Helper()
-	reader, err := audit.NewReader(t.Context(), cfg.AuditReaderDSN)
+	pool, err := tidb.NewPool(t.Context(), cfg.AuditReaderDSN)
+	if err != nil {
+		t.Fatalf("open the TiDB ledger pool: %v", err)
+	}
+	defer pool.Close()
+	reader, err := audit.NewTiDBReader(t.Context(), pool)
 	if err != nil {
 		t.Fatalf("open the ledger reader: %v", err)
 	}
