@@ -206,7 +206,7 @@ func newSummaryStores(t *testing.T) *fdbadapter.Stores {
 		clearPrefix(t, cluster, prefix)
 		fdbadapter.SetTestPrefix(nil)
 	})
-	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open summary stores: %v", err)
 	}

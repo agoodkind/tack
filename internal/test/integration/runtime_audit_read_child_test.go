@@ -126,7 +126,7 @@ func openChildReadStore(t *testing.T) audit.ReadLifecycle {
 	}
 
 	fdbadapter.SetTestPrefix(prefix)
-	stores, err := fdbadapter.NewStores(os.Getenv(readChildClusterVariable), 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(os.Getenv(readChildClusterVariable), 5*time.Second)
 	if err != nil {
 		t.Fatalf("open FoundationDB stores: %v", err)
 	}

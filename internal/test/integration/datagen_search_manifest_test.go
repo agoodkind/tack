@@ -79,7 +79,7 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 	) != 194 || len(manifest.Cases) != 8 {
 		t.Fatalf("unexpected fixture manifest: %+v", manifest)
 	}
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -52,7 +52,7 @@ func testSearchReindexOutcomes(t *testing.T) {
 	prefix := append([]byte("tack-test:"), []byte(uuid.NewString())...)
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
-	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
 	if err != nil {
 		t.Fatalf("opening FoundationDB stores failed: %v", err)
 	}

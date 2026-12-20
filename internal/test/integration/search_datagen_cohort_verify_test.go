@@ -141,7 +141,7 @@ func newCohortEnginesOn(t *testing.T, cluster string, prefix []byte) *config.Con
 		fdbadapter.SetTestPrefix(prefix)
 		t.Cleanup(func() { clearCohortPrefix(t, cluster, prefix) })
 	}
-	stores, err := fdbadapter.NewStores(cluster, cohortTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, cohortTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open search stores: %v", err)
 	}

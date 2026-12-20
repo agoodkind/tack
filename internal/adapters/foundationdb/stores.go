@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/searchaccess"
@@ -34,22 +33,20 @@ type Stores struct {
 }
 
 // NewStores opens FDB once and wires all generic stores to the same connection.
-// sqlPool is reserved for auth-adjacent queries (org_members), not domain data.
 // transactionTimeout bounds every transaction these stores run; see [Open].
 func NewStores(
 	clusterFile string,
 	transactionTimeout time.Duration,
-	sqlPool *pgxpool.Pool,
 ) (*Stores, error) {
 	db, err := Open(clusterFile, transactionTimeout)
 	if err != nil {
 		return nil, err
 	}
 
-	return newStores(db, sqlPool), nil
+	return newStores(db), nil
 }
 
-func newStores(db fdb.Database, _ *pgxpool.Pool) *Stores {
+func newStores(db fdb.Database) *Stores {
 	source := processClock{}
 	nodes := NewNodeStore(db, source)
 

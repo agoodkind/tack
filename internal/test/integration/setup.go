@@ -123,7 +123,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 	prefixBytes := append([]byte("tack-test:"), prefix[:]...)
 	fdbadapter.SetTestPrefix(prefixBytes)
 
-	stores, err := fdbadapter.NewStores(clusterFile, testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, testTransactionTimeout)
 	if err != nil {
 		fdbadapter.SetTestPrefix(nil)
 		t.Fatalf("open fdb: %v", err)
@@ -176,7 +176,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 
 	return &TestEnv{
 		Stores:  stores,
-		Ops:     &ops.Env{Cfg: nil, Pool: pool, Stores: stores, Log: slog.Default()},
+		Ops:     &ops.Env{Cfg: nil, Pool: pool, TiDB: nil, Stores: stores, Log: slog.Default()},
 		NodeSvc: svc,
 		Seeder:  seeder,
 		OrgID:   orgID,

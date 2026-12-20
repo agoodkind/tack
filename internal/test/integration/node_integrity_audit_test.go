@@ -36,7 +36,7 @@ var auditedDescription = strconv.Quote("first description")
 // and that the exported organization ledger passes chain verification.
 func TestNodeIntegrityAuditRecordsCommittedDeltaInLedger(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

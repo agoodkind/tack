@@ -6,7 +6,6 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
@@ -96,7 +95,7 @@ func runOrphanNodeBackfillCommand(
 		env.Stores.PropertyDefs,
 		env.Stores.Relationships,
 		env.Stores.NodeDeleter,
-		postgres.NewOrgMemberRepo(env.Pool),
+		env.sqlRepos().members,
 		env.Stores.Relationships,
 	)
 	if err != nil {

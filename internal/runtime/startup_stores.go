@@ -12,13 +12,8 @@ import (
 func openRuntimeStores(
 	ctx context.Context,
 	cfg *config.Config,
-	accounts accountRuntime,
 ) (*foundationdb.Stores, error) {
-	stores, err := foundationdb.NewStores(
-		cfg.FDBClusterFile,
-		cfg.FDBTransactionTimeout,
-		accounts.postgresPool,
-	)
+	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.foundationdb_open_failed", slog.Any("err", err))
 

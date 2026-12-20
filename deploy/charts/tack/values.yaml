@@ -22,7 +22,7 @@ opensearchCa:
 hostAliases: []
 
 environment: ""
-sqlBackend: yugabyte
+sqlBackend: tidb
 kafkaBootstrap: ""
 auditTopic: audit.events.v1
 settings: {}

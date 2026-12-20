@@ -41,7 +41,7 @@ func newSearchMixed(
 			err,
 		)
 	}
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		graph.Close()
 		return nil, nil, loggedError(

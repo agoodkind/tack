@@ -95,7 +95,7 @@ func TestRuntimeAuditLegacyOutboxRecords(t *testing.T) {
 						return true
 					},
 				)
-				stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second, nil)
+				stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
 				if err != nil {
 					t.Fatalf("Opening the FoundationDB stores failed: %v", err)
 				}

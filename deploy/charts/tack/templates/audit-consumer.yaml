@@ -47,7 +47,7 @@ spec:
             - name: FDB_CLUSTER_FILE
               value: /etc/foundationdb/fdb.cluster
             - name: TACK_SQL_BACKEND
-              value: {{ .Values.sqlBackend | quote }}
+              value: "tidb"
             - name: AUDIT_CONSUMER_SIGNING_KEY_PATH
               value: /run/tack/audit-signing.pem
             - name: AUDIT_CONSUMER_METRICS_ADDR
@@ -56,15 +56,10 @@ spec:
               value: {{ .Values.kafkaBootstrap | quote }}
             - name: AUDIT_CONSUMER_KAFKA_TOPIC
               value: {{ .Values.auditTopic | quote }}
-            {{- if eq .Values.sqlBackend "tidb" }}
             - name: AUDIT_CONSUMER_TIDB_WRITER_DSN_FILE
               value: /run/tack/AUDIT_CONSUMER_TIDB_WRITER_DSN
             - name: AUDIT_CONSUMER_TIDB_PUBLISHER_DSN_FILE
               value: /run/tack/AUDIT_CONSUMER_TIDB_PUBLISHER_DSN
-            {{- else }}
-            - name: AUDIT_CONSUMER_YUGABYTE_DSN_FILE
-              value: /run/tack/AUDIT_CONSUMER_YUGABYTE_DSN
-            {{- end }}
           ports:
             - name: metrics
               containerPort: 9109

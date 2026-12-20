@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
@@ -169,7 +170,7 @@ func partitionLags(
 // countFoundationDBOutbox counts the FoundationDB operator outbox entries by
 // reading them in pages from the start of the outbox.
 func countFoundationDBOutbox(ctx context.Context, f *cli.Factory) (int, error) {
-	env, err := NewEnv(ctx, f.Cfg)
+	stores, err := fdbadapter.NewStores(f.Cfg.FDBClusterFile, f.Cfg.FDBTransactionTimeout)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -179,12 +180,12 @@ func countFoundationDBOutbox(ctx context.Context, f *cli.Factory) (int, error) {
 
 		return 0, fmt.Errorf("open the FoundationDB outbox: %w", err)
 	}
-	defer env.Close()
+
 	total := 0
 	var mark []byte
 
 	for {
-		entries, err := env.Stores.OpsOutbox.ReadOutboxFrom(ctx, mark, auditOutboxCountPage)
+		entries, err := stores.OpsOutbox.ReadOutboxFrom(ctx, mark, auditOutboxCountPage)
 		if err != nil {
 			slog.ErrorContext(
 				ctx,

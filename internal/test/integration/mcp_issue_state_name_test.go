@@ -18,7 +18,7 @@ const stateNameTransactionTimeout = 10 * time.Second
 
 func TestUpdateIssueStateByNameUsesTheIssueProject(t *testing.T) {
 	harness := integration.NewMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), stateNameTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), stateNameTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

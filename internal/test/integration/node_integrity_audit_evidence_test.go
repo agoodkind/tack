@@ -29,7 +29,7 @@ const deliveryDelay = 2 * time.Second
 // change that its transaction already recorded.
 func TestNodeIntegrityAuditKeepsMutationTime(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}
@@ -95,7 +95,7 @@ func TestNodeIntegrityAuditKeepsMutationTime(t *testing.T) {
 // contain a change row that updates the issue.
 func TestNodeIntegrityAuditExcludesChangeEvidenceForRefusedUpdate(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

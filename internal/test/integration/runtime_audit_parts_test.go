@@ -57,7 +57,7 @@ var (
 // and produce an export that passes chain verification.
 func TestRuntimeAuditLargeDeltaDelivery(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

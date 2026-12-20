@@ -33,7 +33,7 @@ func TestAuditLastChangeIgnoresUpdateRefusedForNonMember(t *testing.T) {
 	refused.NodeID = issueID.String()
 	refused.Name = "access last change outsider rename"
 	outsider.CallExpectError(t, "tack_update_issue", refused)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), nodeAuditTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

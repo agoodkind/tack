@@ -162,7 +162,7 @@ func newProcessThroughputCorpus(t *testing.T) processThroughputCorpus {
 	fdbadapter.SetTestPrefix(nil)
 	t.Cleanup(func() { fdbadapter.SetTestPrefix(prefix) })
 	cluster := testenv.FreshFoundationDB(t)
-	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout)
 	if err != nil {
 		t.Fatal(err)
 	}

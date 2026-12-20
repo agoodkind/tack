@@ -17,7 +17,7 @@ import (
 // issue node type, and the calling user as actor.
 func TestNodeIntegrityMutationUpdateStagesAuditEntity(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}
@@ -56,7 +56,7 @@ func TestNodeIntegrityMutationUpdateStagesAuditEntity(t *testing.T) {
 // It uses real FoundationDB.
 func TestNodeIntegrityMutationSetterStagesAuditEntity(t *testing.T) {
 	harness := integration.NewAuditedMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), schemaTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

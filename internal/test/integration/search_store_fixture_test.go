@@ -22,7 +22,7 @@ func newSearchStore(t *testing.T) *fdbadapter.Stores {
 	prefix := append([]byte("search-test:"), uuid.Must(uuid.NewV7()).String()...)
 	prefix = append(prefix, ':')
 	fdbadapter.SetTestPrefix(prefix)
-	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, testTransactionTimeout)
 	if err != nil {
 		fdbadapter.SetTestPrefix(nil)
 		t.Fatalf("open search stores: %v", err)
@@ -41,7 +41,7 @@ func newSearchStore(t *testing.T) *fdbadapter.Stores {
 // test prefix, as a restarted process would.
 func reopenSearchStore(t *testing.T) *fdbadapter.Stores {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("reopen search stores: %v", err)
 	}

@@ -231,7 +231,7 @@ func Open(ctx context.Context, cfg Config) (Opened, error) {
 }
 
 func openFoundationDBOutbox(cfg Config) (foundationDBOutbox, error) {
-	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		slog.Error("audit.relay_fdb_open_failed", slog.Any("err", err))
 

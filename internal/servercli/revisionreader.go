@@ -23,7 +23,6 @@ func collectLastChanges(
 			opened, err := foundationdb.NewStores(
 				factory.Cfg.FDBClusterFile,
 				factory.Cfg.FDBTransactionTimeout,
-				nil,
 			)
 			if err != nil {
 				slog.ErrorContext(ctx, "audit.revision.database_open_failed", slog.Any("err", err))

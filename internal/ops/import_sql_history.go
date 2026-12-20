@@ -155,7 +155,7 @@ func runTiDBLedgerCutover(
 }
 
 func enableCutoverRevisions(ctx context.Context, cfg *config.Config) error {
-	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := foundationdb.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.cutover.foundationdb_open_failed", slog.Any("err", err))
 

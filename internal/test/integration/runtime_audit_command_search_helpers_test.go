@@ -59,7 +59,7 @@ func storedRolloutInitiation(
 	authority uuid.UUID,
 ) searchdomain.Initiation {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
 	if err != nil {
 		t.Fatalf("opening FoundationDB stores failed: %v", err)
 	}

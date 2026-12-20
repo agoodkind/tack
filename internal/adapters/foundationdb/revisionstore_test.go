@@ -28,7 +28,7 @@ func TestAuditRevisionSurvivesNodeDeletion(t *testing.T) {
 		fdbadapter.SetTestPrefix(nil)
 	})
 
-	stores, err := fdbadapter.NewStores(cluster, strictTestTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, strictTestTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open FoundationDB stores: %v", err)
 	}

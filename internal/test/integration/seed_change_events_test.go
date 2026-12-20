@@ -129,7 +129,7 @@ func seedSQLOutboxEvents(t *testing.T, pool *pgxpool.Pool) []audit.Event {
 // outbox of clusterFile.
 func seedFoundationDBOutboxEvents(t *testing.T, clusterFile string) []audit.Event {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(clusterFile, seedTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, seedTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open the stores: %v", err)
 	}

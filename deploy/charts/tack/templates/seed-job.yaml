@@ -51,13 +51,9 @@ spec:
             - name: DATABASE_URL_FILE
               value: /run/tack/DATABASE_URL
             - name: TACK_SQL_BACKEND
-              value: {{ .Values.sqlBackend | quote }}
+              value: "tidb"
             - name: SEED_API_TOKEN_FILE
               value: /run/tack/SEED_API_TOKEN
-            {{- if eq .Values.sqlBackend "yugabyte" }}
-            - name: AUDIT_OPERATOR_DSN_FILE
-              value: /run/tack/AUDIT_OPERATOR_DSN
-            {{- end }}
           resources:
             {{- toYaml .Values.migrations.resources | nindent 12 }}
           volumeMounts:

@@ -62,15 +62,11 @@ spec:
             - name: DATABASE_URL_FILE
               value: /run/tack/DATABASE_URL
             - name: TACK_SQL_BACKEND
-              value: {{ .Values.sqlBackend | quote }}
+              value: "tidb"
             - name: AUDIT_KAFKA_BROKERS
               value: {{ .Values.kafkaBootstrap | quote }}
             - name: AUDIT_KAFKA_TOPIC
               value: {{ .Values.auditTopic | quote }}
-            {{- if eq .Values.sqlBackend "yugabyte" }}
-            - name: AUDIT_OPERATOR_DSN_FILE
-              value: /run/tack/AUDIT_OPERATOR_DSN
-            {{- end }}
             {{- if or .Values.settings.OPENSEARCH_ENDPOINT .Values.app.settings.OPENSEARCH_ENDPOINT }}
             - name: OPENSEARCH_PASSWORD_FILE
               value: /run/tack/OPENSEARCH_PASSWORD

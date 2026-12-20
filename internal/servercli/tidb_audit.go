@@ -11,10 +11,10 @@ import (
 
 func configureTiDBAuditOutbox(factory *cli.Factory) {
 	ctx := context.Background()
+
 	stores, err := foundationdb.NewStores(
 		factory.Cfg.FDBClusterFile,
 		factory.Cfg.FDBTransactionTimeout,
-		nil,
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.operator_foundationdb_open_failed", slog.Any("err", err))

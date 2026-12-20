@@ -39,7 +39,7 @@ func sessionStoreStores(t *testing.T) *fdbadapter.Stores {
 	prefix := append([]byte("tack-test:"), identity[:]...)
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
-	stores, err := fdbadapter.NewStores(clusterFile, sessionStoreTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, sessionStoreTimeout)
 	if err != nil {
 		t.Fatalf("open FoundationDB stores: %v", err)
 	}

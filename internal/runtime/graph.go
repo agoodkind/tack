@@ -56,7 +56,7 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 		return nil, fmt.Errorf("runtime: open accounts: %w", err)
 	}
 
-	fdbStores, err := openRuntimeStores(ctx, cfg, accounts)
+	fdbStores, err := openRuntimeStores(ctx, cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.foundationdb_failed", slog.String("err", err.Error()))
 		accounts.close()

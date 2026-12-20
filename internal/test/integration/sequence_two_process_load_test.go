@@ -142,7 +142,7 @@ func runQuietSequenceWriter(
 
 func openSequenceLoadStore(t *testing.T, clusterFile string) *fdbadapter.NodeStore {
 	t.Helper()
-	stores, err := fdbadapter.NewStores(clusterFile, sequenceLoadTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(clusterFile, sequenceLoadTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open the FoundationDB stores: %v", err)
 	}

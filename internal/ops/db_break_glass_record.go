@@ -13,6 +13,7 @@ import (
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/response"
 )
 
@@ -65,10 +66,19 @@ func dbStatementOperation(statement string) string {
 	return "SQL"
 }
 
+func dbBreakGlassTarget(sqlBackend string) string {
+	if sqlBackend == config.SQLBackendTiDB {
+		return "tidb/database"
+	}
+
+	return "yugabyte/database"
+}
+
 // recordDBBreakGlass records an attempt or a database access denial.
 func recordDBBreakGlass(
 	ctx context.Context,
 	outbox audit.OutboxWriter,
+	sqlBackend string,
 	principal audit.OperatorPrincipal,
 	extra dbBreakGlassExtra,
 	startedAt time.Time,
@@ -87,7 +97,7 @@ func recordDBBreakGlass(
 	}
 
 	correlation := response.FromContext(ctx)
-	target := externalTarget("yugabyte/database")
+	target := externalTarget(dbBreakGlassTarget(sqlBackend))
 	parentID, _ := audit.OpIDFromContext(ctx)
 	event := audit.Event{
 		Verb:    string(audit.VerbOpsDBBreakGlass),

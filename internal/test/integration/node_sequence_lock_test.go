@@ -37,11 +37,7 @@ const (
 // every queued allocation finishes, and the queued allocations must store
 // exactly 1 through N.
 func TestNodeStoreSequenceLockWaitEndsWithContext(t *testing.T) {
-	stores, err := fdbadapter.NewStores(
-		testenv.FoundationDB(t),
-		sequenceLockTransactionTimeout,
-		nil,
-	)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), sequenceLockTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

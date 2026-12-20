@@ -23,7 +23,7 @@ import (
 // delete must delete the issue and its comments.
 func TestDeleteCycleMovesItsIssueToTheProject(t *testing.T) {
 	harness := NewMCPHarness(t)
-	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(testenv.FoundationDB(t), testTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores: %v", err)
 	}

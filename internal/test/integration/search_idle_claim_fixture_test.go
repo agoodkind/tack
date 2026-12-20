@@ -36,7 +36,7 @@ func newIdleClaimStores(t *testing.T) *fdbadapter.Stores {
 	prefix := []byte("search-idle-claim-test:" + uuid.Must(uuid.NewV7()).String() + ":")
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearIdleClaimPrefix(t, cluster, prefix) })
-	stores, err := fdbadapter.NewStores(cluster, idleClaimTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cluster, idleClaimTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open search stores: %v", err)
 	}
@@ -187,11 +187,8 @@ func scheduleCopyAndRebuild(
 	source idleClaimNode,
 ) uuid.UUID {
 	t.Helper()
-	unscheduled, err := fdbadapter.NewStores(
-		testenv.FoundationDB(t),
-		idleClaimTransactionTimeout,
-		nil,
-	)
+
+	unscheduled, err := fdbadapter.NewStores(testenv.FoundationDB(t), idleClaimTransactionTimeout)
 	if err != nil {
 		t.Fatalf("open stores without search work: %v", err)
 	}

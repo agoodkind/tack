@@ -81,7 +81,7 @@ func openSearchFixtureStores(ctx context.Context, cfg *config.Config, purpose st
 	func(),
 	error,
 ) {
-	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout, nil)
+	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		return nil, nil, nil, loggedError(ctx, "qa datagen: open foundationdb for "+purpose, err)
 	}
