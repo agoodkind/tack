@@ -19,10 +19,11 @@
     "tikv": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["replicas", "storage", "blockCacheCapacity"],
+      "required": ["replicas", "storage", "memoryUsageLimit", "blockCacheCapacity"],
       "properties": {
         "replicas": { "type": "integer", "minimum": 3 },
         "storage": { "type": "string", "minLength": 1 },
+        "memoryUsageLimit": { "type": "string", "minLength": 1 },
         "blockCacheCapacity": { "type": "string", "minLength": 1 },
         "requests": { "type": "object" },
         "limits": { "type": "object" }

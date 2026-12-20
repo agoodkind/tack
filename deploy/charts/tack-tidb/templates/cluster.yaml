@@ -47,6 +47,7 @@ spec:
       {{- toYaml . | nindent 6 }}
     {{- end }}
     config: |
+      memory-usage-limit = {{ .Values.tikv.memoryUsageLimit | quote }}
       [storage.block-cache]
       capacity = {{ .Values.tikv.blockCacheCapacity | quote }}
   tidb:
