@@ -1,11 +1,12 @@
-name: Images and releases
+name: Container images
 
 on:
-  pull_request:
-  push:
-    branches: [main]
-    tags: ["v*"]
-  workflow_dispatch:
+  workflow_call:
+    inputs:
+      branch_name:
+        description: Branch name used for container build metadata.
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -17,7 +18,7 @@ env:
 jobs:
   # Overlay drift blocks every native image build.
   overlay-drift:
-    name: Checks / Database patches
+    name: Verify container overlays
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -27,7 +28,7 @@ jobs:
         run: bash scripts/check-overlay-drift.sh
 
   build-native:
-    name: Images / Build ${{ matrix.component }} (${{ matrix.arch }})
+    name: Build ${{ matrix.image }} (${{ matrix.arch }})
     needs: overlay-drift
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
@@ -42,11 +43,9 @@ jobs:
           - arch: arm64
             runner: ubuntu-24.04-arm
           - image: tack-server
-            component: Server
             dockerfile: Dockerfile
             extra_build_args: "FDB_VERSION=7.4.6"
           - image: tack-audit-consumer
-            component: Audit consumer
             dockerfile: Dockerfile.audit-consumer
             extra_build_args: ""
     steps:
@@ -65,7 +64,7 @@ jobs:
       - name: derive build metadata
         id: meta
         env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
         run: go run ./cmd/ci/image metadata
 
       - name: login to ghcr
@@ -114,7 +113,7 @@ jobs:
 
   # Publish the candidate tags and indexes that QA deployment consumes.
   build:
-    name: Images / Publish ${{ matrix.component }}
+    name: Publish ${{ matrix.image }}
     needs: [overlay-drift, build-native]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
@@ -123,11 +122,9 @@ jobs:
       matrix:
         include:
           - image: tack-server
-            component: Server
             dockerfile: Dockerfile
             extra_build_args: "FDB_VERSION=7.4.6"
           - image: tack-audit-consumer
-            component: Audit consumer
             dockerfile: Dockerfile.audit-consumer
             extra_build_args: ""
     steps:
@@ -141,7 +138,7 @@ jobs:
       - name: derive build metadata
         id: meta
         env:
-          BRANCH_NAME: ${{ github.head_ref || github.ref_name }}
+          BRANCH_NAME: ${{ inputs.branch_name }}
         run: go run ./cmd/ci/image metadata
 
       - name: docker tags
@@ -177,106 +174,3 @@ jobs:
           IMAGE_TAG_FILE: ${{ runner.temp }}/image-tags
           DIGEST_DIRECTORY: ${{ runner.temp }}/digests
         run: bash scripts/image-manifest.sh
-
-  publish-latest:
-    name: Images / Publish latest
-    needs: build
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    concurrency:
-      group: tack-image-latest
-      queue: max
-    outputs:
-      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' }}
-    steps:
-      - name: Read protected main
-        id: main
-        uses: octokit/request-action@v3.0.0
-        with:
-          route: GET /repos/${{ github.repository }}/branches/main
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
-      - name: Publish tack-server latest
-        id: server
-        if: >-
-          fromJSON(steps.main.outputs.data).protected == true &&
-          fromJSON(steps.main.outputs.data).commit.sha == github.sha
-        uses: shrink/actions-docker-registry-tag@v5
-        with:
-          registry: ${{ env.REGISTRY }}
-          repository: ${{ github.repository_owner }}/tack-server
-          target: ${{ github.sha }}
-          tags: latest
-      - name: Publish tack-audit-consumer latest
-        id: audit
-        if: steps.server.outcome == 'success'
-        uses: shrink/actions-docker-registry-tag@v5
-        with:
-          registry: ${{ env.REGISTRY }}
-          repository: ${{ github.repository_owner }}/tack-audit-consumer
-          target: ${{ github.sha }}
-          tags: latest
-
-  request-deployments:
-    name: Deployment / Request Configs release update
-    needs: [publish-latest, release]
-    environment: image-updates
-    if: needs.publish-latest.outputs.published == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      packages: read
-    env:
-      CONFIGS_REPOSITORY: configs
-    steps:
-      - name: checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
-      - name: Resolve immutable image digests
-        id: digests
-        env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
-          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
-        run: go run ./cmd/ci/image release-digests
-
-      - name: Authorize Configs release dispatch
-        id: dispatch
-        uses: actions/create-github-app-token@v3
-        with:
-          app-id: ${{ vars.CONFIGS_IMAGE_UPDATER_APP_ID }}
-          private-key: ${{ secrets.CONFIGS_IMAGE_UPDATER_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ env.CONFIGS_REPOSITORY }}
-          permission-contents: write
-
-      - name: Dispatch Configs release update
-        uses: octokit/request-action@v3.0.0
-        with:
-          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/dispatches
-          event_type: terrakube-release
-          client_payload: ${{ steps.digests.outputs.dispatch_inputs }}
-        env:
-          GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
-
-  release:
-    name: Release
-    needs: build
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    uses: ./.github/workflows/_release.yml
-    permissions:
-      contents: write
-      packages: write
-      id-token: write
-      attestations: write
-    secrets: inherit

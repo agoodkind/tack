@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  pull_request:
+
+concurrency:
+  group: ci-pr-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  server:
+    name: Server
+    uses: ./.github/workflows/_server-ci.yml
+    permissions:
+      contents: read
+      id-token: write
+
+  provider:
+    name: Tofu provider
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: provider
+      go_version_file: provider/go.mod
+      timeout_minutes: 10
+
+  images:
+    name: Images
+    uses: ./.github/workflows/_images.yml
+    with:
+      branch_name: ${{ github.head_ref }}
+    permissions:
+      contents: read
+      packages: write

@@ -1,0 +1,31 @@
+name: CI (main)
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-main
+  queue: max
+
+permissions:
+  contents: read
+  id-token: write
+  attestations: write
+
+jobs:
+  server:
+    name: Server
+    uses: ./.github/workflows/_server-ci.yml
+    permissions:
+      contents: read
+      id-token: write
+
+  provider:
+    name: Tofu provider
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: provider
+      go_version_file: provider/go.mod
+      timeout_minutes: 10

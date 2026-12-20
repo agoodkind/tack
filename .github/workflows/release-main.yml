@@ -1,0 +1,194 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-main
+  queue: max
+
+permissions:
+  contents: read
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  images:
+    name: Images
+    uses: ./.github/workflows/_images.yml
+    with:
+      branch_name: ${{ github.ref_name }}
+    permissions:
+      contents: read
+      packages: write
+
+  publish-latest:
+    name: Tag latest images
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    concurrency:
+      group: tack-image-latest
+      queue: max
+    outputs:
+      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' }}
+    steps:
+      - name: Read protected main
+        id: main
+        uses: octokit/request-action@v3.0.0
+        with:
+          route: GET /repos/${{ github.repository }}/branches/main
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish tack-server latest
+        id: server
+        if: >-
+          fromJSON(steps.main.outputs.data).protected == true &&
+          fromJSON(steps.main.outputs.data).commit.sha == github.sha
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-server
+          target: ${{ github.sha }}
+          tags: latest
+      - name: Publish tack-audit-consumer latest
+        id: audit
+        if: steps.server.outcome == 'success'
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-audit-consumer
+          target: ${{ github.sha }}
+          tags: latest
+
+  charts:
+    name: Package Helm charts
+    needs: images
+    uses: ./.github/workflows/helm-charts.yml
+    permissions:
+      contents: read
+
+  provider:
+    name: Tofu provider
+    needs: images
+    uses: agoodkind/go-makefile/.github/workflows/_release.yml@main
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      binary: terraform-provider-tack
+      working_directory: provider
+    secrets: inherit
+
+  charts-publish:
+    name: Publish Helm charts
+    needs: charts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      references: ${{ steps.publish.outputs.references }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: helm-chart-*
+          path: ${{ runner.temp }}/charts
+          merge-multiple: true
+      - id: publish
+        name: Publish Tack Helm charts to GHCR
+        env:
+          GHCR_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          CHART_REGISTRY: oci://${{ env.REGISTRY }}/${{ github.repository_owner }}
+        run: go run ./cmd/ci/charts push --dir "$RUNNER_TEMP/charts" --registry "$CHART_REGISTRY"
+
+  image-references:
+    name: Annotate digests
+    needs: [provider, charts-publish]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      packages: read
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+      - name: Annotate release with image and chart references
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GITHUB_ACTOR: ${{ github.actor }}
+          RELEASE_TAG: ${{ needs.provider.outputs.tag }}
+          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
+          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
+        run: go run ./cmd/ci/charts annotate-release
+
+  request-deployments:
+    name: Request Configs update
+    needs: [publish-latest, image-references]
+    environment: image-updates
+    if: needs.publish-latest.outputs.published == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      packages: read
+    env:
+      CONFIGS_REPOSITORY: configs
+    steps:
+      - name: checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Resolve immutable image digests
+        id: digests
+        env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
+          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+        run: go run ./cmd/ci/image release-digests
+
+      - name: Authorize Configs release dispatch
+        id: dispatch
+        uses: actions/create-github-app-token@v3
+        with:
+          app-id: ${{ vars.CONFIGS_IMAGE_UPDATER_APP_ID }}
+          private-key: ${{ secrets.CONFIGS_IMAGE_UPDATER_PRIVATE_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: ${{ env.CONFIGS_REPOSITORY }}
+          permission-contents: write
+
+      - name: Dispatch Configs release update
+        uses: octokit/request-action@v3.0.0
+        with:
+          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/dispatches
+          event_type: terrakube-release
+          client_payload: ${{ steps.digests.outputs.dispatch_inputs }}
+        env:
+          GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}

@@ -14,7 +14,7 @@ permissions:
 
 jobs:
   package:
-    name: Package ${{ matrix.chart }}
+    name: ${{ matrix.chart }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     strategy:
