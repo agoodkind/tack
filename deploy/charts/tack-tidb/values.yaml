@@ -2,14 +2,27 @@ storageClass: ""
 faultDomainLabel: ""
 pd:
   storage: 10Gi
-  requests: {}
+  requests:
+    cpu: 50m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
 tikv:
   replicas: 3
   storage: 100Gi
-  requests: {}
+  blockCacheCapacity: 2GiB
+  requests:
+    cpu: 150m
+    memory: 2Gi
+  limits:
+    memory: 4Gi
 tidb:
   replicas: 2
-  requests: {}
+  requests:
+    cpu: 100m
+    memory: 512Mi
+  limits:
+    memory: 2Gi
 backup:
   schedule: ""
   retention: ""

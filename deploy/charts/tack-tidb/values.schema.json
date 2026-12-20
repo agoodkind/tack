@@ -12,17 +12,20 @@
       "required": ["storage"],
       "properties": {
         "storage": { "type": "string", "minLength": 1 },
-        "requests": { "type": "object" }
+        "requests": { "type": "object" },
+        "limits": { "type": "object" }
       }
     },
     "tikv": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["replicas", "storage"],
+      "required": ["replicas", "storage", "blockCacheCapacity"],
       "properties": {
         "replicas": { "type": "integer", "minimum": 3 },
         "storage": { "type": "string", "minLength": 1 },
-        "requests": { "type": "object" }
+        "blockCacheCapacity": { "type": "string", "minLength": 1 },
+        "requests": { "type": "object" },
+        "limits": { "type": "object" }
       }
     },
     "tidb": {
@@ -31,7 +34,8 @@
       "required": ["replicas"],
       "properties": {
         "replicas": { "type": "integer", "minimum": 2 },
-        "requests": { "type": "object" }
+        "requests": { "type": "object" },
+        "limits": { "type": "object" }
       }
     },
     "backup": {
