@@ -11,26 +11,34 @@ import (
 	"strconv"
 	"testing"
 	"testing/fstest"
+	"time"
 
-	"github.com/jackc/pgx/v5"
+	"github.com/go-sql-driver/mysql"
 	"github.com/pressly/goose/v3"
 
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/migrations"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // applyFutureMigration applies the embedded migrations and one no-op
 // migration numbered above them through goose.
 func applyFutureMigration(t *testing.T, dsn string) {
 	t.Helper()
+	migrationsFS, err := tidbmigration.Migrations()
+	if err != nil {
+		t.Fatalf("open the embedded migrations: %v", err)
+	}
+
 	future := fstest.MapFS{}
-	entries, err := fs.ReadDir(migrations.FS, ".")
+	entries, err := fs.ReadDir(migrationsFS, ".")
 	if err != nil {
 		t.Fatalf("list the embedded migrations: %v", err)
 	}
 
 	for _, entry := range entries {
-		contents, err := fs.ReadFile(migrations.FS, entry.Name())
+		contents, err := fs.ReadFile(migrationsFS, entry.Name())
 		if err != nil {
 			t.Fatalf("read migration %s: %v", entry.Name(), err)
 		}
@@ -44,13 +52,21 @@ func applyFutureMigration(t *testing.T, dsn string) {
 	}
 
 	future[strconv.Itoa(migrateFutureVersion)+"_future.sql"] = &fstest.MapFile{Data: contents}
-	database, err := sql.Open("pgx", dsn)
+	parsed, err := mysql.ParseDSN(dsn)
+	if err != nil {
+		t.Fatalf("parse the test database DSN: %v", err)
+	}
+
+	parsed.DBName = "tack"
+	parsed.ParseTime = true
+	parsed.Loc = time.UTC
+	database, err := sql.Open("mysql", parsed.FormatDSN())
 	if err != nil {
 		t.Fatalf("open the test database: %v", err)
 	}
 
 	defer func() { _ = database.Close() }()
-	provider, err := goose.NewProvider(goose.DialectPostgres, database, future)
+	provider, err := goose.NewProvider(goose.DialectMySQL, database, future)
 	if err != nil {
 		t.Fatalf("load the future migration set: %v", err)
 	}
@@ -107,6 +123,8 @@ func (command migrateCommand) run(t *testing.T, args ...string) (string, error) 
 	)
 	process.Env = append(
 		os.Environ(),
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
+		"FDB_CLUSTER_FILE="+testenv.FoundationDB(t),
 		"DATABASE_URL="+command.dsn,
 		"AUDIT_OPERATOR_DSN="+command.auditDSN,
 		"LOG_DISABLE_STDOUT=true",
@@ -152,21 +170,10 @@ func (command migrateCommand) status(t *testing.T) (schemastatus.Status, []byte)
 
 func migrationTableExists(t *testing.T, dsn string) bool {
 	t.Helper()
-	connection, err := pgx.Connect(t.Context(), dsn)
+	present, _, err := tidbmigration.AppliedVersion(t.Context(), dsn)
 	if err != nil {
-		t.Fatalf("connect to the test database: %v", err)
-	}
-
-	defer func() { _ = connection.Close(t.Context()) }()
-	var exists bool
-	if err := connection.QueryRow(
-		t.Context(),
-		`SELECT to_regclass('goose_db_version') IS NOT NULL`,
-	).Scan(
-		&exists,
-	); err != nil {
 		t.Fatalf("check for goose_db_version: %v", err)
 	}
 
-	return exists
+	return present
 }

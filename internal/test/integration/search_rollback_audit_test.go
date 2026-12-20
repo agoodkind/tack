@@ -4,9 +4,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/audit"
 	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/internal/testenv"
 )
 
 func requireRollbackAudit(
@@ -16,12 +16,7 @@ func requireRollbackAudit(
 	authorityID uuid.UUID,
 ) {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), fixture.cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("cannot open outbox pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
 	events := outboxEventsByQuery(
 		t,
 		pool,

@@ -3,12 +3,12 @@ package ops
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -25,14 +25,11 @@ var breakGlassMailTests = []string{
 	"TestDBBreakGlassRefusesWrites",
 }
 
-func dropBreakGlassTestTables(t *testing.T, pool *pgxpool.Pool) {
+func dropBreakGlassTestTables(t *testing.T, pool *sql.DB) {
 	t.Helper()
 	ctx := context.WithoutCancel(t.Context())
-	_, _ = pool.Exec(
-		ctx,
-		`DROP TABLE IF EXISTS public.tack554_rows, public.tack554_refused, audit.events_tack554_proof`,
-	)
-	_, _ = pool.Exec(ctx, `ALTER TABLE public.users DROP COLUMN IF EXISTS tack554_refused`)
+	_, _ = pool.ExecContext(ctx, `DROP TABLE IF EXISTS tack.tack554_rows, tack.tack554_refused`)
+	_, _ = pool.ExecContext(ctx, `ALTER TABLE tack.users DROP COLUMN IF EXISTS tack554_refused`)
 }
 
 // unreachableMsmtprcFormat is an msmtp account on the closed local port 1.
@@ -114,22 +111,23 @@ func flagOperatorSource(t *testing.T, flags []string) audit.OperatorIdentitySour
 
 // breakGlassDeps wires the command to the real SQL outbox over pool and to
 // the identity source the command line resolves from the operator flags.
-func breakGlassDeps(t *testing.T, pool *pgxpool.Pool, dsn, recipient, msmtprc string) dbSQLDeps {
+func breakGlassDeps(t *testing.T, pool *sql.DB, dsn, recipient, msmtprc string) dbSQLDeps {
 	t.Helper()
 
 	return dbSQLDeps{
 		cfg: &config.Config{
+			SQLBackend:             config.SQLBackendTiDB,
 			DatabaseURL:            dsn,
 			BackupAlarmEmail:       recipient,
 			BackupAlarmMsmtprcPath: msmtprc,
 		},
-		outbox:   audit.NewPoolOutbox(pool),
+		outbox:   audit.NewTiDBOutbox(pool),
 		identity: flagOperatorSource(t, humanOperatorFlags()),
 	}
 }
 
 // breakGlassRows reads the break-glass rows recorded with reason.
-func breakGlassRows(t *testing.T, pool *pgxpool.Pool, reason string) []audit.Event {
+func breakGlassRows(t *testing.T, pool *sql.DB, reason string) []audit.Event {
 	t.Helper()
 	filter := opsoutbox.Filter{
 		Verb:  audit.VerbOpsDBBreakGlass,
@@ -141,15 +139,15 @@ func breakGlassRows(t *testing.T, pool *pgxpool.Pool, reason string) []audit.Eve
 	return opsoutbox.Events(t, pool, filter)
 }
 
-// deleteOutboxRowsAfterTest deletes every public.ops_outbox row with the
+// deleteOutboxRowsAfterTest deletes every audit.pending_events row with the
 // filter's value at the filter's path when the test ends.
-func deleteOutboxRowsAfterTest(t *testing.T, pool *pgxpool.Pool, filter opsoutbox.Filter) {
+func deleteOutboxRowsAfterTest(t *testing.T, pool *sql.DB, filter opsoutbox.Filter) {
 	t.Helper()
 	t.Cleanup(func() {
-		_, _ = pool.Exec(
+		_, _ = pool.ExecContext(
 			context.WithoutCancel(t.Context()),
-			`DELETE FROM public.ops_outbox WHERE event #>> $1 = $2`,
-			filter.Path,
+			`DELETE FROM audit.pending_events WHERE JSON_UNQUOTE(JSON_EXTRACT(CONVERT(event USING utf8mb4), ?)) = ?`,
+			opsoutbox.JSONPath(filter.Path),
 			filter.Value,
 		)
 	})

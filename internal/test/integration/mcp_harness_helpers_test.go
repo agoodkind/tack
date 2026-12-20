@@ -36,12 +36,15 @@ type MCPHarness struct {
 // testenv starts for this process.
 func harnessConfig(t *testing.T) *config.Config {
 	t.Helper()
-	t.Setenv("DATABASE_URL", testenv.Ledger(t))
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
+	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
+
+	cfg.SQLBackend = config.SQLBackendTiDB
 
 	return cfg
 }
@@ -69,7 +72,7 @@ func NewMCPHarness(t *testing.T) *MCPHarness {
 	return newMCPHarness(t, false)
 }
 
-// NewAuditedMCPHarness builds an MCPHarness with the real Yugabyte audit
+// NewAuditedMCPHarness builds an MCPHarness with the real TiDB audit
 // writer enabled.
 func NewAuditedMCPHarness(t *testing.T) *MCPHarness {
 	return newMCPHarness(t, true)

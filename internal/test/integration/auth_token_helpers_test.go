@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain/user"
 )
@@ -29,7 +29,7 @@ func operatorContext(ctx context.Context, principal audit.OperatorPrincipal) con
 func authTokenTestUser(t *testing.T, env *TestEnv) *user.User {
 	t.Helper()
 	now := time.Now().UTC()
-	created, err := postgres.NewUserRepo(env.Ops.Pool).Create(
+	created, err := tidb.NewUserRepo(env.Ops.TiDB).Create(
 		WithTestOperation(t, env.Ctx),
 		&user.User{
 			ID:          uuid.Must(uuid.NewV7()),
@@ -61,7 +61,7 @@ func authTokenTestPrincipal() audit.OperatorPrincipal {
 // hide the ones this test wrote. It removes them after the test.
 func outboxRowsFor(t *testing.T, env *TestEnv, verb audit.Verb, tokenID uuid.UUID) []audit.Event {
 	t.Helper()
-	rows, err := env.Ops.Pool.Query(
+	rows, err := env.Ops.TiDB.QueryContext(
 		env.Ctx,
 		authTokenOutboxRowsQuery,
 		string(verb),
@@ -70,7 +70,8 @@ func outboxRowsFor(t *testing.T, env *TestEnv, verb audit.Verb, tokenID uuid.UUI
 	if err != nil {
 		t.Fatalf("read the outbox for token %s: %v", tokenID, err)
 	}
-	defer rows.Close()
+
+	defer func() { _ = rows.Close() }()
 	found := make([]audit.Event, 0)
 
 	for rows.Next() {
@@ -87,7 +88,11 @@ func outboxRowsFor(t *testing.T, env *TestEnv, verb audit.Verb, tokenID uuid.UUI
 
 		found = append(found, event)
 		t.Cleanup(func() {
-			_, _ = env.Ops.Pool.Exec(context.Background(), authTokenOutboxDeleteStatement, eventID)
+			_, _ = env.Ops.TiDB.ExecContext(
+				context.Background(),
+				authTokenOutboxDeleteStatement,
+				eventID[:],
+			)
 		})
 	}
 

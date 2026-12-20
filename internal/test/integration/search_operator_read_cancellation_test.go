@@ -2,59 +2,30 @@ package integration_test
 
 import (
 	"context"
-	"strings"
-	"testing"
+	"database/sql"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
-
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/audit"
 )
 
-type readAdmissionQuery struct{}
-
-// admissionCancellation observes the real driver's successful admission query.
-type admissionCancellation struct {
+// cancellationOutbox cancels the command context immediately after the outbox
+// durably records read admission.
+type cancellationOutbox struct {
+	inner  audit.OutboxWriter
 	cancel context.CancelFunc
 }
 
-func (observer admissionCancellation) TraceQueryStart(
-	ctx context.Context,
-	_ *pgx.Conn,
-	data pgx.TraceQueryStartData,
-) context.Context {
-	return context.WithValue(
-		ctx,
-		readAdmissionQuery{},
-		strings.Contains(data.SQL, "INSERT INTO public.ops_outbox"),
-	)
-}
-
-func (observer admissionCancellation) TraceQueryEnd(
-	ctx context.Context,
-	_ *pgx.Conn,
-	data pgx.TraceQueryEndData,
-) {
-	admission, _ := ctx.Value(readAdmissionQuery{}).(bool)
-	if admission && data.Err == nil {
+func (observer cancellationOutbox) WriteOutbox(ctx context.Context, event audit.Event) error {
+	err := observer.inner.WriteOutbox(ctx, event)
+	if err == nil {
 		observer.cancel()
 	}
+
+	return err
 }
 
-func cancellationReadPool(t *testing.T, cancel context.CancelFunc) *pgxpool.Pool {
-	t.Helper()
-	settings, err := pgxpool.ParseConfig(testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("parse the test ledger address: %v", err)
+func cancellationReadOutbox(pool *sql.DB, cancel context.CancelFunc) audit.OutboxWriter {
+	return cancellationOutbox{
+		inner:  audit.NewTiDBOutbox(pool),
+		cancel: cancel,
 	}
-
-	settings.ConnConfig.Tracer = admissionCancellation{cancel: cancel}
-	pool, err := pgxpool.NewWithConfig(t.Context(), settings)
-	if err != nil {
-		t.Fatalf("open the observed read pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
-
-	return pool
 }

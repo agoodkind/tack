@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -146,7 +145,8 @@ func TestNodeIntegrityRepairDatagenProvesEveryClass(t *testing.T) {
 func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, error) {
 	t.Helper()
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,
 		RepairDir:             repairDirectory(t),
@@ -155,12 +155,8 @@ func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, 
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	pool, err := pgxpool.New(t.Context(), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("open audit ledger pool: %v", err)
-	}
-	defer pool.Close()
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

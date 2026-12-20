@@ -5,8 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -51,8 +49,7 @@ func TestDeployVerifyComparesTheGivenIndexDigest(t *testing.T) {
 const deployVerifyOperatorID = "019dd226-440e-729a-a442-281aaf73ca30"
 
 // runOpsDeployVerify runs the audited ops deploy verify command as operatorID
-// with the two digest flags, the real operator outbox, and the real YugabyteDB
-// read lifecycle.
+// with the two digest flags and the real operator outbox.
 func runOpsDeployVerify(
 	t *testing.T,
 	cfg *config.Config,
@@ -76,8 +73,8 @@ func runOpsDeployVerify(
 }
 
 // runOpsDeployVerifyArgs runs the audited ops deploy verify command as
-// operatorID with verifyArgs after the command path, the real operator
-// outbox, and the real YugabyteDB read lifecycle.
+// operatorID with verifyArgs after the command path and the real operator
+// outbox.
 func runOpsDeployVerifyArgs(
 	t *testing.T,
 	cfg *config.Config,
@@ -86,16 +83,16 @@ func runOpsDeployVerifyArgs(
 	verifyArgs ...string,
 ) (string, error) {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
+	pool := testenv.TiDBPool(t, ledgerDSN)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
 	}
-	defer pool.Close()
-	factory := cli.System(cfg)
+
+	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	defer factory.CloseAuditOutbox()
 	root := searchCommandRoot(factory)
 	root.SetContext(t.Context())

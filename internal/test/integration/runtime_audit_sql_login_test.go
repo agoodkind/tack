@@ -1,63 +1,55 @@
 package integration_test
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
-	_ "embed"
+	"database/sql"
 	"encoding/hex"
-	"net/url"
+	"fmt"
 	"testing"
-	"text/template"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/testenv"
 )
 
-//go:embed testdata/runtime_audit_change_login.sql
-var runtimeAuditChangeLoginTemplate string
-
-//go:embed testdata/runtime_audit_drop_login.sql
-var runtimeAuditDropLoginTemplate string
-
 const sqlAuditLoginPrefix = "tack_test_change_"
 
-type sqlAuditLogin struct {
-	Login  string
-	Secret string
-}
-
-// changeOnlyPool opens a pool on the DSN from changeOnlyDSN. Test cleanup
+// changeOnlyPool opens a TiDB pool on the DSN from changeOnlyDSN. Test cleanup
 // closes the pool and drops the login.
-func changeOnlyPool(t *testing.T, admin *pgxpool.Pool) *pgxpool.Pool {
+func changeOnlyPool(t *testing.T, admin *sql.DB) *sql.DB {
 	t.Helper()
-	return testenv.LedgerPool(t, changeOnlyDSN(t, admin))
+	return testenv.TiDBPool(t, changeOnlyDSN(t, admin))
 }
 
-// changeOnlyDSN creates a login that can read and change users, api_tokens,
-// and org_members but cannot execute public.ops_outbox_write_encoded. It
-// returns the connection string of that login on the ledger that admin
-// connects to. Test cleanup drops the login.
-func changeOnlyDSN(t *testing.T, admin *pgxpool.Pool) string {
+// changeOnlyDSN creates a TiDB user that can read and change tack.users,
+// tack.api_tokens, and tack.org_members but cannot insert into
+// audit.pending_events. Test cleanup drops the user.
+func changeOnlyDSN(t *testing.T, admin *sql.DB) string {
 	t.Helper()
 
-	return templateLoginDSN(
+	return createTiDBUserDSN(
 		t,
 		admin,
-		runtimeAuditChangeLoginTemplate,
-		runtimeAuditDropLoginTemplate,
+		testenv.TiDB(t),
+		sqlAuditLoginPrefix,
+		[]string{
+			"GRANT SELECT, INSERT, UPDATE, DELETE ON tack.users TO %s",
+			"GRANT SELECT, INSERT, UPDATE, DELETE ON tack.api_tokens TO %s",
+			"GRANT SELECT, INSERT, UPDATE, DELETE ON tack.org_members TO %s",
+		},
 	)
 }
 
-// templateLoginDSN creates a login with the createTemplate statements and
-// returns its connection string on the ledger that admin connects to. Test
-// cleanup runs the dropTemplate statements.
-func templateLoginDSN(
+// createTiDBUserDSN creates a disposable TiDB user, runs each grant statement
+// formatted with the user identity, registers cleanup to drop the user, and
+// returns adminDSN rewritten with the new user's credentials.
+func createTiDBUserDSN(
 	t *testing.T,
-	admin *pgxpool.Pool,
-	createTemplate string,
-	dropTemplate string,
+	admin *sql.DB,
+	adminDSN string,
+	prefix string,
+	grants []string,
 ) string {
 	t.Helper()
 	suffix := make([]byte, 4)
@@ -70,35 +62,35 @@ func templateLoginDSN(
 		t.Fatalf("generate login password: got error %v, want nil", err)
 	}
 
-	login := sqlAuditLogin{
-		Login:  sqlAuditLoginPrefix + hex.EncodeToString(suffix),
-		Secret: hex.EncodeToString(secret),
+	login := prefix + hex.EncodeToString(suffix)
+	password := hex.EncodeToString(secret)
+	identity := fmt.Sprintf("'%s'@'%%'", login)
+	ctx := t.Context()
+
+	if _, err := admin.ExecContext(
+		ctx,
+		fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, password),
+	); err != nil {
+		t.Fatalf("create TiDB user %s: got error %v, want nil", login, err)
 	}
-	execLoginTemplate(t, admin, createTemplate, login)
-	t.Cleanup(func() { execLoginTemplate(t, admin, dropTemplate, login) })
-	parsed, err := url.Parse(admin.Config().ConnString())
+
+	t.Cleanup(func() {
+		_, _ = admin.ExecContext(context.WithoutCancel(ctx), "DROP USER IF EXISTS "+identity)
+	})
+
+	for _, grant := range grants {
+		if _, err := admin.ExecContext(ctx, fmt.Sprintf(grant, identity)); err != nil {
+			t.Fatalf("grant privileges to %s: got error %v, want nil", login, err)
+		}
+	}
+
+	parsed, err := mysql.ParseDSN(adminDSN)
 	if err != nil {
-		t.Fatalf("parse ledger connection string: got error %v, want nil", err)
+		t.Fatalf("parse TiDB connection string: got error %v, want nil", err)
 	}
 
-	parsed.User = url.UserPassword(login.Login, login.Secret)
+	parsed.User = login
+	parsed.Passwd = password
 
-	return parsed.String()
-}
-
-func execLoginTemplate(t *testing.T, admin *pgxpool.Pool, text string, login sqlAuditLogin) {
-	t.Helper()
-	parsed, err := template.New("login").Parse(text)
-	if err != nil {
-		t.Fatalf("parse login template: got error %v, want nil", err)
-	}
-
-	var statements bytes.Buffer
-	if err := parsed.Execute(&statements, login); err != nil {
-		t.Fatalf("render login statements: got error %v, want nil", err)
-	}
-
-	if _, err := admin.Exec(context.WithoutCancel(t.Context()), statements.String()); err != nil {
-		t.Fatalf("run login statements for %s: got error %v, want nil", login.Login, err)
-	}
+	return parsed.FormatDSN()
 }

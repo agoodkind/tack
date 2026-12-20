@@ -2,15 +2,15 @@ package integration
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -74,15 +74,14 @@ func accountableOperatorID(t *testing.T, email string) uuid.UUID {
 func runOpsDBSQL(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	args ...string,
 ) (string, error) {
 	t.Helper()
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetContext(testenv.CommandContext(t))
 	root.SetArgs(args)
@@ -91,11 +90,11 @@ func runOpsDBSQL(
 	return output.String(), err
 }
 
-// ledgerNow reads the ledger's clock, which stamps public.ops_outbox rows.
-func ledgerNow(t *testing.T, pool *pgxpool.Pool) time.Time {
+// ledgerNow reads the ledger's clock, which stamps audit.pending_events rows.
+func ledgerNow(t *testing.T, pool *sql.DB) time.Time {
 	t.Helper()
 	var now time.Time
-	if err := pool.QueryRow(t.Context(), `SELECT now()`).Scan(&now); err != nil {
+	if err := pool.QueryRowContext(t.Context(), `SELECT UTC_TIMESTAMP(6)`).Scan(&now); err != nil {
 		t.Fatalf("read the ledger clock: %v", err)
 	}
 
@@ -116,10 +115,11 @@ func decodeAttributionExtra(t *testing.T, raw []byte) attributionExtra {
 // startAuditPipeline runs the real audit consumer and the real relay over the
 // operator outbox against a topic of this test's own. Both stop when the test
 // ends.
-func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *pgxpool.Pool) {
+func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 	t.Helper()
 	topic := "audit.attribution-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewConsumer(
+	consumerPool := testenv.TiDBPool(t, ledgerDSN)
+	consumer, err := audit.NewTiDBConsumer(
 		t.Context(),
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -129,8 +129,8 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *pgxpool.P
 			GroupID:      "tack-attribution-test-" + uuid.NewString()[:8],
 			BatchSize:    32,
 			PollInterval: attributionPollInterval,
-			YugabyteDSN:  ledgerDSN,
 		},
+		consumerPool,
 	)
 	if err != nil {
 		t.Fatalf("start the audit consumer: %v", err)
@@ -148,13 +148,17 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *pgxpool.P
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := audit.NewRelay(audit.RelayConfig{
-		Recorder:     recorder,
-		Yugabyte:     audit.NewPoolOutbox(pool),
-		FoundationDB: nil,
-		PollInterval: attributionPollInterval,
-		BatchSize:    64,
-	})
+	relay, err := audit.NewTiDBRelay(
+		t.Context(),
+		audit.RelayConfig{
+			Recorder:     recorder,
+			Yugabyte:     nil,
+			FoundationDB: nil,
+			PollInterval: attributionPollInterval,
+			BatchSize:    64,
+		},
+		pool,
+	)
 	if err != nil {
 		t.Fatalf("start the relay: %v", err)
 	}
@@ -165,27 +169,65 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *pgxpool.P
 
 // waitForLedgerEvents polls audit.events until every event ID is projected,
 // and fails with the rows it observed when the deadline passes first.
-func waitForLedgerEvents(t *testing.T, pool *pgxpool.Pool, eventIDs []string) []ledgerEvent {
+func waitForLedgerEvents(t *testing.T, pool *sql.DB, eventIDs []string) []ledgerEvent {
 	t.Helper()
+	placeholders := make([]string, 0, len(eventIDs))
+
+	args := make([]any, 0, len(eventIDs))
+	for _, rawID := range eventIDs {
+		parsed := uuid.MustParse(rawID)
+		placeholders = append(placeholders, "?")
+		args = append(args, parsed[:])
+	}
+
+	query := "SELECT event_id, actor_kind, actor_id, extra FROM audit.events WHERE event_id IN (" +
+		strings.Join(placeholders, ", ") + ")"
 	var observed []ledgerEvent
 	var lastErr error
 	projected := waitFor(
 		t,
 		attributionDeadline,
 		func() bool {
-			rows, err := pool.Query(
-				t.Context(),
-				`SELECT event_id::text, actor_kind, actor_id, extra::text FROM audit.events WHERE event_id::text = ANY($1::text[])`,
-				eventIDs,
-			)
+			rows, err := pool.QueryContext(t.Context(), query, args...)
 			if err != nil {
 				lastErr = err
 				return false
 			}
 
-			observed, lastErr = pgx.CollectRows(rows, pgx.RowToStructByPos[ledgerEvent])
+			defer func() { _ = rows.Close() }()
 
-			return lastErr == nil && len(observed) == len(eventIDs)
+			var batch []ledgerEvent
+
+			for rows.Next() {
+				var eventID uuid.UUID
+				var actorKind int16
+				var actorID uuid.UUID
+				var extra []byte
+				if scanErr := rows.Scan(&eventID, &actorKind, &actorID, &extra); scanErr != nil {
+					lastErr = scanErr
+					return false
+				}
+
+				batch = append(
+					batch,
+					ledgerEvent{
+						EventID:   eventID.String(),
+						ActorKind: actorKind,
+						ActorID:   actorID,
+						Extra:     string(extra),
+					},
+				)
+			}
+
+			if iterErr := rows.Err(); iterErr != nil {
+				lastErr = iterErr
+				return false
+			}
+
+			observed = batch
+			lastErr = nil
+
+			return len(observed) == len(eventIDs)
 		},
 	)
 	if !projected {

@@ -1,14 +1,14 @@
 package integration_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/service"
@@ -16,12 +16,12 @@ import (
 )
 
 // The default children backfill reads its organizations from org_members.
-func addCommandOrgMember(t *testing.T, pool *pgxpool.Pool, orgID uuid.UUID) {
+func addCommandOrgMember(t *testing.T, pool *sql.DB, orgID uuid.UUID) {
 	t.Helper()
 	principal := sqlAuditPrincipal()
 	member := createSQLAuditUser(t, pool, principal)
 	ctx, _ := sqlAuditContext(t, principal)
-	err := postgres.NewOrgMemberRepo(pool).AddMember(
+	err := tidb.NewOrgMemberRepo(pool).AddMember(
 		ctx,
 		&org.Member{
 			ID:        uuid.Nil,

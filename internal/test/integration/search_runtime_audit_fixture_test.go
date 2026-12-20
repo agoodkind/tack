@@ -3,12 +3,12 @@
 package integration_test
 
 import (
+	"database/sql"
 	"fmt"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/audit"
@@ -36,7 +36,7 @@ type sessionAuditFixture struct {
 	parentEdgeFixture
 	ledger       publicLedger
 	redactor     *audit.Redactor
-	redactorPool *pgxpool.Pool
+	redactorPool *sql.DB
 }
 
 func newSessionAuditFixture(t *testing.T) sessionAuditFixture {

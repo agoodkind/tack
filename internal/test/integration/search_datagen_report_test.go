@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -17,7 +16,7 @@ import (
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // sessionVerbCount counts the verbs in the ops qa datagen search report.
@@ -176,16 +175,16 @@ func verifyListsWarning(t *testing.T, cfg *config.Config, want datagen.SearchWar
 // the command output and error.
 func runAuditedCommand(t *testing.T, cfg *config.Config, command ...string) ([]byte, error) {
 	t.Helper()
-	var output bytes.Buffer
-	factory := cli.System(cfg)
-	factory.Out = &output
-	pool, err := pgxpool.New(integration.WithTestOperation(t, t.Context()), cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("open ledger pool: %v", err)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
 	}
-	t.Cleanup(pool.Close)
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+
+	var output bytes.Buffer
+	factory := cli.System(&cfgCopy)
+	factory.Out = &output
+	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
@@ -211,6 +210,6 @@ func runAuditedCommand(t *testing.T, cfg *config.Config, command ...string) ([]b
 			command...,
 		),
 	)
-	err = root.ExecuteContext(t.Context())
+	err := root.ExecuteContext(t.Context())
 	return output.Bytes(), err
 }

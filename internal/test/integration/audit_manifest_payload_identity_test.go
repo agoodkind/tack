@@ -2,13 +2,13 @@ package integration_test
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -18,7 +18,7 @@ import (
 func requireInvalidManifestIdentities(
 	t *testing.T,
 	ledger *nodeAuditLedger,
-	admin *pgxpool.Pool,
+	admin *sql.DB,
 	operator manifestRunOptions,
 ) []manifestReadRun {
 	t.Helper()
@@ -30,32 +30,32 @@ func requireInvalidManifestIdentities(
 		eventID, _ := storeManifestRead(t, ledger, orgID)
 		digest := sha256.Sum256([]byte(payload))
 		hexDigest := hex.EncodeToString(digest[:])
-		if _, err := admin.Exec(
+		if _, err := admin.ExecContext(
 			t.Context(),
 			readTestSQL(t, "manifest_test_invalid_identity.sql"),
-			orgID,
-			eventID,
 			[]byte(payload),
 			hexDigest,
+			orgID[:],
+			eventID[:],
 		); err != nil {
 			t.Fatalf("write invalid synthetic identity: %v", err)
 		}
 
-		if _, err := admin.Exec(
+		if _, err := admin.ExecContext(
 			t.Context(),
 			readTestSQL(t, "manifest_test_remove_extra_parts.sql"),
-			orgID,
-			eventID,
+			orgID[:],
+			eventID[:],
 		); err != nil {
 			t.Fatalf("remove extra synthetic parts: %v", err)
 		}
 
-		if _, err := admin.Exec(
+		if _, err := admin.ExecContext(
 			t.Context(),
 			readTestSQL(t, "manifest_test_single_identity.sql"),
-			orgID,
-			eventID,
 			hexDigest,
+			orgID[:],
+			eventID[:],
 		); err != nil {
 			t.Fatalf("write matching synthetic declaration: %v", err)
 		}
@@ -101,7 +101,7 @@ func requireHistoricalManifestAbsence(
 	t.Helper()
 	orgID := uuid.Must(uuid.NewV7())
 	event := legacyReadEvent(orgID, audit.OutcomeOK)
-	if err := audit.NewPoolOutbox(ledger.admin).WriteOutbox(t.Context(), event); err != nil {
+	if err := audit.NewTiDBOutbox(ledger.admin).WriteOutbox(t.Context(), event); err != nil {
 		t.Fatalf("write historical synthetic event: %v", err)
 	}
 

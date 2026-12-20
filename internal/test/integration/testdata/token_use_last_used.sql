@@ -1,1 +1,1 @@
-SELECT last_used FROM public.api_tokens WHERE id = $1
+SELECT last_used FROM tack.api_tokens WHERE id = ?

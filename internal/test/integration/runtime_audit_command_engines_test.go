@@ -1,46 +1,19 @@
 package integration_test
 
 import (
-	"encoding/json"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/migrations"
 )
 
-const (
-	reindexServingIndex  = "node-pages-1"
-	rolesLedgerContainer = "tack-test-roles-"
-)
-
-type replacementStepEvidence struct {
-	SourceIndex string `json:"source_index"`
-	RebuildID   string `json:"rebuild_id"`
-	Generation  int64  `json:"generation"`
-}
-
-type roleStepEvidence struct {
-	Role   string `json:"role"`
-	Before struct {
-		Exists bool `json:"exists"`
-	} `json:"before"`
-	After *struct {
-		Exists   bool     `json:"exists"`
-		Login    bool     `json:"login"`
-		MemberOf []string `json:"member_of"`
-	} `json:"after"`
-	PasswordSet bool `json:"password_set"`
-}
+const reindexServingIndex = "node-pages-1"
 
 // testSearchReindexOutcomes runs the ops search reindex dry run, which must
 // record its read, and then runs the command twice against a serving index in
@@ -66,7 +39,8 @@ func testSearchReindexOutcomes(t *testing.T) {
 	t.Setenv("OPENSEARCH_REPLICAS", "0")
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}
@@ -125,89 +99,4 @@ func testSearchReindexOutcomes(t *testing.T) {
 		audit.OutcomeRefused,
 		"replacement_in_progress",
 	)
-}
-
-// testSeedRolesOutcomes runs ops audit seed-roles on an empty migrated ledger
-// node. Each login role step records the role before and after the seed.
-// The events do not contain role passwords.
-func testSeedRolesOutcomes(t *testing.T) {
-	node := testenv.StartEmptyLedger(t, rolesLedgerContainer+uuid.NewString()[:8])
-	if err := migration.Migrate(t.Context(), node.DSN, migrations.FS); err != nil {
-		t.Fatalf("migrating the empty ledger failed: %v", err)
-	}
-
-	pool, err := pgxpool.New(t.Context(), node.DSN)
-	if err != nil {
-		t.Fatalf("opening the ledger pool failed: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
-	commandPool, err := pgxpool.New(t.Context(), node.DSN)
-	if err != nil {
-		t.Fatalf("opening the command pool failed: %v", err)
-	}
-
-	t.Cleanup(commandPool.Close)
-	cfg := &config.Config{DatabaseURL: node.DSN, AuditOperatorDSN: node.DSN}
-
-	passwords := []*string{
-		&cfg.AuditWriterPassword,
-		&cfg.AuditReaderPassword,
-		&cfg.AuditRedactorPassword,
-		&cfg.AuditOperatorPassword,
-		&cfg.AppPassword,
-		&cfg.MigratorPassword,
-	}
-	for _, password := range passwords {
-		*password = "role-secret-" + uuid.NewString()
-	}
-
-	operatorID := uuid.Must(uuid.NewV7())
-	if output, err := runOpsCommand(
-		t,
-		cfg,
-		commandPool,
-		"--execute",
-		"--operator-id",
-		operatorID.String(),
-		"--operator-email",
-		outcomeOperatorEmail,
-		"ops",
-		"audit",
-		"seed-roles",
-	); err != nil {
-		t.Fatalf("seed-roles failed: %v\n%s", err, output)
-	}
-
-	events := outboxEventsByQuery(
-		t,
-		pool,
-		"runtime_audit_verb_outbox.sql",
-		string(audit.VerbAuditRolesSeed),
-		operatorID.String(),
-	)
-	for _, event := range events {
-		encoded, err := json.Marshal(event)
-		if err != nil {
-			t.Fatalf("encoding event %s failed: %v", event.EventID, err)
-		}
-
-		for _, password := range passwords {
-			if strings.Contains(string(encoded), *password) {
-				t.Fatalf("event %s contains a role password", event.EventID)
-			}
-		}
-	}
-
-	intents := eventsInPhase(events, audit.PhaseAttempt, uuid.Nil)
-	if len(intents) != 1 {
-		t.Fatalf("seed-roles recorded %d intents instead of 1", len(intents))
-	}
-
-	requireRoleSteps(
-		t,
-		pool,
-		eventsInPhase(events, audit.PhaseAttempt, intents[0].Context.OperationID),
-	)
-	requireCompletedResult(t, events, intents[0].Context.OperationID)
 }

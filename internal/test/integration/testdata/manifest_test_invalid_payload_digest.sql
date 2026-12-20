@@ -1,2 +1,3 @@
-UPDATE audit.events SET context = jsonb_set(context, '{read,payload_sha256}', '"invalid"'::jsonb)
- WHERE org_id = $1 AND event_id = $2
+UPDATE audit.events
+   SET context = CAST(JSON_SET(CONVERT(context USING utf8mb4), '$.read.payload_sha256', 'invalid') AS BINARY)
+ WHERE org_id = ? AND event_id = ?

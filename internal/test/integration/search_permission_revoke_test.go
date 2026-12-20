@@ -8,8 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // corruptIndexedAccess rewrites the access object of every active page of
@@ -124,17 +125,8 @@ func TestSearchRevokedAccessRejectsLaterResultsAndReplay(t *testing.T) {
 		t.Fatalf("replay returned %v, want %v without %s", replayed.IDs, second.IDs, second.IDs[0])
 	}
 
-	pool, err := postgres.NewPool(
-		WithTestOperation(t, t.Context()),
-		fixture.Config.DatabaseURL,
-		nil,
-	)
-	if err != nil {
-		t.Fatalf("open ledger pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
-	if err := postgres.NewOrgMemberRepo(pool).RemoveMember(
+	pool := testenv.TiDBPool(t, fixture.Config.DatabaseURL)
+	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		WithTestOperation(t, t.Context()),
 		caller.OrgID,
 		caller.Actors[0].UserID,

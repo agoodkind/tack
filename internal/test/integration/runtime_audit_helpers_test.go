@@ -1,16 +1,21 @@
 package integration_test
 
 import (
+	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"database/sql"
 	_ "embed"
+	"encoding/hex"
+	"encoding/json"
 	"errors"
+	"fmt"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -20,34 +25,33 @@ import (
 //go:embed testdata/runtime_audit_dead_letter.sql
 var runtimeAuditDeadLetterQuery string
 
-// runtimeAuditDeadline is the maximum time each test waits for the
-// consumer.
-const runtimeAuditDeadline = 90 * time.Second
+const (
+	// runtimeAuditDeadline is the maximum time each test waits for the
+	// consumer.
+	runtimeAuditDeadline = 90 * time.Second
+	// largeValueBytes sets the approximate size of each synthetic description to 80 KiB.
+	largeValueBytes = 80 * 1024
+)
 
 // runtimeAuditStack contains a running audit consumer, its Kafka producer,
 // ledger reader, and administrator database pool on one Kafka topic.
 type runtimeAuditStack struct {
 	topic    string
-	admin    *pgxpool.Pool
+	admin    *sql.DB
 	reader   *audit.Reader
 	recorder *audit.KafkaRecorder
 }
 
 // startRuntimeAuditStack starts the real audit consumer on a new Kafka
-// topic against the test ledger and broker.
+// topic against the test TiDB ledger and broker.
 func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	t.Helper()
 	ctx := t.Context()
-	adminDSN := testenv.Ledger(t)
+	adminDSN := testenv.TiDB(t)
 	brokers := testenv.Kafka(t)
-	admin, err := pgxpool.New(ctx, adminDSN)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
+	admin := testenv.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewConsumer(
+	consumer, err := audit.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -57,8 +61,8 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 			GroupID:      "tack-runtime-audit-" + uuid.NewString()[:8],
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  adminDSN,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("start the audit consumer: %v", err)
@@ -66,7 +70,8 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
-	reader, err := audit.NewReader(ctx, adminDSN)
+	readerPool := testenv.TiDBPool(t, adminDSN)
+	reader, err := audit.NewTiDBReader(ctx, readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}
@@ -111,7 +116,7 @@ func (stack runtimeAuditStack) waitForRow(t *testing.T, eventID uuid.UUID) audit
 			return *row
 		}
 
-		if !errors.Is(err, pgx.ErrNoRows) {
+		if !errors.Is(err, sql.ErrNoRows) {
 			t.Fatalf("read audit event %s: %v", eventID, err)
 		}
 
@@ -134,15 +139,29 @@ func (stack runtimeAuditStack) waitForDeadLetters(t *testing.T, want int) []stri
 	deadline := clock.Now().Add(runtimeAuditDeadline)
 
 	for {
-		rows, err := stack.admin.Query(t.Context(), runtimeAuditDeadLetterQuery, stack.topic)
+		rows, err := stack.admin.QueryContext(t.Context(), runtimeAuditDeadLetterQuery, stack.topic)
 		if err != nil {
 			t.Fatalf("read dead letters for %s: %v", stack.topic, err)
 		}
 
-		errorTexts, err := pgx.CollectRows(rows, pgx.RowTo[string])
-		if err != nil {
-			t.Fatalf("scan dead letters for %s: %v", stack.topic, err)
+		var errorTexts []string
+
+		for rows.Next() {
+			var text string
+			if scanErr := rows.Scan(&text); scanErr != nil {
+				_ = rows.Close()
+				t.Fatalf("scan dead letters for %s: %v", stack.topic, scanErr)
+			}
+
+			errorTexts = append(errorTexts, text)
 		}
+
+		if iterErr := rows.Err(); iterErr != nil {
+			_ = rows.Close()
+			t.Fatalf("iterate dead letters for %s: %v", stack.topic, iterErr)
+		}
+
+		_ = rows.Close()
 
 		if len(errorTexts) == want {
 			return errorTexts
@@ -271,4 +290,123 @@ func userActor() audit.Actor {
 		RequestID:     "",
 		APITokenLabel: "",
 	}
+}
+
+// largeChangeEvent returns a synthetic format 2 change event with old and new
+// description values of about largeValueBytes bytes each.
+func largeChangeEvent(orgID uuid.UUID) audit.Event {
+	target := audit.Target{
+		Kind:         audit.TargetKindNode,
+		NodeType:     "issue",
+		Reference:    "SYN-LARGE",
+		Name:         "Synthetic large issue",
+		URI:          "",
+		RelationType: "",
+		ID:           uuid.Must(uuid.NewV7()),
+		SourceID:     uuid.Nil,
+		TargetID:     uuid.Nil,
+	}
+	event := completeEvent(
+		orgID,
+		userActor(),
+		target,
+		audit.OperationDatabaseChange,
+		audit.PhaseChange,
+		audit.OutcomeCompleted,
+	)
+	before, _ := json.Marshal(map[string]string{
+		"description": strings.Repeat(
+			"old synthetic line\n",
+			largeValueBytes/len("old synthetic line\n"),
+		),
+	})
+	after, _ := json.Marshal(map[string]string{
+		"description": strings.Repeat(
+			"new synthetic line\n",
+			largeValueBytes/len("new synthetic line\n"),
+		),
+	})
+	event.Delta = &audit.Delta{Before: before, After: after, Changed: []string{"description"}}
+
+	return event
+}
+
+// eventsOfOperation filters events matching operationID as OperationID or ParentOperationID.
+func eventsOfOperation(events []audit.Event, operationID uuid.UUID) []audit.Event {
+	var selected []audit.Event
+
+	for _, event := range events {
+		if event.Context.OperationID == operationID ||
+			event.Context.ParentOperationID == operationID {
+			selected = append(selected, event)
+		}
+	}
+
+	return selected
+}
+
+// tidbRoleName maps legacy role names to TiDB role names from 004_roles.sql.
+func tidbRoleName(role string) string {
+	switch role {
+	case "app_auth", "tack_app":
+		return "tack_app"
+	case "audit_operator", "tack_audit_operator":
+		return "tack_audit_operator"
+	case "audit_publisher", "tack_audit_publisher":
+		return "tack_audit_publisher"
+	case "audit_writer", "tack_audit_writer":
+		return "tack_audit_writer"
+	case "audit_reader", "tack_audit_reader":
+		return "tack_audit_reader"
+	case "audit_redactor", "tack_audit_redactor":
+		return "tack_audit_redactor"
+	default:
+		return role
+	}
+}
+
+// roleLoginDSN creates a disposable TiDB user granted baseRole and returns its
+// MySQL connection string. Cleanup drops the user when the test finishes.
+func roleLoginDSN(t *testing.T, admin *sql.DB, adminDSN, baseRole string) string {
+	t.Helper()
+	tidbRole := tidbRoleName(baseRole)
+	secret := make([]byte, 16)
+	if _, err := rand.Read(secret); err != nil {
+		t.Fatalf("create the role secret: %v", err)
+	}
+
+	login := "tack_test_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
+	password := hex.EncodeToString(secret)
+	identity := fmt.Sprintf("'%s'@'%%'", login)
+	ctx := t.Context()
+
+	if _, err := admin.ExecContext(
+		ctx,
+		fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, password),
+	); err != nil {
+		t.Fatalf("create %s: %v", login, err)
+	}
+
+	t.Cleanup(func() {
+		_, _ = admin.ExecContext(context.WithoutCancel(ctx), "DROP USER IF EXISTS "+identity)
+	})
+
+	for _, stmt := range []string{
+		fmt.Sprintf("GRANT '%s' TO %s", tidbRole, identity),
+		fmt.Sprintf("SET DEFAULT ROLE '%s' TO %s", tidbRole, identity),
+	} {
+		if _, err := admin.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("grant %s to %s: %v", tidbRole, login, err)
+		}
+	}
+
+	parsed, err := mysql.ParseDSN(adminDSN)
+	if err != nil {
+		t.Fatalf("parse the TiDB admin DSN: %v", err)
+	}
+
+	parsed.User = login
+	parsed.Passwd = password
+
+	return parsed.FormatDSN()
 }

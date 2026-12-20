@@ -9,7 +9,6 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -135,16 +134,16 @@ func (report verifyWarningReport) warning(
 // returns an error.
 func runSearchVerifyWarnings(t *testing.T, cfg *config.Config) verifyWarningReport {
 	t.Helper()
-	factory := cli.System(cfg)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
+	}
+
+	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	pool, err := pgxpool.New(WithTestOperation(t, t.Context()), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("open audit ledger pool: %v", err)
-	}
-	defer pool.Close()
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

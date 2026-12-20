@@ -7,10 +7,12 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/adapters/accounts"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestAuthTokenIssueAuthenticatesAndIsRecorded checks that an issued bearer
@@ -21,11 +23,23 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 	env := SetupTestEnv(t)
 	holder := authTokenTestUser(t, env)
 	principal := authTokenTestPrincipal()
-	tokens := postgres.NewTokenRepo(env.Ops.Pool)
+	tokens := tidb.NewTokenRepo(env.Ops.TiDB)
+	repos, err := accounts.Open(
+		env.Ctx,
+		&config.Config{
+			SQLBackend:  config.SQLBackendTiDB,
+			DatabaseURL: testenv.TiDB(t),
+		},
+	)
+	if err != nil {
+		t.Fatalf("open TiDB account repositories: %v", err)
+	}
+
+	t.Cleanup(repos.Close)
 
 	issue, err := ops.IssueAuthToken(
 		operatorContext(t.Context(), principal),
-		accounts.NewYugabyte(env.Ops.Pool),
+		repos,
 		holder.Email,
 		"  integration ",
 	)
@@ -58,7 +72,7 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 
 	revocation, err := ops.RevokeAuthToken(
 		operatorContext(t.Context(), principal),
-		accounts.NewYugabyte(env.Ops.Pool),
+		repos,
 		issue.Token.ID,
 	)
 	if err != nil || revocation.Holder.ID != holder.ID {
@@ -81,10 +95,22 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 // issue a token for an email without an existing user.
 func TestAuthTokenIssueRefusesAnUnknownUser(t *testing.T) {
 	env := SetupTestEnv(t)
+	repos, err := accounts.Open(
+		env.Ctx,
+		&config.Config{
+			SQLBackend:  config.SQLBackendTiDB,
+			DatabaseURL: testenv.TiDB(t),
+		},
+	)
+	if err != nil {
+		t.Fatalf("open TiDB account repositories: %v", err)
+	}
 
-	_, err := ops.IssueAuthToken(
+	t.Cleanup(repos.Close)
+
+	_, err = ops.IssueAuthToken(
 		operatorContext(t.Context(), authTokenTestPrincipal()),
-		accounts.NewYugabyte(env.Ops.Pool),
+		repos,
 		"nobody-"+uuid.NewString()+"@example.invalid",
 		"integration",
 	)

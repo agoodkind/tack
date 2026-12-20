@@ -76,8 +76,8 @@ func TestRuntimeAuditOutboxSharedTransaction(t *testing.T) {
 
 	topic := "audit.outbox-order-test-" + uuid.NewString()[:8]
 	brokers := testenv.Kafka(t)
-	ledgerDSN := testenv.Ledger(t)
-	topicOwner, err := audit.NewConsumer(
+	admin := testenv.TiDBPool(t, testenv.TiDB(t))
+	topicOwner, err := audit.NewTiDBConsumer(
 		t.Context(),
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -87,8 +87,8 @@ func TestRuntimeAuditOutboxSharedTransaction(t *testing.T) {
 			GroupID:      "tack-outbox-order-test-" + uuid.NewString()[:8],
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  ledgerDSN,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("create the audit topic %s: %v", topic, err)
@@ -96,27 +96,24 @@ func TestRuntimeAuditOutboxSharedTransaction(t *testing.T) {
 
 	topicOwner.Start(t.Context())
 	t.Cleanup(func() { _ = topicOwner.Close() })
-	opened, err := auditrelay.Open(
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{brokers},
 			Topic:                 topic,
-			YugabyteDSN:           ledgerDSN,
 			FDBClusterFile:        testenv.FoundationDB(t),
 			FDBTransactionTimeout: nodeAuditTransactionTimeout,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("open the relay: %v", err)
 	}
 
 	opened.Relay.Start(t.Context())
-	t.Cleanup(func() {
-		_ = opened.Relay.Close()
-		opened.Pool.Close()
-	})
+	t.Cleanup(func() { _ = opened.Relay.Close() })
 
 	versions := relayedCommitVersions(
 		t,

@@ -24,7 +24,6 @@ const (
 	readChildBackendVariable = "TACK_READ_CHILD_BACKEND"
 	readChildClusterVariable = "TACK_READ_CHILD_CLUSTER_FILE"
 	readChildPrefixVariable  = "TACK_READ_CHILD_PREFIX"
-	readChildDSNVariable     = "TACK_READ_CHILD_DSN"
 	readChildCompletionFile  = "TACK_READ_CHILD_COMPLETION"
 	readChildResultPrefix    = "runtime-audit-read-result "
 	readChildReadyLine       = "runtime-audit-read-ready"
@@ -114,12 +113,8 @@ func childFinalize(t *testing.T, store audit.ReadLifecycle) string {
 	}
 }
 
-// openChildReadStore opens the store that the parent selects through environment variables.
+// openChildReadStore opens the FoundationDB read store configured through environment variables.
 func openChildReadStore(t *testing.T) audit.ReadLifecycle {
-	if os.Getenv(readChildBackendVariable) == "yugabytedb" {
-		return audit.NewPoolReadLifecycle(applicationRolePool(t, os.Getenv(readChildDSNVariable)))
-	}
-
 	prefix, err := hex.DecodeString(os.Getenv(readChildPrefixVariable))
 	if err != nil {
 		t.Fatalf("decode the test prefix: %v", err)

@@ -17,14 +17,14 @@ import (
 // refuse connections. The command must report the mail failure rather than
 // the database address and must not create an outbox row for the unexecuted statement.
 func TestDBBreakGlassRefusesToRunUnobserved(t *testing.T) {
-	pool := testenv.LedgerPool(t, testenv.Ledger(t))
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
 	unreachable := unreachableMsmtprc(t)
 	reason := "incident 42 " + uuid.NewString()[:8]
 	var sink bytes.Buffer
 	deps := breakGlassDeps(
 		t,
 		pool,
-		"postgres://tack@[::1]:2/tack",
+		"tack@tcp([::1]:2)/tack?tls=false",
 		"alarm@example.test",
 		unreachable,
 	)
@@ -40,7 +40,7 @@ func TestDBBreakGlassRefusesToRunUnobserved(t *testing.T) {
 		t.Fatalf("err = %v, want the missing reason refused", err)
 	}
 
-	noRecipient := breakGlassDeps(t, pool, "postgres://tack@[::1]:2/tack", "", unreachable)
+	noRecipient := breakGlassDeps(t, pool, "tack@tcp([::1]:2)/tack?tls=false", "", unreachable)
 	err = runDBSQL(
 		t.Context(),
 		noRecipient,
@@ -83,12 +83,12 @@ func TestDBBreakGlassRefusesToRunUnobserved(t *testing.T) {
 // null, and the alarm address receives the mail first. The ledger outbox
 // contains an attempt with the operator, reason, and SQL operation.
 func TestDBBreakGlassRunsTheStatementAndRecordsIt(t *testing.T) {
-	ledgerDSN := testenv.Ledger(t)
+	tidbDSN := testenv.TiDB(t)
 	mail := mailpitFor(t)
-	pool := testenv.LedgerPool(t, ledgerDSN)
+	pool := testenv.TiDBPool(t, tidbDSN)
 	reason := "TACK-327 proof " + uuid.NewString()[:8]
 	statement := "select 42 as answer, 'glass' as answer, null as gone"
-	deps := breakGlassDeps(t, pool, ledgerDSN, "alarm@example.test", mail.Msmtprc)
+	deps := breakGlassDeps(t, pool, tidbDSN, "alarm@example.test", mail.Msmtprc)
 
 	result, err := runBreakGlass(t, deps, statement, reason)
 	if err != nil {
@@ -128,7 +128,7 @@ func TestDBBreakGlassRunsTheStatementAndRecordsIt(t *testing.T) {
 	attempt := rows[0]
 	if attempt.Outcome != audit.OutcomeAttempted || attempt.Context.Phase != audit.PhaseAttempt ||
 		attempt.Context.Target == nil ||
-		attempt.Context.Target.Reference != "yugabyte/database" {
+		attempt.Context.Target.Reference != "tidb/database" {
 		t.Fatalf("outcome = %s, want attempted", attempt.Outcome)
 	}
 
@@ -148,8 +148,8 @@ func TestDBBreakGlassRunsTheStatementAndRecordsIt(t *testing.T) {
 
 	// The server refuses a batch under the one-statement contract.
 	_, err = runBreakGlass(t, deps, "select 1; select 2", reason)
-	if err == nil || !strings.Contains(err.Error(), "multiple commands") {
-		t.Fatalf("err = %v, want the batch refused by the server", err)
+	if err == nil {
+		t.Fatal("err = nil, want the batch refused by the server")
 	}
 
 	rows = breakGlassRows(t, pool, reason)
@@ -158,7 +158,12 @@ func TestDBBreakGlassRunsTheStatementAndRecordsIt(t *testing.T) {
 	}
 
 	// A large result is cut at the row limit and says so.
-	result, err = runBreakGlass(t, deps, "select generate_series(1, 2000)", reason)
+	result, err = runBreakGlass(
+		t,
+		deps,
+		"WITH RECURSIVE seq(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM seq WHERE n < 2000) SELECT n FROM seq",
+		reason,
+	)
 	if err != nil {
 		t.Fatalf("runDBSQL: %v", err)
 	}

@@ -67,7 +67,8 @@ func requireParentMigrationRefused(t *testing.T, nodeIDs []uuid.UUID, condition 
 	before := parentMigrationRefusalRecords(t)
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: nodeAuditTransactionTimeout,
 	}

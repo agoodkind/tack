@@ -29,7 +29,7 @@ func startDeployFixture(
 	start func(*testing.T) (string, *client.Client),
 ) deployFixture {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
 	testenv.RequireDocker(t)
 	endpoint, cli := start(t)
 	t.Setenv("DOCKER_HOST", endpoint)
@@ -94,6 +94,7 @@ func (f deployFixture) createContainers(t *testing.T) {
 func (f deployFixture) verify(t *testing.T, serverDigest, consumerDigest string) (string, error) {
 	t.Helper()
 	cfg := &config.Config{
+		SQLBackend:           config.SQLBackendTiDB,
 		DeployRegistry:       f.registryHost,
 		DeployImageTag:       f.tag,
 		DeployComposeProject: deployComposeProject,

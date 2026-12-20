@@ -35,7 +35,8 @@ func searchControlConfig(t *testing.T, fixture testenv.OpenSearchFixture) *confi
 		SearchPassword:        pass,
 		SearchRequestTimeout:  2 * time.Minute,
 		SearchMaxRetries:      1,
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: testTransactionTimeout,
 	}

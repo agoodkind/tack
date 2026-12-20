@@ -32,24 +32,23 @@ func startPublicLedger(t *testing.T, server *publicServer) publicLedger {
 func startPublicLedgerOn(t *testing.T, server *publicServer, stack runtimeAuditStack) publicLedger {
 	t.Helper()
 	since := clock.Now().Add(-time.Hour)
-	opened, err := auditrelay.Open(
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{testenv.Kafka(t)},
 			Topic:                 stack.topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        server.clusterFile,
 			FDBTransactionTimeout: 5 * time.Second,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		stack.admin,
 	)
 	if err != nil {
-		t.Fatalf("auditrelay.Open failed: %v", err)
+		t.Fatalf("auditrelay.OpenTiDB failed: %v", err)
 	}
 
 	opened.Relay.Start(t.Context())
-	t.Cleanup(opened.Pool.Close)
 	t.Cleanup(func() { _ = opened.Relay.Close() })
 
 	return publicLedger{stack: stack, since: since}

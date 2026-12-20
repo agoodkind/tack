@@ -2,13 +2,13 @@ package integration_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"maps"
 	"slices"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -132,11 +132,7 @@ func TestSearchSettingsReportsEffectivePointInTimeLimit(t *testing.T) {
 // of want. It then requires one final read with the exact result digest.
 func requireSearchSettings(t *testing.T, cfg *config.Config, want searchSettingsReport) {
 	t.Helper()
-	pool, err := pgxpool.New(integration.WithTestOperation(t, t.Context()), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("open audit ledger pool: %v", err)
-	}
-	defer pool.Close()
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
 	operatorID := uuid.Must(uuid.NewV7())
 	raw := runSearchSettingsCommand(t, cfg, pool, operatorID)
 	requireSearchSettingsAudit(t, pool, operatorID, raw)
@@ -180,7 +176,7 @@ func requireSearchSettings(t *testing.T, cfg *config.Config, want searchSettings
 // requireSearchSettingsAudit requires final read evidence for the printed settings.
 func requireSearchSettingsAudit(
 	t *testing.T,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	operatorID uuid.UUID,
 	payload []byte,
 ) {
@@ -228,15 +224,19 @@ const searchSettingsOperatorEmail = "operator@example.com"
 func runSearchSettingsCommand(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	operatorID uuid.UUID,
 ) json.RawMessage {
 	t.Helper()
-	factory := cli.System(cfg)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
+	}
+
+	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := integration.SearchCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

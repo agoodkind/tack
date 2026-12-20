@@ -21,7 +21,7 @@ func TestAuditManifestPayloadVerification(t *testing.T) {
 	eventID, parts := storeManifestRead(t, ledger, orgID)
 	operator := manifestRunOptions{
 		readerDSN:  ledger.cfg.AuditReaderDSN,
-		lifecycle:  rolePool(t, testenv.Ledger(t), "audit_operator"),
+		outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
 		operatorID: uuid.Must(uuid.NewV7()),
 	}
 	run := runManifestParts(
@@ -148,11 +148,11 @@ func TestAuditManifestPayloadVerification(t *testing.T) {
 			func(t *testing.T) {
 				fixtureOrg := uuid.Must(uuid.NewV7())
 				fixtureEvent, _ := storeManifestRead(t, ledger, fixtureOrg)
-				if _, err := admin.Exec(
+				if _, err := admin.ExecContext(
 					t.Context(),
 					readTestSQL(t, current.fixture),
-					fixtureOrg,
-					fixtureEvent,
+					fixtureOrg[:],
+					fixtureEvent[:],
 				); err != nil {
 					t.Fatalf("alter synthetic fixture: %v", err)
 				}

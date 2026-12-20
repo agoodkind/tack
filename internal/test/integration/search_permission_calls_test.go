@@ -9,12 +9,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/searchaccess"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // cursorSessionIdle sets the idle timeout for the session inspection store.
@@ -51,17 +51,11 @@ func cursorSessionRecord(t *testing.T, fixture rolloutFixture, cursor string) se
 }
 
 // membershipRepository opens a pool on the fixture ledger and returns the
-// production postgres.OrgMemberRepo. It closes the pool when the test ends.
-func membershipRepository(t *testing.T, fixture rolloutFixture) *postgres.OrgMemberRepo {
+// production tidb.OrgMemberRepo. It closes the pool when the test ends.
+func membershipRepository(t *testing.T, fixture rolloutFixture) *tidb.OrgMemberRepo {
 	t.Helper()
-	pool, err := pgxpool.New(rolloutContext(t), fixture.cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("cannot open membership pool: %v", err)
-	}
 
-	t.Cleanup(pool.Close)
-
-	return postgres.NewOrgMemberRepo(pool)
+	return tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.cfg.DatabaseURL))
 }
 
 // currentCallerAccess uses the production policy set to compile and return
@@ -71,7 +65,7 @@ func membershipRepository(t *testing.T, fixture rolloutFixture) *postgres.OrgMem
 func currentCallerAccess(
 	t *testing.T,
 	fixture rolloutFixture,
-	members *postgres.OrgMemberRepo,
+	members *tidb.OrgMemberRepo,
 	principalID uuid.UUID,
 	authorityID uuid.UUID,
 	entryID uuid.UUID,

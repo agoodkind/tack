@@ -136,7 +136,8 @@ func provisionCoverageConfig(
 		SearchPassword:        engine.Password,
 		SearchRequestTimeout:  2 * time.Minute,
 		SearchMaxRetries:      1,
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}

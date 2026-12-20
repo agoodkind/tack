@@ -3,14 +3,15 @@ package integration
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
-	"net/url"
+	"fmt"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -84,9 +85,9 @@ func produceAuditEvents(t *testing.T, cfg *config.Config, count int) {
 	}
 }
 
-// readerLoginDSN creates a LOGIN role that inherits only audit_reader and
-// returns the admin DSN rewritten to connect as it.
-func readerLoginDSN(t *testing.T, admin *pgxpool.Pool, adminDSN string) string {
+// readerLoginDSN creates a disposable TiDB user granted tack_audit_reader and
+// returns the admin DSN rewritten to connect as that user.
+func readerLoginDSN(t *testing.T, admin *sql.DB, adminDSN string) string {
 	t.Helper()
 	secret := make([]byte, 16)
 	if _, err := rand.Read(secret); err != nil {
@@ -95,18 +96,36 @@ func readerLoginDSN(t *testing.T, admin *pgxpool.Pool, adminDSN string) string {
 
 	login := "tack_test_offsets_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
 	password := hex.EncodeToString(secret)
-	statement := "CREATE ROLE " + login + " LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '" + password + "' IN ROLE audit_reader"
-	if _, err := admin.Exec(t.Context(), statement); err != nil {
+	identity := fmt.Sprintf("'%s'@'%%'", login)
+	ctx := t.Context()
+
+	if _, err := admin.ExecContext(
+		ctx,
+		fmt.Sprintf("CREATE USER %s IDENTIFIED BY '%s'", identity, password),
+	); err != nil {
 		t.Fatalf("create %s: %v", login, err)
 	}
 
-	t.Cleanup(func() { _, _ = admin.Exec(context.Background(), "DROP ROLE IF EXISTS "+login) })
-	parsed, err := url.Parse(adminDSN)
+	t.Cleanup(func() {
+		_, _ = admin.ExecContext(context.WithoutCancel(ctx), "DROP USER IF EXISTS "+identity)
+	})
+
+	for _, stmt := range []string{
+		fmt.Sprintf("GRANT 'tack_audit_reader' TO %s", identity),
+		fmt.Sprintf("SET DEFAULT ROLE 'tack_audit_reader' TO %s", identity),
+	} {
+		if _, err := admin.ExecContext(ctx, stmt); err != nil {
+			t.Fatalf("grant tack_audit_reader to %s: %v", login, err)
+		}
+	}
+
+	parsed, err := mysql.ParseDSN(adminDSN)
 	if err != nil {
 		t.Fatalf("parse the admin DSN: %v", err)
 	}
 
-	parsed.User = url.UserPassword(login, password)
+	parsed.User = login
+	parsed.Passwd = password
 
-	return parsed.String()
+	return parsed.FormatDSN()
 }

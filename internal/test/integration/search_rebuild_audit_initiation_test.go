@@ -4,12 +4,12 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // parentEdgeOperatorID is the operator ID that parentEdgeFixture.runOps
@@ -55,12 +55,7 @@ func requireCommandInitiation(
 	initiation searchdomain.Initiation,
 ) {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), fixture.cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("opening the operator outbox pool failed: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
 
 	for _, attempt := range eventsInPhase(
 		outboxEventsByQuery(

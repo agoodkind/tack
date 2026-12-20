@@ -2,12 +2,12 @@ package integration
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
@@ -64,24 +64,22 @@ type datagenSeedLedgerVerbsOutput struct {
 // requires each verb with at least one row and a latest event time.
 func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	ctx := t.Context()
-	adminDSN := testenv.Ledger(t)
+	adminDSN := testenv.TiDB(t)
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
-	admin, err := pgxpool.New(ctx, adminDSN)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-	t.Cleanup(admin.Close)
+	admin := testenv.TiDBPool(t, adminDSN)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
+	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditReaderDSN = readerLoginDSN(t, admin, adminDSN)
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.ledger-verbs-test-" + uuid.NewString()[:8]
 	cfg.DatagenAllowTarget = "local"
-	consumer, err := audit.NewConsumer(
+	consumer, err := audit.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers:      []string{brokers},
@@ -89,25 +87,25 @@ func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 			GroupID:      "tack-ledger-verbs-test-" + uuid.NewString()[:8],
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  adminDSN,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("start the audit consumer: %v", err)
 	}
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
-	relay, err := auditrelay.Open(
+	relay, err := auditrelay.OpenTiDB(
 		ctx,
 		auditrelay.Config{
 			Brokers:               []string{brokers},
 			Topic:                 cfg.AuditKafkaTopic,
-			YugabyteDSN:           adminDSN,
 			FDBClusterFile:        cfg.FDBClusterFile,
 			FDBTransactionTimeout: 10 * time.Second,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("open the audit relay: %v", err)
@@ -115,7 +113,6 @@ func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	relay.Relay.Start(ctx)
 	t.Cleanup(func() {
 		_ = relay.Relay.Close()
-		relay.Pool.Close()
 	})
 	first := runDatagenSeedCommit(t, cfg, admin)
 	for verb, rows := range ledgerVerbRows(t, first) {
@@ -170,13 +167,12 @@ func ledgerVerbRows(t *testing.T, output datagenSeedLedgerVerbsOutput) map[strin
 
 // runDatagenSeedCommit runs `ops qa datagen seed --commit` once through the
 // audited command tree with the real SQL outbox and decodes its result.
-func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *pgxpool.Pool) datagenSeedLedgerVerbsOutput {
+func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *sql.DB) datagenSeedLedgerVerbsOutput {
 	t.Helper()
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetContext(t.Context())
@@ -207,7 +203,8 @@ func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *pgxpool.Pool) 
 	if verification == nil || verification.RequestID == "" {
 		t.Fatalf("seed verification = %+v", verification)
 	}
-	reader, err := audit.NewReader(t.Context(), cfg.AuditReaderDSN)
+	readerPool := testenv.TiDBPool(t, cfg.AuditReaderDSN)
+	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open audit reader: %v", err)
 	}

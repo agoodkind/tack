@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"bytes"
+	"database/sql"
 	"encoding/json"
 	"os"
 	"os/exec"
@@ -10,13 +11,13 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres/migration"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/migrations"
+	"goodkind.io/tack/internal/testenv/opsoutbox"
 )
 
 const (
@@ -27,13 +28,13 @@ const (
 	seedTransactionTimeout = 5 * time.Second
 )
 
-// TestSeedRecordsChangeEventsOnAnEmptyLedger migrates an empty ledger
+// TestSeedRecordsChangeEventsOnAnEmptyLedger migrates an empty TiDB ledger
 // database, starts a fresh FoundationDB cluster, and runs the built `seed`
 // command without --allow-reseed. Every change event that the seed writes to
-// the YugabyteDB and FoundationDB outboxes must use the operation ID of the
-// seed command intent and the operator as its actor. Both outboxes must
-// contain at least one change event, and the FoundationDB outbox must
-// contain a node.create event.
+// the TiDB and FoundationDB outboxes must use the operation ID of the seed
+// command intent and the operator as its actor. Both outboxes must contain at
+// least one change event, and the FoundationDB outbox must contain a
+// node.create event.
 func TestSeedRecordsChangeEventsOnAnEmptyLedger(t *testing.T) {
 	if len(fdbadapter.TestPrefixRange()) != 0 {
 		t.Fatal(
@@ -41,8 +42,8 @@ func TestSeedRecordsChangeEventsOnAnEmptyLedger(t *testing.T) {
 		)
 	}
 
-	dsn := emptyLedgerDatabase(t)
-	if err := migration.Migrate(t.Context(), dsn, migrations.FS); err != nil {
+	dsn := testenv.StartEmptyTiDB(t)
+	if err := tidbmigration.Migrate(t.Context(), dsn); err != nil {
 		t.Fatalf("migrate the empty ledger database: %v", err)
 	}
 
@@ -50,16 +51,11 @@ func TestSeedRecordsChangeEventsOnAnEmptyLedger(t *testing.T) {
 	operatorID := uuid.Must(uuid.NewV7())
 	runSeedCommand(t, buildMigrateServer(t), dsn, clusterFile, operatorID)
 
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, dsn)
 	sqlEvents := seedSQLOutboxEvents(t, pool)
-	operationID := seedOperationID(t, sqlEvents)
-	requireSeedChanges(t, "YugabyteDB", sqlEvents, operationID, operatorID)
 	fdbEvents := seedFoundationDBOutboxEvents(t, clusterFile)
+	operationID := seedOperationID(t, fdbEvents)
+	requireSeedChanges(t, "TiDB", sqlEvents, operationID, operatorID)
 	requireSeedChanges(t, "FoundationDB", fdbEvents, operationID, operatorID)
 
 	for _, event := range fdbEvents {
@@ -90,6 +86,7 @@ func runSeedCommand(t *testing.T, binary, dsn, clusterFile string, operatorID uu
 	)
 	process.Env = append(
 		os.Environ(),
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
 		"AUDIT_OPERATOR_DSN="+dsn,
 		"FDB_CLUSTER_FILE="+clusterFile,
@@ -107,22 +104,11 @@ func runSeedCommand(t *testing.T, binary, dsn, clusterFile string, operatorID uu
 	}
 }
 
-// seedSQLOutboxEvents returns the plain events in the YugabyteDB outbox.
-func seedSQLOutboxEvents(t *testing.T, pool *pgxpool.Pool) []audit.Event {
+// seedSQLOutboxEvents returns the events in the TiDB outbox.
+func seedSQLOutboxEvents(t *testing.T, pool *sql.DB) []audit.Event {
 	t.Helper()
-	rows, err := audit.NewPoolOutbox(pool).ReadBatch(t.Context(), seedOutboxReadLimit)
-	if err != nil {
-		t.Fatalf("read the YugabyteDB outbox: %v", err)
-	}
 
-	events := make([]audit.Event, 0, len(rows))
-	for _, row := range rows {
-		if len(row.Messages) == 0 {
-			events = append(events, row.Event)
-		}
-	}
-
-	return events
+	return opsoutbox.Events(t, pool, opsoutbox.Filter{})
 }
 
 // seedFoundationDBOutboxEvents returns the plain events in the FoundationDB
@@ -163,7 +149,7 @@ func seedOperationID(t *testing.T, events []audit.Event) uuid.UUID {
 	}
 
 	if len(intents) != 1 {
-		t.Fatalf("the YugabyteDB outbox has %d seed intents, want 1", len(intents))
+		t.Fatalf("the FoundationDB outbox has %d seed intents, want 1", len(intents))
 	}
 
 	var extra struct {

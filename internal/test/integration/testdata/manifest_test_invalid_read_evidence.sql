@@ -1,2 +1,3 @@
-UPDATE audit.events SET context = context #- '{read,payload_format}'
- WHERE org_id = $1 AND event_id = $2
+UPDATE audit.events
+   SET context = CAST(JSON_REMOVE(CONVERT(context USING utf8mb4), '$.read.payload_format') AS BINARY)
+ WHERE org_id = ? AND event_id = ?

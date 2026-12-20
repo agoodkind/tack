@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clock"
@@ -50,7 +48,8 @@ type strictSoakResult struct {
 // counts each search operation as unavailable and does not fail it.
 func runStrictSoak(t *testing.T) strictSoakResult {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -58,21 +57,17 @@ func runStrictSoak(t *testing.T) strictSoakResult {
 		t.Fatalf("load config: %v", err)
 	}
 
+	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.DatagenAllowTarget = "local"
 	cfg.AuditKafkaBrokers = ""
 	cfg.AuditWriterDSN = ""
 	cfg.AuditAllowUnrecorded = true
 	cfg.SearchPublicEnabled = false
-	pool, err := pgxpool.New(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("open the outbox pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, ledgerDSN)
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := nodeAuditCommandRoot(factory)
 	root.SetArgs([]string{

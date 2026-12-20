@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/domain/user"
@@ -93,7 +93,7 @@ func putSeedlessIdentity(
 ) (uuid.UUID, string) {
 	t.Helper()
 	ctx := integration.WithTestOperation(t, t.Context())
-	created, err := postgres.NewUserRepo(env.Pool).Create(
+	created, err := tidb.NewUserRepo(env.Pool).Create(
 		ctx,
 		&user.User{
 			ID:          uuid.Must(uuid.NewV7()),
@@ -115,7 +115,7 @@ func putSeedlessIdentity(
 		Role:      seedlessMemberRole,
 		CreatedAt: time.Time{},
 	}
-	if err := postgres.NewOrgMemberRepo(env.Pool).AddMember(ctx, membership); err != nil {
+	if err := tidb.NewOrgMemberRepo(env.Pool).AddMember(ctx, membership); err != nil {
 		t.Fatalf("add the caller to organization %s: %v", orgID, err)
 	}
 
@@ -125,7 +125,7 @@ func putSeedlessIdentity(
 	}
 
 	token := "tack_seedless_" + hex.EncodeToString(entropy)
-	if _, err := postgres.NewTokenRepo(env.Pool).Create(
+	if _, err := tidb.NewTokenRepo(env.Pool).Create(
 		ctx,
 		orgID,
 		created.ID,

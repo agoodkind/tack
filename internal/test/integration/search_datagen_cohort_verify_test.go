@@ -116,7 +116,8 @@ func newCohortEnginesOn(t *testing.T, cluster string, prefix []byte) *config.Con
 		t.Fatalf("generate cursor key: %v", err)
 	}
 	for name, value := range map[string]string{
-		"DATABASE_URL":                    testenv.Ledger(t),
+		"TACK_SQL_BACKEND":                config.SQLBackendTiDB,
+		"DATABASE_URL":                    testenv.TiDB(t),
 		"FDB_CLUSTER_FILE":                cluster,
 		"ENV":                             "production",
 		"OPENSEARCH_ENDPOINT":             engine.Endpoint,

@@ -1,4 +1,4 @@
-SELECT count(*)
+SELECT COUNT(*)
   FROM audit.events
- WHERE action = $1
-   AND event_time >= $2
+ WHERE action = ?
+   AND event_time >= ?

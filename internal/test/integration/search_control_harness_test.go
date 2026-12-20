@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"goodkind.io/tack/internal/adapters/search"
@@ -33,14 +32,8 @@ func newSearchControl(t *testing.T) searchControl {
 	t.Helper()
 	fixture := testenv.OpenSearch(t)
 	factory := cli.System(searchControlConfig(t, fixture))
-	pool, err := pgxpool.New(WithTestOperation(t, t.Context()), testenv.Ledger(t))
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(pool.Close)
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	adapter, client := openSearchClientsFor(t, fixture)
 	control := searchControl{

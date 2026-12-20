@@ -5,8 +5,6 @@ import (
 	"encoding/json"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -49,7 +47,8 @@ func runStrictValidation(
 // command name and returns its stdout and error.
 func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]byte, error) {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -57,17 +56,12 @@ func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]b
 		t.Fatalf("load config: %v", err)
 	}
 
-	pool, err := pgxpool.New(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	cfg.SQLBackend = config.SQLBackendTiDB
+	pool := testenv.TiDBPool(t, ledgerDSN)
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	args := []string{
 		"--output",

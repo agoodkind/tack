@@ -4,28 +4,27 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
-	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/accounts"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestRuntimeAuditSQLAtomicChange checks that ops.IssueAuthToken records one
-// change event. A second ops.IssueAuthToken through a login that cannot write
-// the operator outbox must fail and leave the holder's users, api_tokens, and
-// org_members rows and the outbox unchanged. The test uses the real relay to
-// compare the ledger change with the stored token. It checks that removing a
-// missing membership returns domain.ErrNotFound and records one failed result
-// with not_found and without a delta.
+// format 3 change event. A second ops.IssueAuthToken through a login that
+// cannot write audit.pending_events must fail and leave the holder's users,
+// api_tokens, and org_members rows and the outbox unchanged. The test uses the
+// real relay to verify the ledger change event and checks that removing a
+// missing membership returns domain.ErrNotFound without writing an outbox
+// event.
 func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
 	principal := sqlAuditPrincipal()
@@ -34,7 +33,7 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 
 	issue, err := ops.IssueAuthToken(
 		ctx,
-		accounts.NewYugabyte(stack.admin),
+		openTiDBAccounts(t, testenv.TiDB(t)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -43,7 +42,7 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 	}
 
 	issueEvent := onlyEvent(t, sqlOutboxEvents(t, stack.admin, issue.Token.ID), audit.PhaseChange)
-	issued, err := postgres.NewTokenRepo(stack.admin).GetByID(ctx, issue.Token.ID)
+	issued, err := tidb.NewTokenRepo(stack.admin).GetByID(ctx, issue.Token.ID)
 	if err != nil {
 		t.Fatalf("TokenRepo.GetByID(%s) error = %v, want nil", issue.Token.ID, err)
 	}
@@ -53,7 +52,7 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 	failedCtx, failedID := sqlOperatorContext(t.Context(), principal)
 	_, err = ops.IssueAuthToken(
 		failedCtx,
-		accounts.NewYugabyte(changeOnlyPool(t, stack.admin)),
+		openTiDBAccounts(t, changeOnlyDSN(t, stack.admin)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -62,55 +61,41 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 
 	orgID := uuid.Must(uuid.NewV7())
 	removalCtx, removal := sqlAuditContext(t, principal)
-	err = postgres.NewOrgMemberRepo(stack.admin).RemoveMember(removalCtx, orgID, holder.ID)
+	err = tidb.NewOrgMemberRepo(stack.admin).RemoveMember(removalCtx, orgID, holder.ID)
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("RemoveMember of a missing membership: err = %v, want domain.ErrNotFound", err)
 	}
 
-	failureEvent := onlyEvent(
-		t,
-		sqlOutboxEvents(t, stack.admin, removal.Context.OperationID),
-		audit.PhaseResult,
-	)
+	if events := sqlOutboxEvents(t, stack.admin, removal.Context.OperationID); len(events) != 0 {
+		t.Fatalf("missing membership removal wrote %d outbox events, want 0", len(events))
+	}
 
 	startOutboxRelay(t, stack)
 	issueRow := requireLedgerChange(t, stack, issueEvent)
-	if issueRow.Delta == nil || len(issueRow.Delta.Before) != 0 {
-		t.Fatalf("token creation Delta = %+v, want non-nil Delta with empty Before", issueRow.Delta)
-	}
-
-	requireTokenRecord(t, issueRow.Delta.After, issued)
-	failureRow := requireLedgerChange(t, stack, failureEvent)
-	if failureRow.Outcome != audit.OutcomeFailed || failureRow.Error == nil ||
-		failureRow.Error.Code != sqlAuditFailureCode || failureRow.Delta != nil {
+	if issueRow.Delta == nil || len(issueRow.Delta.Before) != 0 || len(issueRow.Delta.After) != 0 ||
+		issueRow.Delta.BeforeSHA256 != "" ||
+		len(issueRow.Delta.AfterSHA256) != sqlAuditRevisionDigestLen {
 		t.Fatalf(
-			"failure row Outcome = %s, Error = %+v, Delta = %+v; want audit.OutcomeFailed, Error.Code sqlAuditFailureCode, and nil Delta",
-			failureRow.Outcome,
-			failureRow.Error,
-			failureRow.Delta,
+			"token creation Delta = %+v, want format 3 creation digest without raw payloads",
+			issueRow.Delta,
 		)
 	}
+
+	requireTokenTarget(t, issueRow, issued.ID)
 }
 
 // TestRuntimeAuditMembershipRoleReplacement runs datagen.BootstrapIdentities,
 // which creates the first actor and adds its membership with role 20. It sets
-// the role to 15 with OrgMemberRepo.AddMember because no Tack caller sets
-// role 15. A second datagen.BootstrapIdentities run for the same seed replaces
-// role 15 with role 20, and a third run repeats role 20. The test then removes
-// the membership with OrgMemberRepo.RemoveMember because the datagen callers
-// of RemoveMember run only inside the search revocation checks. It requires
-// one membership change event for each addition, replacement, and removal,
-// and requires the repeated role to produce zero membership events. It
-// compares ledger values and the relationship target with the stored
-// membership. It requires the replacement event to use org.member_role_set
-// and list /role in Changed. It also checks the user creation event's Changed
-// fields, protected references, and omission of the raw email and display
-// name.
+// the role to 15 with OrgMemberRepo.AddMember, replaces role 15 with role 20
+// via a second datagen.BootstrapIdentities run, repeats role 20, and removes
+// the membership. It verifies one format 3 membership change event for each
+// addition, replacement, and removal, zero events for the repeated role,
+// digest continuity across states, and omission of raw email and display name.
 func TestRuntimeAuditMembershipRoleReplacement(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
 	principal := sqlAuditPrincipal()
-	members := postgres.NewOrgMemberRepo(stack.admin)
-	dsn := stack.admin.Config().ConnString()
+	members := tidb.NewOrgMemberRepo(stack.admin)
+	dsn := testenv.TiDB(t)
 	seed := clock.Now().UnixNano()
 
 	add := newMemberStep(t, principal, sqlAuditAdminRole)
@@ -158,7 +143,7 @@ func TestRuntimeAuditMembershipRoleReplacement(t *testing.T) {
 		t.Fatalf("membership events for an unchanged role = %d, want 0", len(repeatEvents))
 	}
 
-	holder, err := postgres.NewUserRepo(stack.admin).GetByID(t.Context(), holderID)
+	holder, err := tidb.NewUserRepo(stack.admin).GetByID(t.Context(), holderID)
 	if err != nil {
 		t.Fatalf("UserRepo.GetByID(%s) error = %v, want nil", holderID, err)
 	}
@@ -175,44 +160,53 @@ func TestRuntimeAuditMembershipRoleReplacement(t *testing.T) {
 	}
 	addRow := requireLedgerChange(t, stack, addEvent)
 	requireMemberTarget(t, addRow, want)
-	requireMemberRecord(t, addRow.Delta.After, want)
+	if addRow.Delta == nil || addRow.Delta.BeforeSHA256 != "" ||
+		len(addRow.Delta.AfterSHA256) != sqlAuditRevisionDigestLen {
+		t.Fatalf("addition Delta = %+v, want creation digest", addRow.Delta)
+	}
+
 	replaceRow := requireLedgerChange(t, stack, replaceEvent)
-	want.Role = sqlAuditMemberRole
-	requireMemberRecord(t, replaceRow.Delta.Before, want)
-	want.Role = sqlAuditAdminRole
-	requireMemberRecord(t, replaceRow.Delta.After, want)
-	if !slices.Equal(replaceRow.Delta.Changed, []string{sqlAuditMemberChanged}) ||
-		replaceRow.Action != string(audit.VerbOrgMemberRoleSet) {
+	requireMemberTarget(t, replaceRow, want)
+	if replaceRow.Action != string(audit.VerbOrgMemberRoleSet) || replaceRow.Delta == nil ||
+		len(replaceRow.Delta.BeforeSHA256) != sqlAuditRevisionDigestLen ||
+		len(replaceRow.Delta.AfterSHA256) != sqlAuditRevisionDigestLen ||
+		replaceRow.Delta.BeforeSHA256 == replaceRow.Delta.AfterSHA256 {
 		t.Fatalf(
-			"replacement Delta.Changed = %v, Action = %s; want Delta.Changed = [/role] and Action = string(audit.VerbOrgMemberRoleSet)",
-			replaceRow.Delta.Changed,
+			"replacement Action = %s, Delta = %+v; want %s with distinct before/after digests",
 			replaceRow.Action,
+			replaceRow.Delta,
+			audit.VerbOrgMemberRoleSet,
 		)
 	}
 
 	removeRow := requireLedgerChange(t, stack, removeEvent)
-	requireMemberRecord(t, removeRow.Delta.Before, want)
-	if len(removeRow.Delta.After) != 0 {
-		t.Fatalf("removal Delta.After = %s, want an empty value", removeRow.Delta.After)
+	requireMemberTarget(t, removeRow, want)
+	if removeRow.Delta == nil || removeRow.Delta.AfterSHA256 != "" ||
+		removeRow.Delta.BeforeSHA256 != replaceRow.Delta.AfterSHA256 {
+		t.Fatalf(
+			"removal Delta = %+v, want BeforeSHA256 = %s and empty AfterSHA256",
+			removeRow.Delta,
+			replaceRow.Delta.AfterSHA256,
+		)
 	}
 }
 
 // TestRuntimeAuditTokenMetadata issues, validates, and revokes a token using
 // ctx with an operator principal and command operation ID. It requires
-// validation to leave last_used nil without adding an outbox event. It
-// compares ledger token metadata with the stored row and requires both change
-// events to omit the raw token and its SHA-256 hash, use the command ID as
-// OperationID, and identify the principal as the actor.
+// validation to leave last_used nil without adding an outbox event. It checks
+// both change events omit the raw token and its SHA-256 hash, use the command
+// ID as OperationID, identify the principal as the actor, and record matching
+// format 3 revision digests.
 func TestRuntimeAuditTokenMetadata(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
 	principal := sqlAuditPrincipal()
 	ctx, commandID := sqlOperatorContext(t.Context(), principal)
 	holder := createSQLAuditUser(t, stack.admin, principal)
-	tokens := postgres.NewTokenRepo(stack.admin)
+	tokens := tidb.NewTokenRepo(stack.admin)
 
 	issue, err := ops.IssueAuthToken(
 		ctx,
-		accounts.NewYugabyte(stack.admin),
+		openTiDBAccounts(t, testenv.TiDB(t)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -233,7 +227,7 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 	onlyEvent(t, sqlOutboxEvents(t, stack.admin, issue.Token.ID), audit.PhaseChange)
 	if _, err := ops.RevokeAuthToken(
 		ctx,
-		accounts.NewYugabyte(stack.admin),
+		openTiDBAccounts(t, testenv.TiDB(t)),
 		issue.Token.ID,
 	); err != nil {
 		t.Fatalf("RevokeAuthToken error = %v, want nil", err)
@@ -266,13 +260,20 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 		}
 	}
 
-	requireTokenRecord(t, issueRow.Delta.After, tokenRow)
-	requireTokenRecord(t, revokeRow.Delta.Before, tokenRow)
-	if len(revokeRow.Delta.After) != 0 || revokeRow.Action != string(audit.VerbAuthTokenRevoke) {
+	if issueRow.Delta == nil || issueRow.Delta.BeforeSHA256 != "" ||
+		len(issueRow.Delta.AfterSHA256) != sqlAuditRevisionDigestLen {
+		t.Fatalf("issue Delta = %+v, want creation digest", issueRow.Delta)
+	}
+
+	if revokeRow.Delta == nil || revokeRow.Delta.AfterSHA256 != "" ||
+		revokeRow.Delta.BeforeSHA256 != issueRow.Delta.AfterSHA256 ||
+		revokeRow.Action != string(audit.VerbAuthTokenRevoke) {
 		t.Fatalf(
-			"revocation row Action = %s, Delta.After = %s; want string(audit.VerbAuthTokenRevoke) and empty Delta.After",
+			"revocation row Action = %s, Delta = %+v; want %s with BeforeSHA256 = %s and empty AfterSHA256",
 			revokeRow.Action,
-			revokeRow.Delta.After,
+			revokeRow.Delta,
+			audit.VerbAuthTokenRevoke,
+			issueRow.Delta.AfterSHA256,
 		)
 	}
 }

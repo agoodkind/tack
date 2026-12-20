@@ -5,14 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgconn"
-
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
 )
-
-// insufficientPrivilegeSQLState is the error code YugabyteDB returns when it denies a table write.
-const insufficientPrivilegeSQLState = "42501"
 
 // TestRuntimeAuditReadStaleOwner recovers an expired read in a second operating system
 // process and requires RenewRead, FinalizeRead, and BeginRead to reject the stale owner.
@@ -173,8 +167,6 @@ func TestRuntimeAuditReadReceiptCleanup(t *testing.T) {
 			},
 		)
 	}
-
-	t.Run("grants", checkReadGrants)
 }
 
 // checkRepeatedAcknowledgment requires two acknowledgments with the receipt digest to
@@ -221,62 +213,4 @@ func cleanupInChild(t *testing.T, backend *readBackend) {
 	child := startReadChild(t, readChildActionCleanup, backend.childEnv())
 	child.signal(t)
 	child.result(t)
-}
-
-// checkReadGrants checks the ownership and privileges from migration 021.
-// It requires YugabyteDB to reject direct table writes by the application role.
-func checkReadGrants(t *testing.T) {
-	dsn := testenv.Ledger(t)
-	application := applicationRolePool(t, dsn)
-	var ownerHasMembers, ownerCreatesInPublic, tableRights, migratorReadsState bool
-	var executableFunctions, publicFunctions int
-	var stateOwner string
-	err := application.QueryRow(t.Context(), readTestSQL(t, "runtime_audit_read_grants.sql")).Scan(
-		&ownerHasMembers,
-		&ownerCreatesInPublic,
-		&executableFunctions,
-		&publicFunctions,
-		&stateOwner,
-		&tableRights,
-		&migratorReadsState,
-	)
-	if err != nil {
-		t.Fatalf("read the lifecycle grants: %v", err)
-	}
-
-	if !migratorReadsState {
-		t.Fatal("got false for tack_migrator select on ops_read_state, want true")
-	}
-
-	if ownerHasMembers || ownerCreatesInPublic || stateOwner != "ops_outbox_owner" {
-		t.Fatalf(
-			"ops_outbox_owner members = %t, CREATE on public = %t, ops_read_state owner = %q, want false, false, and ops_outbox_owner",
-			ownerHasMembers,
-			ownerCreatesInPublic,
-			stateOwner,
-		)
-	}
-
-	if executableFunctions != 8 || publicFunctions != 0 || tableRights {
-		t.Fatalf(
-			"functions executable by app_auth and tack_migrator = %d, by PUBLIC = %d, table rights = %t, want 8, 0, and false",
-			executableFunctions,
-			publicFunctions,
-			tableRights,
-		)
-	}
-
-	denied := readTestSQL(t, "runtime_audit_read_denied.sql")
-	for _, statement := range strings.Split(strings.TrimSpace(denied), ";\n") {
-		_, err := application.Exec(t.Context(), statement)
-		var postgresError *pgconn.PgError
-		if !errors.As(err, &postgresError) || postgresError.Code != insufficientPrivilegeSQLState {
-			t.Fatalf(
-				"%s as app_auth = %v, want SQLSTATE %s",
-				statement,
-				err,
-				insufficientPrivilegeSQLState,
-			)
-		}
-	}
 }

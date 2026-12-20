@@ -3,6 +3,7 @@ package integration_test
 import (
 	"context"
 	"crypto/rand"
+	"database/sql"
 	"encoding/base64"
 	"os"
 	"path/filepath"
@@ -12,9 +13,7 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
@@ -42,7 +41,7 @@ type seedlessEnvironment struct {
 	Index   string
 	Graph   *appruntime.Graph
 	Worker  *service.SearchWorker
-	Pool    *pgxpool.Pool
+	Pool    *sql.DB
 }
 
 func newSeedlessEnvironment(t *testing.T) seedlessEnvironment {
@@ -59,16 +58,7 @@ func newSeedlessEnvironment(t *testing.T) seedlessEnvironment {
 	}
 
 	t.Cleanup(graph.Close)
-	pool, err := postgres.NewPool(
-		integration.WithTestOperation(t, t.Context()),
-		cfg.DatabaseURL,
-		nil,
-	)
-	if err != nil {
-		t.Fatalf("open the ledger pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
 
 	return seedlessEnvironment{
 		Stores:  stores,
@@ -207,6 +197,7 @@ func configureSeedlessSearch(t *testing.T, engine testenv.OpenSearchFixture) {
 	secret := engine.Password
 
 	settings := map[string]string{
+		"TACK_SQL_BACKEND":                config.SQLBackendTiDB,
 		"OPENSEARCH_ENDPOINT":             engine.Endpoint,
 		"OPENSEARCH_CA":                   caPath,
 		"OPENSEARCH_USERNAME":             engine.Username,

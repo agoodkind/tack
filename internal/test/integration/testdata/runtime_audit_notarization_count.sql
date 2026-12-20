@@ -1,3 +1,3 @@
-SELECT count(*)
+SELECT COUNT(*)
   FROM audit.notarizations
- WHERE signing_host = $1
+ WHERE signing_host = ?

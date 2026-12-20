@@ -30,7 +30,7 @@ func TestSearchSweepProofDatagenFailsWhenSweepFails(t *testing.T) {
 	cfg := newCohortEngines(t)
 	stack := startRuntimeAuditStack(t)
 	startPublicLedgerOn(t, &publicServer{clusterFile: cfg.FDBClusterFile}, stack)
-	cfg.AuditReaderDSN = roleLoginDSN(t, stack.admin, testenv.Ledger(t), auditReaderRole)
+	cfg.AuditReaderDSN = roleLoginDSN(t, stack.admin, testenv.TiDB(t), auditReaderRole)
 	hooks := installRetireLogHooks(
 		t,
 		"",

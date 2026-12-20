@@ -109,7 +109,6 @@ func legacyFixtureEvent(t *testing.T, orgID uuid.UUID, occurredAt time.Time) aud
 // recorder and returns its event ID.
 func recordLegacyEvent(t *testing.T, ledger *nodeAuditLedger, event audit.Event) uuid.UUID {
 	t.Helper()
-	createEventPartition(t, ledger.admin, event.OccurredAt)
 	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
 		Brokers: []string{
 			ledger.cfg.AuditKafkaBrokers,

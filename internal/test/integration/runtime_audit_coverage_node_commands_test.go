@@ -15,7 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/ops"
@@ -478,7 +478,7 @@ func (env *coverageEnv) repairProfile() *ops.RepairReferenceProfile {
 func (env *coverageEnv) repairToken(t *testing.T, nodeID uuid.UUID) string {
 	t.Helper()
 	stores := env.stores(t)
-	members := postgres.NewOrgMemberRepo(testenv.LedgerPool(t, env.server.config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, env.server.config.DatabaseURL))
 	console, err := ops.NewRepairConsole(
 		stores.Nodes,
 		stores.Views,

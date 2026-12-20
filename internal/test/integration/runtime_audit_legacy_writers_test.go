@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
@@ -47,11 +48,10 @@ func TestRuntimeAuditLegacyKafkaRecords(t *testing.T) {
 	}
 }
 
-// TestRuntimeAuditLegacyOutboxRecords writes the public.ops_outbox rows with
-// the legacy insert statement and the FoundationDB operator outbox entries
-// with the legacy versionstamped key. The current relay must publish every
-// record and empty both outboxes, and the current consumer must store one
-// ledger row per event.
+// TestRuntimeAuditLegacyOutboxRecords writes the TiDB pending_events rows and
+// the FoundationDB operator outbox entries with the legacy versionstamped key.
+// The current relay must publish every record and empty both outboxes, and the
+// current consumer must store one ledger row per event.
 func TestRuntimeAuditLegacyOutboxRecords(t *testing.T) {
 	for _, revision := range legacyRevisions {
 		t.Run(
@@ -67,10 +67,11 @@ func TestRuntimeAuditLegacyOutboxRecords(t *testing.T) {
 				admin := ledgerAdminPool(t)
 
 				for _, row := range sqlRows {
-					if _, err := admin.Exec(
+					if _, err := admin.ExecContext(
 						t.Context(),
-						readTestSQL(t, "legacy_audit/ops_outbox_insert.sql"),
-						row.EventID,
+						"INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)",
+						audit.TiDBOutboxGroup(row.OrgID, 0),
+						row.EventID[:],
 						[]byte(row.Value),
 					); err != nil {
 						t.Fatalf("Inserting legacy outbox row %s failed: %v", row.EventID, err)
@@ -118,27 +119,26 @@ func TestRuntimeAuditLegacyOutboxRecords(t *testing.T) {
 	}
 }
 
-// startLegacyRelay starts the production relay for both operator outboxes on
-// the pipeline topic. Test cleanup closes the relay and its pool.
+// startLegacyRelay starts the production TiDB relay for both operator outboxes
+// on the pipeline topic. Test cleanup closes the relay.
 func startLegacyRelay(t *testing.T, pipeline partsPipeline, clusterFile string) {
 	t.Helper()
-	opened, err := auditrelay.Open(
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{pipeline.brokers},
 			Topic:                 pipeline.topic,
-			YugabyteDSN:           pipeline.ledger,
 			FDBClusterFile:        clusterFile,
 			FDBTransactionTimeout: 5 * time.Second,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		pipeline.admin,
 	)
 	if err != nil {
 		t.Fatalf("Opening the relay failed: %v", err)
 	}
 
-	t.Cleanup(opened.Pool.Close)
 	t.Cleanup(func() { _ = opened.Relay.Close() })
 	opened.Relay.Start(t.Context())
 }
@@ -185,7 +185,7 @@ func TestRuntimeAuditLegacyDeadLetterReplay(t *testing.T) {
 				letter := legacyFixtures(t, revision, "dlq")[0]
 				admin := ledgerAdminPool(t)
 				offset := int64(legacyDeadLetterOffset + index)
-				if _, err := admin.Exec(
+				if _, err := admin.ExecContext(
 					t.Context(),
 					readTestSQL(t, "legacy_audit/dead_letter_insert.sql"),
 					legacyDeadLetterTopic,
@@ -200,7 +200,8 @@ func TestRuntimeAuditLegacyDeadLetterReplay(t *testing.T) {
 				pipeline := newPartsPipeline(t)
 				pipeline.startConsumer(t)
 				cfg := &config.Config{
-					AuditReaderDSN:           testenv.Ledger(t),
+					SQLBackend:               config.SQLBackendTiDB,
+					AuditReaderDSN:           testenv.TiDB(t),
 					AuditKafkaBrokers:        pipeline.brokers,
 					AuditKafkaTopic:          pipeline.topic,
 					AuditKafkaProduceTimeout: 30 * time.Second,
@@ -228,16 +229,23 @@ func TestRuntimeAuditLegacyDeadLetterReplay(t *testing.T) {
 				}
 
 				requireLegacyLedger(t, pipeline, []legacyFixture{letter})
+				dlqRowsQuery := readTestSQL(t, "legacy_audit/dead_letter_rows.sql")
 				waitFor(
 					t,
 					"deletion of the legacy dead letter",
 					func() bool {
-						return countRows(
-							t,
-							admin,
-							readTestSQL(t, "legacy_audit/dead_letter_rows.sql"),
-							letter.EventID,
-						) == 0
+						var total int64
+						if err := admin.QueryRowContext(
+							t.Context(),
+							dlqRowsQuery,
+							letter.EventID.String(),
+						).Scan(
+							&total,
+						); err != nil {
+							t.Fatalf("Counting legacy dead letters failed: %v", err)
+						}
+
+						return total == 0
 					},
 				)
 			},

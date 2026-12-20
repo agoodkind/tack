@@ -7,11 +7,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/searchaccess"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestSearchAccessVersionWithoutRebuild requires an access rollout to the
@@ -123,13 +123,8 @@ func TestSearchAccessMembershipQueryOnly(t *testing.T) {
 
 	before := pagesOf(t, fixture, []uuid.UUID{nodeID})
 
-	pool, err := pgxpool.New(WithTestOperation(t, t.Context()), fixture.Config.DatabaseURL)
-	if err != nil {
-		t.Fatalf("open membership pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
-	if err := postgres.NewOrgMemberRepo(pool).RemoveMember(
+	pool := testenv.TiDBPool(t, fixture.Config.DatabaseURL)
+	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		WithTestOperation(t, t.Context()),
 		workspace.OrgID,
 		workspace.Actors[0].UserID,

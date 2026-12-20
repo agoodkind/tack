@@ -4,11 +4,12 @@ package integration_test
 
 import (
 	"bytes"
+	"database/sql"
 	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	_ "github.com/go-sql-driver/mysql"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -20,7 +21,7 @@ import (
 
 // unreachableDatabaseURL prevents static help checks from connecting to a
 // working SQL database.
-const unreachableDatabaseURL = "postgres://coverage@unreachable.invalid:1/none?connect_timeout=1"
+const unreachableDatabaseURL = "coverage@tcp(unreachable.invalid:1)/none?timeout=1s"
 
 // requireStaticHelp runs a command with an unreachable SQL database and an
 // absent FoundationDB cluster file. It requires the command to succeed and
@@ -28,23 +29,23 @@ const unreachableDatabaseURL = "postgres://coverage@unreachable.invalid:1/none?c
 func requireStaticHelp(t *testing.T, key string) {
 	t.Helper()
 	cfg := &config.Config{
+		SQLBackend:       config.SQLBackendTiDB,
 		DatabaseURL:      unreachableDatabaseURL,
 		AuditOperatorDSN: unreachableDatabaseURL,
 		FDBClusterFile:   filepath.Join(t.TempDir(), "absent.cluster"),
 	}
-	unreachable, err := pgxpool.New(t.Context(), unreachableDatabaseURL)
+	unreachable, err := sql.Open("mysql", unreachableDatabaseURL)
 	if err != nil {
 		t.Fatalf(
 			"The test could not create the database pool required for the static help check: %v",
 			err,
 		)
 	}
-	t.Cleanup(unreachable.Close)
+	t.Cleanup(func() { _ = unreachable.Close() })
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(unreachable))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(unreachable))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(unreachable))
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
 	root := &cobra.Command{Use: "tack", SilenceErrors: true, SilenceUsage: true}

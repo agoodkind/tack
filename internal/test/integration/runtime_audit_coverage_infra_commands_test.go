@@ -18,11 +18,10 @@ func localTarget(cfg *config.Config) { cfg.DatagenAllowTarget = "local" }
 
 func addBackfillCommandCases(cases map[string]coverageCase) {
 	for name, verb := range map[string]audit.Verb{
-		"once-audit-partition-names": audit.VerbOpsBackfillAuditPartitionNames,
-		"once-drop-killtest-schema":  audit.VerbOpsBackfillDropKilltestSchema,
-		"once-fixed-definitions":     audit.VerbOpsBackfillFixedDefinitions,
-		"once-metadata-name-index":   audit.VerbOpsBackfillMetadataNameIndex,
-		"once-orphan-nodes":          audit.VerbOpsBackfillOrphanNodes,
+		"once-drop-killtest-schema": audit.VerbOpsBackfillDropKilltestSchema,
+		"once-fixed-definitions":    audit.VerbOpsBackfillFixedDefinitions,
+		"once-metadata-name-index":  audit.VerbOpsBackfillMetadataNameIndex,
+		"once-orphan-nodes":         audit.VerbOpsBackfillOrphanNodes,
 	} {
 		cases["command ops backfill "+name] = commandCase(
 			verb,
@@ -40,7 +39,7 @@ func addDatagenCommandCases(cases map[string]coverageCase) {
 		audit.VerbOpsDatagenSeed,
 		audit.OutcomeAttempted,
 		func(t *testing.T, env *coverageEnv) commandInput {
-			ledger, brokers, topic := testenv.Ledger(t), testenv.Kafka(t), env.ledger.stack.topic
+			ledger, brokers, topic := testenv.TiDB(t), testenv.Kafka(t), env.ledger.stack.topic
 			return commandInput{
 				args: []string{
 					"ops",
@@ -80,29 +79,6 @@ func addDatagenCommandCases(cases map[string]coverageCase) {
 			}
 		},
 	)
-	cases["command ops qa datagen legacy-ledger-row"] = commandCase(
-		audit.VerbOpsDatagenLegacyLedgerRow,
-		audit.OutcomeAttempted,
-		func(t *testing.T, env *coverageEnv) commandInput {
-			ledger := testenv.Ledger(t)
-			return commandInput{
-				args: []string{
-					"ops",
-					"qa",
-					"datagen",
-					"legacy-ledger-row",
-					"--org",
-					uuid.NewString(),
-					"--commit",
-				},
-				outbox: nil,
-				configure: func(cfg *config.Config) {
-					localTarget(cfg)
-					cfg.AuditWriterDSN = ledger
-				},
-			}
-		},
-	)
 	for name, committed := range map[string][]string{
 		"search":      {"--commit"},
 		"search-load": {"--commit", "--rate", "60", "--duration", "3s", "--concurrency", "2"},
@@ -139,7 +115,7 @@ func addDatagenCommandCases(cases map[string]coverageCase) {
 				verb,
 				audit.OutcomeAttempted,
 				func(t *testing.T, _ *coverageEnv) commandInput {
-					ledger := testenv.Ledger(t)
+					ledger := testenv.TiDB(t)
 					return commandInput{
 						args:   slices.Concat(command, committed),
 						outbox: nil,

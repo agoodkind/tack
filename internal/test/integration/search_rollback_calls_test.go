@@ -13,16 +13,17 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // rolloutSearchPage represents one parsed tack_search response.
@@ -187,17 +188,17 @@ func runAccessRollback(
 	authorityID uuid.UUID,
 ) (uuid.UUID, error) {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), fixture.cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("cannot open outbox pool: %v", err)
+	cfgCopy := *fixture.cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
 	}
 
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
 	operatorID := uuid.Must(uuid.NewV7())
 	output := &bytes.Buffer{}
-	factory := cli.System(fixture.cfg)
+	factory := cli.System(&cfgCopy)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
@@ -226,7 +227,7 @@ func runAccessRollback(
 		"--authority",
 		authorityID.String(),
 	})
-	err = root.Execute()
+	err := root.Execute()
 	t.Logf(
 		"rollback for authority %s returned error %v and output %s",
 		authorityID,

@@ -22,7 +22,7 @@ import (
 // checks each event's outcome and phase.
 func TestRuntimeAuditExternalRecovery(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
-	outbox := audit.NewPoolOutbox(stack.admin)
+	outbox := audit.NewTiDBOutbox(stack.admin)
 	bucket := testenv.ObjectStore(t)
 	client := objectStoreClient(bucket)
 	key := "runtime-audit/" + uuid.NewString()
@@ -95,6 +95,7 @@ func TestRuntimeAuditExternalRecovery(t *testing.T) {
 		t,
 		stack.admin,
 		"runtime_audit_operation_outbox.sql",
+		intent.Context.OperationID.String(),
 		intent.Context.OperationID.String(),
 	)
 	requireRecoveryEvents(t, intent, objectTarget, events)

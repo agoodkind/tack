@@ -1,11 +1,11 @@
 package integration_test
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
@@ -20,7 +20,7 @@ import (
 func requireSearchPreviewRead(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	verb audit.Verb,
 	command ...string,
 ) {

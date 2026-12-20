@@ -35,10 +35,10 @@ const (
 // with actor kind 2 and the same extra payload. A signed export of those rows
 // passes audit.VerifyBundle.
 func TestOpsDBSQLRecordsAgentAttribution(t *testing.T) {
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
 	mail := testenv.Mailpit(t)
 	brokers := testenv.Kafka(t)
-	pool := testenv.LedgerPool(t, ledgerDSN)
+	pool := testenv.TiDBPool(t, ledgerDSN)
 	operatorID := accountableOperatorID(t, attributionEmail)
 	if err := mail.DeleteAll(t.Context()); err != nil {
 		t.Fatalf("clear the Mailpit mailbox: %v", err)
@@ -123,9 +123,9 @@ func TestOpsDBSQLRecordsAgentAttribution(t *testing.T) {
 // with a session and an operator but no service to refuse at the identity
 // check, before the command mails or writes an outbox row.
 func TestOpsDBSQLRefusesSessionWithoutService(t *testing.T) {
-	ledgerDSN := testenv.Ledger(t)
+	ledgerDSN := testenv.TiDB(t)
 	mail := testenv.Mailpit(t)
-	pool := testenv.LedgerPool(t, ledgerDSN)
+	pool := testenv.TiDBPool(t, ledgerDSN)
 	operatorID := accountableOperatorID(t, attributionEmail)
 	if err := mail.DeleteAll(t.Context()); err != nil {
 		t.Fatalf("clear the Mailpit mailbox: %v", err)
@@ -174,6 +174,7 @@ func TestOpsDBSQLRefusesSessionWithoutService(t *testing.T) {
 // mail at the Mailpit account.
 func breakGlassConfig(ledgerDSN string, mail testenv.MailpitFixture) *config.Config {
 	return &config.Config{
+		SQLBackend:             config.SQLBackendTiDB,
 		DatabaseURL:            ledgerDSN,
 		BackupAlarmEmail:       attributionRecipient,
 		BackupAlarmMsmtprcPath: mail.Msmtprc,

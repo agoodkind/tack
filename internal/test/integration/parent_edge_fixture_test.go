@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/adapters/search"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/datagen"
@@ -81,7 +81,7 @@ func newParentEdgeFixture(t *testing.T) parentEdgeFixture {
 	}
 
 	stores.EnableSearchWork()
-	members := postgres.NewOrgMemberRepo(testenv.LedgerPool(t, cfg.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, cfg.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

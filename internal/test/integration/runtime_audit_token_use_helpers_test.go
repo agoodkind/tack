@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 )
@@ -114,7 +114,7 @@ func tokenUsedRows(
 func fixtureTokenID(t *testing.T, server *publicServer) uuid.UUID {
 	t.Helper()
 
-	stored, err := postgres.NewTokenRepo(ledgerAdminPool(t)).List(t.Context(), server.userID)
+	stored, err := tidb.NewTokenRepo(ledgerAdminPool(t)).List(t.Context(), server.userID)
 	if err != nil {
 		t.Fatalf("listing the tokens of user %s failed: %v", server.userID, err)
 	}
@@ -143,7 +143,7 @@ func requireLastUsed(t *testing.T, tokenID uuid.UUID, usedAt time.Time) {
 	var lastUsed *time.Time
 
 	for {
-		err := admin.QueryRow(t.Context(), query, tokenID).Scan(&lastUsed)
+		err := admin.QueryRowContext(t.Context(), query, tokenID[:]).Scan(&lastUsed)
 		if err != nil {
 			t.Fatalf("reading the last use of token %s failed: %v", tokenID, err)
 		}

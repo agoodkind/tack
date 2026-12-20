@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -19,23 +18,21 @@ import (
 )
 
 func TestRevokeRecordsRequestedTokenID(t *testing.T) {
-	dsn := testenv.Ledger(t)
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(pool.Close)
+	dsn := testenv.TiDB(t)
+	pool := testenv.TiDBPool(t, dsn)
 
 	for _, tokenID := range []string{uuid.Must(uuid.NewV7()).String(), "invalid-bearer-example"} {
 		t.Run(
 			tokenID,
 			func(t *testing.T) {
 				operatorID := uuid.Must(uuid.NewV7())
-				factory := cli.System(&config.Config{DatabaseURL: dsn})
+				factory := cli.System(&config.Config{
+					SQLBackend:  config.SQLBackendTiDB,
+					DatabaseURL: dsn,
+				})
 				var output bytes.Buffer
 				factory.Out, factory.Err = &output, &output
-				factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+				factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 				registry := clispec.NewRegistry()
 				clispec.Register(registry, authTokenRevokeOp(factory))
 				root := &cobra.Command{Use: "server", SilenceErrors: true, SilenceUsage: true}

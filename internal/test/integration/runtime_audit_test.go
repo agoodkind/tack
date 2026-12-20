@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -11,7 +12,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -305,14 +305,24 @@ func TestRuntimeAuditMissingOutcomeRejected(t *testing.T) {
 		Code:    "upload_failed",
 		Message: "synthetic upload failure",
 	}
-	outbox := audit.NewPoolOutbox(stack.admin)
 
 	sent := map[uuid.UUID]audit.Event{
 		missingOutcome.EventID: missingOutcome,
 		missingSteps.EventID:   missingSteps,
 	}
 	for _, event := range sent {
-		if err := outbox.WriteOutbox(t.Context(), event); err != nil {
+		raw, err := json.Marshal(event)
+		if err != nil {
+			t.Fatalf("encode event %s: %v", event.EventID, err)
+		}
+
+		if _, err := stack.admin.ExecContext(
+			t.Context(),
+			"INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)",
+			audit.TiDBOutboxGroup(event.Context.OrgID, 0),
+			event.EventID[:],
+			raw,
+		); err != nil {
 			t.Fatalf("write event %s to the outbox: %v", event.EventID, err)
 		}
 	}
@@ -341,7 +351,7 @@ func TestRuntimeAuditMissingOutcomeRejected(t *testing.T) {
 		}
 
 		requireDeadLetterPayload(t, letter, sent[eventID])
-		if _, err := stack.reader.GetByID(t.Context(), eventID); !errors.Is(err, pgx.ErrNoRows) {
+		if _, err := stack.reader.GetByID(t.Context(), eventID); !errors.Is(err, sql.ErrNoRows) {
 			t.Fatalf("ledger read of rejected event %s = %v, want no row", eventID, err)
 		}
 	}

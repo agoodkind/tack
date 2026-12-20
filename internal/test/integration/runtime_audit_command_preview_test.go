@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -27,23 +26,18 @@ const previewCommandTarget = "tack:command/" + string(audit.VerbOpsBackfillMetad
 // printed. The real relay must then publish the event and delete its outbox
 // records, which requires the published digest to match the read receipt.
 func TestRuntimeAuditGeneratedPreviewRecordsRead(t *testing.T) {
-	ledger := testenv.Ledger(t)
+	tidbDSN := testenv.TiDB(t)
 	cfg := &config.Config{
-		DatabaseURL:           ledger,
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           tidbDSN,
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,
 	}
-	pool, err := pgxpool.New(t.Context(), ledger)
-	if err != nil {
-		t.Fatalf("opening the operator outbox pool failed: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, tidbDSN)
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	operatorID := uuid.Must(uuid.NewV7())
 	root.SetArgs([]string{
@@ -94,7 +88,14 @@ func TestRuntimeAuditGeneratedPreviewRecordsRead(t *testing.T) {
 		)
 	}
 
-	deliverReadThroughRelay(t, yugabyteReadBackend(t), event.EventID)
+	stack := startRuntimeAuditStack(t)
+	startOutboxRelay(t, stack)
+	stack.waitForRow(t, event.EventID)
+	waitFor(
+		t,
+		"deletion of the preview outbox row",
+		func() bool { return countRows(t, pool, outboxRowsQuery, event.EventID) == 0 },
+	)
 }
 
 // printedPayload returns the compact result of the JSON document that a dry

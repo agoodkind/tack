@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain"
 	"goodkind.io/tack/internal/domain/node"
@@ -162,7 +162,7 @@ func TestNodeIntegrityStrictRejectsUnknownAssigneeCreateAfterActivation(t *testi
 func createStrictMember(t *testing.T, env *integration.TestEnv) uuid.UUID {
 	t.Helper()
 	userID := createStrictUser(t, env)
-	if err := postgres.NewOrgMemberRepo(env.Ops.Pool).AddMember(
+	if err := tidb.NewOrgMemberRepo(env.Ops.TiDB).AddMember(
 		env.Ctx,
 		&org.Member{
 			ID:     uuid.Nil,
@@ -180,7 +180,7 @@ func createStrictMember(t *testing.T, env *integration.TestEnv) uuid.UUID {
 func createStrictUser(t *testing.T, env *integration.TestEnv) uuid.UUID {
 	t.Helper()
 	userID := uuid.Must(uuid.NewV7())
-	created, err := postgres.NewUserRepo(env.Ops.Pool).Create(
+	created, err := tidb.NewUserRepo(env.Ops.TiDB).Create(
 		env.Ctx,
 		&user.User{
 			ID:          userID,

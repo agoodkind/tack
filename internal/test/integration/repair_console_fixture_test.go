@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
@@ -26,7 +26,7 @@ func newRepairConsoleFixture(t *testing.T) repairConsoleFixture {
 	t.Helper()
 	env := integration.SetupTestEnv(t)
 	stores := env.Stores
-	members := postgres.NewOrgMemberRepo(env.Ops.Pool)
+	members := tidb.NewOrgMemberRepo(env.Ops.TiDB)
 	console, err := ops.NewRepairConsole(
 		stores.Nodes,
 		stores.Views,

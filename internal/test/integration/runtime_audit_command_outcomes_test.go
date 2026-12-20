@@ -8,19 +8,22 @@ import (
 	"path/filepath"
 	"strconv"
 	"testing"
+	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
+	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/migrations"
+	"goodkind.io/tack/internal/testenv"
 )
 
 const (
-	outcomeOperatorEmail = "outcomes@example.invalid"
-	migrateOutcomeTarget = 10
+	outcomeOperatorEmail    = "outcomes@example.invalid"
+	migrateTiDBStartVersion = 3
+	migrateOutcomeTarget    = 5
 )
 
 type migrationRangeEvidence struct {
@@ -40,13 +43,6 @@ type migrationRangeEvidence struct {
 //     reindex records the source index, replacement ID, and generation when it
 //     starts a replacement. The replacement record must store the operation ID
 //     and operator of that run. A second run must be refused without a step.
-//   - seed_roles checks each role's state before and after seeding and verifies
-//     that events do not contain role passwords.
-//   - archive_node_refused checks that yb-archive-node refuses to run without
-//     TACK_BACKUP_YB_ROCKSDB_DIR and records the refusal without a step.
-//   - archive_node_runs checks the manifest evidence of an archive step and
-//     the already_archived state of a node prefix that contains every
-//     artifact.
 //   - staleness_check checks that an empty backup bucket produces a stale
 //     verdict while the step and command record completed outcomes. It checks
 //     the bucket, the skipped FoundationDB check, and a STALE verdict for each
@@ -65,7 +61,7 @@ func TestRuntimeAuditCommandOutcomes(t *testing.T) {
 			operatorID := uuid.Must(uuid.NewV7())
 			_, err := runOpsCommand(
 				t,
-				&config.Config{},
+				&config.Config{SQLBackend: config.SQLBackendTiDB},
 				pool,
 				"--execute",
 				"--operator-id",
@@ -94,42 +90,32 @@ func TestRuntimeAuditCommandOutcomes(t *testing.T) {
 	)
 	t.Run("migrate", testMigrateOutcomes)
 	t.Run("search_reindex", testSearchReindexOutcomes)
-	t.Run("seed_roles", testSeedRolesOutcomes)
-	t.Run("archive_node_refused", testArchiveNodeRefused)
-	t.Run("archive_node_runs", testArchiveNodeRuns)
 	t.Run("staleness_check", testStalenessCheckOutcome)
 	t.Run("access_rollout", testAccessRolloutOutcomes)
 }
 
 func testMigrateOutcomes(t *testing.T) {
-	dsn := emptyLedgerDatabase(t)
-	migrateLedgerTo(t, dsn, migrateOutboxVersion)
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatalf("opening the test database pool failed: %v", err)
+	dsn := testenv.StartEmptyTiDB(t)
+	clusterFile := testenv.FoundationDB(t)
+	if err := tidbmigration.MigrateTo(t.Context(), dsn, migrateTiDBStartVersion); err != nil {
+		t.Fatalf("migrating the empty TiDB database to %d failed: %v", migrateTiDBStartVersion, err)
 	}
 
-	t.Cleanup(pool.Close)
 	binary := buildMigrateServer(t)
 	refusedOperator := uuid.Must(uuid.NewV7())
 	if output, err := runRecordedMigrate(
 		t,
 		binary,
 		dsn,
+		clusterFile,
 		refusedOperator,
 		"--expect-from",
-		strconv.Itoa(migrateOutboxVersion-1),
+		strconv.Itoa(migrateTiDBStartVersion-1),
 	); err == nil {
 		t.Fatalf("migrate succeeded with an incorrect --expect-from value:\n%s", output)
 	}
 
-	refused := outboxEventsByQuery(
-		t,
-		pool,
-		"runtime_audit_verb_outbox.sql",
-		string(audit.VerbDatabaseMigrate),
-		refusedOperator.String(),
-	)
+	refused := fdbOutboxVerbEvents(t, clusterFile, audit.VerbDatabaseMigrate, refusedOperator)
 	requireOnlyResult(t, refused, audit.OutcomeRefused, "version_guard_refused")
 
 	operator := uuid.Must(uuid.NewV7())
@@ -137,6 +123,7 @@ func testMigrateOutcomes(t *testing.T) {
 		t,
 		binary,
 		dsn,
+		clusterFile,
 		operator,
 		"--to",
 		strconv.Itoa(migrateOutcomeTarget),
@@ -144,13 +131,7 @@ func testMigrateOutcomes(t *testing.T) {
 		t.Fatalf("migrate --to %d failed: %v\n%s", migrateOutcomeTarget, err, output)
 	}
 
-	events := outboxEventsByQuery(
-		t,
-		pool,
-		"runtime_audit_verb_outbox.sql",
-		string(audit.VerbDatabaseMigrate),
-		operator.String(),
-	)
+	events := fdbOutboxVerbEvents(t, clusterFile, audit.VerbDatabaseMigrate, operator)
 	intents := eventsInPhase(events, audit.PhaseAttempt, uuid.Nil)
 	if len(intents) != 1 {
 		t.Fatalf("the outbox contains %d migration intents instead of 1", len(intents))
@@ -167,7 +148,7 @@ func testMigrateOutcomes(t *testing.T) {
 }
 
 // requireMigrationRange requires the step intent to record the range from
-// version 5 through migrateOutcomeTarget with the embedded file digests.
+// migrateTiDBStartVersion through migrateOutcomeTarget with the embedded file digests.
 func requireMigrationRange(t *testing.T, stepIntent audit.Event) {
 	t.Helper()
 	var evidence migrationRangeEvidence
@@ -175,27 +156,34 @@ func requireMigrationRange(t *testing.T, stepIntent audit.Event) {
 		t.Fatalf("decoding the migration range evidence failed: %v", err)
 	}
 
-	available, err := schemastatus.Available(t.Context(), migrations.FS)
+	migrationFS, err := tidbmigration.Migrations()
 	if err != nil {
-		t.Fatalf("listing the embedded migrations failed: %v", err)
+		t.Fatalf("loading the embedded TiDB migrations failed: %v", err)
+	}
+
+	available, err := schemastatus.Available(t.Context(), migrationFS)
+	if err != nil {
+		t.Fatalf("listing the embedded TiDB migrations failed: %v", err)
 	}
 
 	var want []schemastatus.Migration
 
 	for _, migration := range available {
-		if migration.Version > migrateOutboxVersion && migration.Version <= migrateOutcomeTarget {
+		if migration.Version > migrateTiDBStartVersion &&
+			migration.Version <= migrateOutcomeTarget {
 			want = append(want, migration)
 		}
 	}
 
-	if evidence.FromVersion != migrateOutboxVersion || evidence.ToVersion != migrateOutcomeTarget ||
+	if evidence.FromVersion != migrateTiDBStartVersion ||
+		evidence.ToVersion != migrateOutcomeTarget ||
 		len(evidence.Migrations) != len(want) {
 		t.Fatalf(
 			"migration range is %d to %d with %d files; the test requires %d to %d with %d files",
 			evidence.FromVersion,
 			evidence.ToVersion,
 			len(evidence.Migrations),
-			migrateOutboxVersion,
+			migrateTiDBStartVersion,
 			migrateOutcomeTarget,
 			len(want),
 		)
@@ -209,6 +197,46 @@ func requireMigrationRange(t *testing.T, stepIntent audit.Event) {
 				migration,
 			)
 		}
+	}
+}
+
+func fdbOutboxVerbEvents(
+	t *testing.T,
+	clusterFile string,
+	verb audit.Verb,
+	actorID uuid.UUID,
+) []audit.Event {
+	t.Helper()
+	stores, err := fdbadapter.NewStores(clusterFile, 5*time.Second)
+	if err != nil {
+		t.Fatalf("opening FoundationDB stores failed: %v", err)
+	}
+
+	var events []audit.Event
+	var mark []byte
+
+	for {
+		entries, err := stores.OpsOutbox.ReadOutboxFrom(t.Context(), mark, 500)
+		if err != nil {
+			t.Fatalf("reading the FoundationDB operator outbox failed: %v", err)
+		}
+
+		for _, entry := range entries {
+			var event audit.Event
+			if err := json.Unmarshal(entry.Event, &event); err != nil {
+				continue
+			}
+
+			if event.Verb == string(verb) && event.Actor.ID == actorID {
+				events = append(events, event)
+			}
+		}
+
+		if len(entries) < 500 {
+			return events
+		}
+
+		mark = entries[len(entries)-1].Mark
 	}
 }
 
@@ -242,6 +270,7 @@ func runRecordedMigrate(
 	t *testing.T,
 	binary string,
 	dsn string,
+	clusterFile string,
 	operator uuid.UUID,
 	flags ...string,
 ) (string, error) {
@@ -261,7 +290,9 @@ func runRecordedMigrate(
 	process := exec.CommandContext(context.WithoutCancel(t.Context()), binary, arguments...)
 	process.Env = append(
 		os.Environ(),
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
+		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+dsn,
 		"LOG_DISABLE_STDOUT=true",
 		"LOG_JSON_FILE="+filepath.Join(logDir, "tack.json"),

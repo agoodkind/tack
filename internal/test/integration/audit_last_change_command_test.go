@@ -2,12 +2,8 @@ package integration_test
 
 import (
 	"bytes"
-	"context"
-	"crypto/rand"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,6 +15,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -91,12 +88,12 @@ func lastChangeCommand(
 // keeps log lines out of standard output.
 func builtAuditCommand(t *testing.T, readerDSN string, args ...string) builtAuditRun {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
+	tidbDSN := testenv.TiDB(t)
 	logs := t.TempDir()
 	textLog := filepath.Join(logs, "tack.log")
 	process := exec.CommandContext(t.Context(), buildMigrateServer(t), args...)
 
-	environment := make([]string, 0, len(os.Environ())+8)
+	environment := make([]string, 0, len(os.Environ())+9)
 	for _, entry := range os.Environ() {
 		name, _, _ := strings.Cut(entry, "=")
 		if !slices.Contains(readerDSNVariables, name) {
@@ -106,10 +103,11 @@ func builtAuditCommand(t *testing.T, readerDSN string, args ...string) builtAudi
 
 	environment = append(
 		environment,
-		"DATABASE_URL="+ledgerDSN,
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
+		"DATABASE_URL="+tidbDSN,
 		"FDB_CLUSTER_FILE="+testenv.FoundationDB(t),
 		"ENV=development",
-		"AUDIT_OPERATOR_DSN="+ledgerDSN,
+		"AUDIT_OPERATOR_DSN="+tidbDSN,
 		"LOG_DISABLE_STDOUT=true",
 		"LOG_JSON_FILE="+filepath.Join(logs, "tack.json"),
 		"LOG_TEXT_FILE="+textLog,
@@ -169,38 +167,12 @@ func runLastChange(
 	return envelope.Result
 }
 
-// ledgerLoginDSN creates a LOGIN role that inherits only baseRole and returns
-// the ledger admin DSN with the credentials of that role.
+// ledgerLoginDSN creates a disposable TiDB user granted baseRole and returns
+// the ledger admin DSN with the credentials of that login.
 func ledgerLoginDSN(t *testing.T, ledger *nodeAuditLedger, baseRole string) string {
 	t.Helper()
-	secret := make([]byte, 16)
-	if _, err := rand.Read(secret); err != nil {
-		t.Fatalf("create the role secret: %v", err)
-	}
 
-	login := "tack_test_last_change_" + strings.ReplaceAll(uuid.NewString()[:8], "-", "")
-	password := hex.EncodeToString(secret)
-	statement := "CREATE ROLE " + login + " LOGIN INHERIT NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '" + password + "' IN ROLE " + baseRole
-	if _, err := ledger.admin.Exec(t.Context(), statement); err != nil {
-		t.Fatalf("create %s in role %s: %v", login, baseRole, err)
-	}
-
-	t.Cleanup(func() {
-		if _, err := ledger.admin.Exec(
-			context.WithoutCancel(t.Context()),
-			"DROP ROLE IF EXISTS "+login,
-		); err != nil {
-			t.Errorf("drop the test login role %s: %v", login, err)
-		}
-	})
-	parsed, err := url.Parse(testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("parse the ledger DSN: %v", err)
-	}
-
-	parsed.User = url.UserPassword(login, password)
-
-	return parsed.String()
+	return roleLoginDSN(t, ledger.admin, ledger.adminDSN, baseRole)
 }
 
 // waitForOperatorRows polls the ledger until it contains want rows with
@@ -218,7 +190,7 @@ func waitForOperatorRows(
 	statement := readTestSQL(t, "last_change_operator_rows.sql")
 
 	for {
-		rows, err := ledger.admin.Query(t.Context(), statement, operatorID)
+		rows, err := ledger.admin.QueryContext(t.Context(), statement, operatorID[:])
 		if err != nil {
 			t.Fatalf("read the ledger rows of operator %s: %v\n%s", operatorID, err, commandOutput)
 		}
@@ -228,14 +200,19 @@ func waitForOperatorRows(
 		for rows.Next() {
 			var row operatorReadRow
 			if err := rows.Scan(&row.Action, &row.Outcome, &row.Code); err != nil {
-				rows.Close()
+				_ = rows.Close()
 				t.Fatalf("scan a ledger row of operator %s: %v\n%s", operatorID, err, commandOutput)
 			}
 
 			found = append(found, row)
 		}
 
-		rows.Close()
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			t.Fatalf("iterate ledger rows of operator %s: %v\n%s", operatorID, err, commandOutput)
+		}
+
+		_ = rows.Close()
 		if len(found) >= want {
 			return found
 		}

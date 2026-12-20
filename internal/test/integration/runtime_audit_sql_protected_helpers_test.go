@@ -1,54 +1,36 @@
 package integration_test
 
 import (
-	_ "embed"
+	"database/sql"
 	"encoding/json"
+	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
-// runtimeAuditProtectedValuesQuery embeds the SQL query that reads audit.pii
-// payloads and redaction flags for the requested references.
-//
-//go:embed testdata/runtime_audit_protected_values.sql
-var runtimeAuditProtectedValuesQuery string
-
-// auditWriterRole, auditReaderRole, and auditRedactorRole are the base roles
-// for the integration test logins.
+// auditWriterRole, auditReaderRole, and auditRedactorRole are the TiDB base
+// roles for the integration test logins.
 const (
-	auditWriterRole   = "audit_writer"
-	auditReaderRole   = "audit_reader"
-	auditRedactorRole = "audit_redactor"
+	auditWriterRole   = "tack_audit_writer"
+	auditReaderRole   = "tack_audit_reader"
+	auditRedactorRole = "tack_audit_redactor"
 )
 
-// userRecord contains the user ID and protected email and display name
-// references from Delta.After.
-type userRecord struct {
-	ID          uuid.UUID                `json:"id"`
-	Email       audit.ProtectedReference `json:"email"`
-	DisplayName audit.ProtectedReference `json:"display_name"`
-}
-
-// startWriterRoleStack starts a runtime audit stack with an audit_writer
-// consumer login and an audit_reader ledger login.
+// startWriterRoleStack starts a runtime audit stack with a tack_audit_writer
+// consumer login and a tack_audit_reader ledger login.
 func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 	t.Helper()
 	ctx := t.Context()
-	adminDSN := testenv.Ledger(t)
+	adminDSN := testenv.TiDB(t)
 	brokers := testenv.Kafka(t)
-	admin, err := pgxpool.New(ctx, adminDSN)
-	if err != nil {
-		t.Fatalf("pgxpool.New for admin: error = %v, want nil", err)
-	}
-
-	t.Cleanup(admin.Close)
+	admin := testenv.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewConsumer(
+	writerPool := testenv.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditWriterRole))
+	consumer, err := audit.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -58,18 +40,19 @@ func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 			GroupID:      "tack-runtime-audit-" + uuid.NewString()[:8],
 			BatchSize:    32,
 			PollInterval: sqlAuditRelayInterval,
-			YugabyteDSN:  roleLoginDSN(t, admin, adminDSN, auditWriterRole),
 		},
+		writerPool,
 	)
 	if err != nil {
-		t.Fatalf("audit.NewConsumer as audit_writer: error = %v, want nil", err)
+		t.Fatalf("audit.NewTiDBConsumer as %s: error = %v, want nil", auditWriterRole, err)
 	}
 
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
-	reader, err := audit.NewReader(ctx, roleLoginDSN(t, admin, adminDSN, auditReaderRole))
+	readerPool := testenv.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditReaderRole))
+	reader, err := audit.NewTiDBReader(ctx, readerPool)
 	if err != nil {
-		t.Fatalf("audit.NewReader as audit_reader: error = %v, want nil", err)
+		t.Fatalf("audit.NewTiDBReader as %s: error = %v, want nil", auditReaderRole, err)
 	}
 
 	t.Cleanup(reader.Close)
@@ -96,24 +79,20 @@ type protectedRow struct {
 	Redacted bool
 }
 
-// openRedactor creates a login with the audit_redactor role and opens an
-// audit.Redactor and a pgxpool.Pool with that login. It registers cleanup
-// for both.
-func openRedactor(t *testing.T, stack runtimeAuditStack) (*audit.Redactor, *pgxpool.Pool) {
+// openRedactor creates a TiDB login with the tack_audit_redactor role and opens
+// an audit.Redactor and a *sql.DB with that login. It registers cleanup for
+// both.
+func openRedactor(t *testing.T, stack runtimeAuditStack) (*audit.Redactor, *sql.DB) {
 	t.Helper()
-	redactorDSN := roleLoginDSN(t, stack.admin, testenv.Ledger(t), auditRedactorRole)
-	redactor, err := audit.NewRedactor(t.Context(), redactorDSN)
+	redactorDSN := roleLoginDSN(t, stack.admin, testenv.TiDB(t), auditRedactorRole)
+	redactorPool := testenv.TiDBPool(t, redactorDSN)
+	redactor, err := audit.NewTiDBRedactor(t.Context(), redactorPool)
 	if err != nil {
-		t.Fatalf("audit.NewRedactor as audit_redactor: error = %v, want nil", err)
+		t.Fatalf("audit.NewTiDBRedactor as %s: error = %v, want nil", auditRedactorRole, err)
 	}
 
 	t.Cleanup(redactor.Close)
-	pool, err := pgxpool.New(t.Context(), redactorDSN)
-	if err != nil {
-		t.Fatalf("pgxpool.New as audit_redactor: err = %v, want nil", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, redactorDSN)
 
 	return redactor, pool
 }
@@ -122,28 +101,43 @@ func openRedactor(t *testing.T, stack runtimeAuditStack) (*audit.Redactor, *pgxp
 // for refs and returns them in a map keyed by reference.
 func protectedValues(
 	t *testing.T,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	refs []uuid.UUID,
 ) map[uuid.UUID]protectedRow {
 	t.Helper()
+	if len(refs) == 0 {
+		return map[uuid.UUID]protectedRow{}
+	}
 
-	refTexts := make([]string, 0, len(refs))
+	placeholders := strings.Repeat("?,", len(refs)-1) + "?"
+
+	args := make([]any, 0, len(refs))
 	for _, ref := range refs {
-		refTexts = append(refTexts, ref.String())
+		args = append(args, ref[:])
 	}
 
-	rows, err := pool.Query(t.Context(), runtimeAuditProtectedValuesQuery, refTexts)
+	rows, err := pool.QueryContext(
+		t.Context(),
+		"SELECT pii_ref, payload, redacted FROM audit.pii WHERE pii_ref IN ("+placeholders+")",
+		args...,
+	)
 	if err != nil {
-		t.Fatalf("pool.Query of audit.pii as audit_redactor: err = %v, want nil", err)
+		t.Fatalf("pool.QueryContext of audit.pii: err = %v, want nil", err)
 	}
-	defer rows.Close()
+
+	defer func() { _ = rows.Close() }()
 	values := map[uuid.UUID]protectedRow{}
 
 	for rows.Next() {
-		var ref uuid.UUID
+		var rawRef []byte
 		var value protectedRow
-		if err := rows.Scan(&ref, &value.Value, &value.Redacted); err != nil {
+		if err := rows.Scan(&rawRef, &value.Value, &value.Redacted); err != nil {
 			t.Fatalf("rows.Scan of audit.pii row: err = %v, want nil", err)
+		}
+
+		ref, err := uuid.FromBytes(rawRef)
+		if err != nil {
+			t.Fatalf("uuid.FromBytes of audit.pii pii_ref: err = %v, want nil", err)
 		}
 
 		values[ref] = value
@@ -158,7 +152,7 @@ func protectedValues(
 
 // requireProtectedValues requires each reference in want to identify an
 // unredacted JSON string equal to its expected value.
-func requireProtectedValues(t *testing.T, pool *pgxpool.Pool, want map[uuid.UUID]string) {
+func requireProtectedValues(t *testing.T, pool *sql.DB, want map[uuid.UUID]string) {
 	t.Helper()
 
 	refs := make([]uuid.UUID, 0, len(want))
@@ -184,7 +178,7 @@ func requireProtectedValues(t *testing.T, pool *pgxpool.Pool, want map[uuid.UUID
 
 // requireRedacted requires each reference in refs to identify a redacted
 // audit.pii row that does not contain a payload.
-func requireRedacted(t *testing.T, pool *pgxpool.Pool, refs []uuid.UUID) {
+func requireRedacted(t *testing.T, pool *sql.DB, refs []uuid.UUID) {
 	t.Helper()
 
 	values := protectedValues(t, pool, refs)

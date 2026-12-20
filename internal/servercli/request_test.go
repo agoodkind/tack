@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -22,13 +21,8 @@ import (
 )
 
 func TestExportRecordsRequestedSelection(t *testing.T) {
-	dsn := testenv.Ledger(t)
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatal(err)
-	}
-
-	t.Cleanup(pool.Close)
+	dsn := testenv.TiDB(t)
+	pool := testenv.TiDBPool(t, dsn)
 
 	for _, name := range []string{"export", "alias", "missing-key"} {
 		t.Run(
@@ -41,12 +35,13 @@ func TestExportRecordsRequestedSelection(t *testing.T) {
 				}
 
 				factory := cli.System(&config.Config{
+					SQLBackend:          config.SQLBackendTiDB,
 					AuditReaderDSN:      dsn,
 					AuditSigningKeyPath: keyPath,
 				})
 				var output bytes.Buffer
 				factory.Out, factory.Err = &output, &output
-				factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+				factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 				registry := clispec.NewRegistry()
 				registerAudit(registry, factory)
 				root := &cobra.Command{Use: "server", SilenceErrors: true, SilenceUsage: true}

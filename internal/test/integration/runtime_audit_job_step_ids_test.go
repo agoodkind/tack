@@ -63,7 +63,7 @@ func TestRuntimeAuditJobStepEventIDs(t *testing.T) {
 
 	for _, eventID := range first {
 		var rows int
-		if err := ledger.admin.QueryRow(t.Context(), eventRowsQuery, eventID).Scan(
+		if err := ledger.admin.QueryRowContext(t.Context(), eventRowsQuery, eventID[:]).Scan(
 			&rows,
 		); err != nil ||
 			rows != 1 {

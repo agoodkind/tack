@@ -1,16 +1,16 @@
 package integration_test
 
 import (
+	"database/sql"
 	"errors"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/adapters/accounts"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/datagen"
@@ -20,9 +20,9 @@ import (
 	"goodkind.io/tack/internal/testenv"
 )
 
-// sqlAuditWriteFailure is the error text of a failed operator outbox write
+// sqlAuditWriteFailure is the error text of a failed TiDB outbox write
 // inside a repository change transaction.
-const sqlAuditWriteFailure = "write audit event"
+const sqlAuditWriteFailure = "queue TiDB account revision"
 
 // requireAuditWriteFailure requires err to report a failed operator outbox
 // write.
@@ -33,8 +33,22 @@ func requireAuditWriteFailure(t *testing.T, step string, err error) {
 	}
 }
 
+// openTiDBAccounts opens TiDB account repositories for dsn and closes their
+// pool when the test finishes.
+func openTiDBAccounts(t *testing.T, dsn string) *accounts.Repositories {
+	t.Helper()
+	repos, err := accounts.Open(t.Context(), sqlAuditConfig(t, dsn))
+	if err != nil {
+		t.Fatalf("accounts.Open error = %v, want nil", err)
+	}
+
+	t.Cleanup(repos.Close)
+
+	return repos
+}
+
 // TestRuntimeAuditSQLFailedUserCreate runs datagen.BootstrapIdentities for a
-// new seed through a login that cannot write the operator outbox. The run
+// new seed through a login that cannot write audit.pending_events. The run
 // must fail at the first user creation. The users, api_tokens, and
 // org_members rows of every planned actor must stay absent, and the outbox
 // must not gain events for the operation.
@@ -58,7 +72,7 @@ func TestRuntimeAuditSQLFailedUserCreate(t *testing.T) {
 
 // TestRuntimeAuditSQLFailedMembershipAdd bootstraps identities, removes the
 // first actor's membership, and reruns datagen.BootstrapIdentities for the
-// same seed through a login that cannot write the operator outbox. The rerun
+// same seed through a login that cannot write audit.pending_events. The rerun
 // must fail when it adds the membership again and leave every stored row
 // and the outbox unchanged.
 func TestRuntimeAuditSQLFailedMembershipAdd(t *testing.T) {
@@ -66,10 +80,10 @@ func TestRuntimeAuditSQLFailedMembershipAdd(t *testing.T) {
 	principal := sqlAuditPrincipal()
 	seed := clock.Now().UnixNano()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.Ledger(t), seed)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), seed)
 	workspace := identities.Workspaces[0]
 	removeCtx, _ := sqlAuditContext(t, principal)
-	if err := postgres.NewOrgMemberRepo(admin).RemoveMember(
+	if err := tidb.NewOrgMemberRepo(admin).RemoveMember(
 		removeCtx,
 		workspace.OrgID,
 		workspace.Actors[0].UserID,
@@ -83,15 +97,14 @@ func TestRuntimeAuditSQLFailedMembershipAdd(t *testing.T) {
 // TestRuntimeAuditSQLFailedMembershipRoleChange bootstraps identities, sets
 // the first actor's role to 15 with OrgMemberRepo.AddMember, and reruns
 // datagen.BootstrapIdentities for the same seed through a login that cannot
-// write the operator outbox. The rerun must fail when it changes the role
-// back to 20 and leave every stored row and the outbox unchanged. No Tack
-// caller sets role 15.
+// write audit.pending_events. The rerun must fail when it changes the role
+// back to 20 and leave every stored row and the outbox unchanged.
 func TestRuntimeAuditSQLFailedMembershipRoleChange(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	seed := clock.Now().UnixNano()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.Ledger(t), seed)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), seed)
 	workspace := identities.Workspaces[0]
 	demoteCtx, _ := sqlAuditContext(t, principal)
 	demoted := &org.Member{
@@ -101,7 +114,7 @@ func TestRuntimeAuditSQLFailedMembershipRoleChange(t *testing.T) {
 		Role:      sqlAuditMemberRole,
 		CreatedAt: time.Time{},
 	}
-	if err := postgres.NewOrgMemberRepo(admin).AddMember(demoteCtx, demoted); err != nil {
+	if err := tidb.NewOrgMemberRepo(admin).AddMember(demoteCtx, demoted); err != nil {
 		t.Fatalf("AddMember with role %d error = %v, want nil", sqlAuditMemberRole, err)
 	}
 
@@ -109,12 +122,12 @@ func TestRuntimeAuditSQLFailedMembershipRoleChange(t *testing.T) {
 }
 
 // requireFailedRerun reruns datagen.BootstrapIdentities for seed through a
-// login that cannot write the operator outbox. It requires the rerun to fail
+// login that cannot write audit.pending_events. It requires the rerun to fail
 // on the audit write and the rows of every actor in identities and the outbox
 // to stay unchanged.
 func requireFailedRerun(
 	t *testing.T,
-	admin *pgxpool.Pool,
+	admin *sql.DB,
 	identities datagen.Identities,
 	seed int64,
 ) {
@@ -135,25 +148,19 @@ func requireFailedRerun(
 
 // TestRuntimeAuditSQLFailedMembershipRemove bootstraps identities and calls
 // OrgMemberRepo.RemoveMember for the first actor through a login that cannot
-// write the operator outbox. The removal must fail and leave every stored row
-// and the outbox unchanged. The datagen callers of RemoveMember run only
-// inside the search revocation checks.
+// write audit.pending_events. The removal must fail and leave every stored row
+// and the outbox unchanged.
 func TestRuntimeAuditSQLFailedMembershipRemove(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(
-		t,
-		setupCtx,
-		testenv.Ledger(t),
-		clock.Now().UnixNano(),
-	)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), clock.Now().UnixNano())
 	workspace := identities.Workspaces[0]
 	userIDs := actorUserIDs(identities)
 	before := sqlRows(t, admin, userIDs)
 
 	removeCtx, operation := sqlAuditContext(t, principal)
-	err := postgres.NewOrgMemberRepo(changeOnlyPool(t, admin)).RemoveMember(
+	err := tidb.NewOrgMemberRepo(changeOnlyPool(t, admin)).RemoveMember(
 		removeCtx,
 		workspace.OrgID,
 		workspace.Actors[0].UserID,
@@ -164,20 +171,15 @@ func TestRuntimeAuditSQLFailedMembershipRemove(t *testing.T) {
 
 // TestRuntimeAuditSQLFailedTokenRevoke bootstraps identities and revokes the
 // first actor's datagen token with ops.RevokeAuthToken through a login that
-// cannot write the operator outbox. The revocation must fail and leave every
+// cannot write audit.pending_events. The revocation must fail and leave every
 // stored row and the outbox unchanged.
 func TestRuntimeAuditSQLFailedTokenRevoke(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(
-		t,
-		setupCtx,
-		testenv.Ledger(t),
-		clock.Now().UnixNano(),
-	)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), clock.Now().UnixNano())
 	holderID := identities.Workspaces[0].Actors[0].UserID
-	tokens, err := postgres.NewTokenRepo(admin).List(t.Context(), holderID)
+	tokens, err := tidb.NewTokenRepo(admin).List(t.Context(), holderID)
 	if err != nil || len(tokens) == 0 {
 		t.Fatalf(
 			"TokenRepo.List(%s) = %d tokens, error = %v; want at least one token and nil error",
@@ -191,7 +193,7 @@ func TestRuntimeAuditSQLFailedTokenRevoke(t *testing.T) {
 	before := sqlRows(t, admin, userIDs)
 
 	ctx, commandID := sqlOperatorContext(t.Context(), principal)
-	_, err = ops.RevokeAuthToken(ctx, accounts.NewYugabyte(changeOnlyPool(t, admin)), tokens[0].ID)
+	_, err = ops.RevokeAuthToken(ctx, openTiDBAccounts(t, changeOnlyDSN(t, admin)), tokens[0].ID)
 	requireAuditWriteFailure(t, "RevokeAuthToken", err)
 	requireSQLUnchanged(t, admin, userIDs, before, commandID)
 }
@@ -206,7 +208,7 @@ func TestRuntimeAuditSQLRequestRollback(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	err = postgres.NewOrgMemberRepo(admin).RemoveMember(ctx, uuid.New(), uuid.New())
+	err = tidb.NewOrgMemberRepo(admin).RemoveMember(ctx, uuid.New(), uuid.New())
 	if !errors.Is(err, domain.ErrNotFound) {
 		t.Fatalf("RemoveMember error = %v, want not found", err)
 	}

@@ -47,14 +47,13 @@ func TestRuntimeAuditTokenUseSurvivesBrokerOutage(t *testing.T) {
 		t.Fatalf("tools/list status = %d, want 200: %s", response.status, response.body)
 	}
 
-	outage, err := auditrelay.Open(
+	outage, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers: []string{
 				tokenUseUnreachableBroker,
 			},
 			Topic:                 stack.topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        server.clusterFile,
 			FDBTransactionTimeout: tokenUseOutboxTimeout,
 			PollInterval:          tokenUseRelayPoll,
@@ -63,9 +62,10 @@ func TestRuntimeAuditTokenUseSurvivesBrokerOutage(t *testing.T) {
 			AfterProduce:          nil,
 			AfterLeaseAcquired:    nil,
 		},
+		stack.admin,
 	)
 	if err != nil {
-		t.Fatalf("auditrelay.Open failed for the unreachable broker: %v", err)
+		t.Fatalf("auditrelay.OpenTiDB failed for the unreachable broker: %v", err)
 	}
 
 	outage.Relay.Start(t.Context())
@@ -77,8 +77,6 @@ func TestRuntimeAuditTokenUseSurvivesBrokerOutage(t *testing.T) {
 	if err != nil {
 		t.Fatalf("closing the outage relay failed: %v", err)
 	}
-
-	outage.Pool.Close()
 
 	ledger := startPublicLedgerOn(t, server, stack)
 	rows := ledger.requestRows(t, server.orgID, requestID, hasAuthAndOther)

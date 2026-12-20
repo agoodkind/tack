@@ -3,6 +3,7 @@ package integration_test
 import (
 	"bytes"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/base64"
 	"encoding/hex"
 	"encoding/json"
@@ -12,7 +13,6 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -21,14 +21,14 @@ import (
 
 const (
 	// manifestUnreachableReaderDSN identifies an unreachable audit reader.
-	manifestUnreachableReaderDSN = "postgres://nobody@[::1]:1/tack?connect_timeout=1"
-	// manifestDSNSecret is the password text that pgx v5.11.0 does not mask in its parse error.
+	manifestUnreachableReaderDSN = "nobody@tcp([::1]:1)/tack?timeout=1s"
+	// manifestDSNSecret is the password text in the malformed DSN.
 	manifestDSNSecret = "parts@secret"
 	// manifestMalformedReaderDSN is a malformed AUDIT_READER_DSN with @ characters in its password.
-	manifestMalformedReaderDSN = "postgres://nobody:manifest@" + manifestDSNSecret + "@[::1:1/tack"
+	manifestMalformedReaderDSN = "nobody:manifest@" + manifestDSNSecret + "@tcp([::1:1)/tack"
 	// manifestReaderFixedMessage is the fixed text "check AUDIT_READER_DSN" in the stored failure message.
 	manifestReaderFixedMessage = "check AUDIT_READER_DSN"
-	// manifestParseErrorText is the text "cannot parse" from the raw parse error.
+	// manifestParseErrorText is the text "cannot parse" from a raw parse error.
 	manifestParseErrorText = "cannot parse"
 	// manifestMalformedFlag is a flag value that does not parse as a UUID.
 	manifestMalformedFlag = "manifest-parts-raw-flag-text"
@@ -65,11 +65,10 @@ type manifestReadRun struct {
 	verifyPayloads  bool `exhaustruct:"optional"`
 }
 
-// manifestRunOptions contains the reader DSN, lifecycle pool, and operator for one command run.
+// manifestRunOptions contains the reader DSN, outbox pool, and operator for one command run.
 type manifestRunOptions struct {
 	readerDSN  string
-	lifecycle  *pgxpool.Pool
-	outbox     *pgxpool.Pool `exhaustruct:"optional"`
+	outbox     *sql.DB `exhaustruct:"optional"`
 	operatorID uuid.UUID
 }
 
@@ -87,7 +86,7 @@ func TestAuditManifestPartsReportsStoredParts(t *testing.T) {
 	storedEvent, storedParts := storeManifestRead(t, ledger, orgID)
 	operator := manifestRunOptions{
 		readerDSN:  ledger.cfg.AuditReaderDSN,
-		lifecycle:  rolePool(t, testenv.Ledger(t), "audit_operator"),
+		outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
 		operatorID: uuid.Must(uuid.NewV7()),
 	}
 
@@ -161,8 +160,7 @@ func runOpsTreeCommand(
 		outbox = ledger.admin
 	}
 
-	factory.SetAuditOutbox(audit.NewPoolOutbox(outbox))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(options.lifecycle))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(outbox))
 	root := nodeAuditCommandRoot(factory)
 	root.SetContext(t.Context())
 	root.SetArgs(

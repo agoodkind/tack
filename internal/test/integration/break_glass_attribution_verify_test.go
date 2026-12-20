@@ -3,14 +3,15 @@ package integration
 import (
 	"crypto/ed25519"
 	"crypto/rand"
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // attributionClockSkew widens the export window before the ledger clock
@@ -23,12 +24,13 @@ const attributionClockSkew = 10 * time.Second
 func requireVerifiedBundle(
 	t *testing.T,
 	ledgerDSN string,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	since time.Time,
 	count int,
 ) {
 	t.Helper()
-	reader, err := audit.NewReader(t.Context(), ledgerDSN)
+	readerPool := testenv.TiDBPool(t, ledgerDSN)
+	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}

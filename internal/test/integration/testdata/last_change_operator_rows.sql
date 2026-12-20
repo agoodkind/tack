@@ -1,4 +1,6 @@
-SELECT action, COALESCE(outcome, ''), COALESCE(error->>'code', '')
+SELECT action,
+       COALESCE(outcome, ''),
+       COALESCE(JSON_UNQUOTE(JSON_EXTRACT(CONVERT(error USING utf8mb4), '$.code')), '')
   FROM audit.events
- WHERE actor_id = $1
+ WHERE actor_id = ?
  ORDER BY event_time ASC, event_id ASC

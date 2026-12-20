@@ -1,11 +1,11 @@
 package integration_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -54,7 +54,7 @@ func requireSearchReadLedgerIdentity(t *testing.T, row audit.Row, event audit.Ev
 
 func requireSearchReadEvent(
 	t *testing.T,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	operatorID uuid.UUID,
 	verb audit.Verb,
 	reference string,
@@ -121,5 +121,37 @@ func requireSearchReadPayload(
 	t.Helper()
 	if event.Outcome != audit.OutcomeAttempted || event.Context.Read != nil || event.Error != nil {
 		t.Fatalf("%s attempt = %+v", event.Verb, event)
+	}
+}
+
+// requireSearchReadActorPII requires row to reference an audit.pii row that
+// stores the email and name of actor.
+func requireSearchReadActorPII(
+	t *testing.T,
+	pool *sql.DB,
+	actor audit.Actor,
+	row audit.Row,
+) {
+	t.Helper()
+	if row.PIIRef == nil {
+		t.Fatalf("ledger row %s does not reference the actor's personal data", row.EventID)
+	}
+
+	stored := protectedValues(t, pool, []uuid.UUID{*row.PIIRef})[*row.PIIRef]
+	var personal struct {
+		Email string `json:"email"`
+		Name  string `json:"name"`
+	}
+	if err := json.Unmarshal(
+		stored.Value,
+		&personal,
+	); err != nil || personal.Email != actor.Email || personal.Name != actor.Name {
+		t.Fatalf(
+			"audit.pii row %s of event %s = %s, %v, want the actor's email and name",
+			*row.PIIRef,
+			row.EventID,
+			stored.Value,
+			err,
+		)
 	}
 }
