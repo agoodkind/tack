@@ -60,7 +60,6 @@ func TestRefusedRejectsNonAuthorizationToolError(t *testing.T) {
 	if err := stores.EnableRevisionAudit(ctx); err != nil {
 		t.Fatalf("enable revision audit: %v", err)
 	}
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cursorKey := configureUncontactedSearch(t)
@@ -68,7 +67,7 @@ func TestRefusedRejectsNonAuthorizationToolError(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
-	cfg.AuditKafkaBrokers, cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", "", true
+	cfg.AuditKafkaBrokers, cfg.AuditAllowUnrecorded = "", true
 	graph, err := runtime.BuildGraph(ctx, cfg)
 	if err != nil {
 		t.Fatalf("build graph: %v", err)

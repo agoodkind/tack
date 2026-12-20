@@ -12,9 +12,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgtype"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"goodkind.io/tack/internal/telemetry"
 )
@@ -26,7 +23,6 @@ type ConsumerConfig struct {
 	GroupID         string
 	BatchSize       int
 	PollInterval    time.Duration
-	YugabyteDSN     string
 	SigningKeyPath  string
 	NotarizerPeriod time.Duration
 	// SigningHost records the claimed host on each notarization (TACK-437).
@@ -38,9 +34,6 @@ type ConsumerConfig struct {
 	// SummaryEvery sets the record count between debug summaries. Zero uses 100.
 	SummaryEvery int
 
-	// PartitionPeriod sets the partition maintenance interval. Zero uses 24h.
-	PartitionPeriod time.Duration
-
 	// TopicRetention limits how long the broker retains audit records during
 	// consumer outages. Startup applies it to the topic. Zero uses one year.
 	// Retention must cover recovery time to avoid losing pending events (TACK-336).
@@ -50,16 +43,14 @@ type ConsumerConfig struct {
 // defaultTopicRetention bounds topic storage during consumer outages.
 const defaultTopicRetention = 365 * 24 * time.Hour
 
-// Consumer records Kafka audit events in YugabyteDB and runs the embedded
+// Consumer records Kafka audit events in TiDB and runs the embedded
 // notarizer. It writes audit.events and audit.chain_heads.
 type Consumer struct {
 	cfg      ConsumerConfig
 	kclient  *kgo.Client
-	ybpool   *pgxpool.Pool
 	tidbpool *sql.DB
 
-	notarizer  *Notarizer
-	partitions *PartitionManager
+	notarizer *Notarizer
 
 	stop    chan struct{}
 	stopped chan struct{}
@@ -69,8 +60,6 @@ type Consumer struct {
 	// consecutiveFailures counts consecutive polls with failed batches.
 	// Only the loop reads or writes it.
 	consecutiveFailures int
-	// assemblyAlertAt records the time of the last assembly alert check.
-	assemblyAlertAt time.Time
 }
 
 // processedSummary accumulates batch counts for one debug summary per N
@@ -79,109 +68,6 @@ type processedSummary struct {
 	count        int
 	verbCounts   map[string]int
 	commitOffset int64
-}
-
-// NewConsumer opens connections and prepares the embedded notarizer.
-// The caller must call Start and Close.
-func NewConsumer(ctx context.Context, cfg ConsumerConfig) (*Consumer, error) {
-	cfg = applyConsumerDefaults(cfg)
-	if len(cfg.Brokers) == 0 {
-		return nil, errors.New("audit consumer: brokers required")
-	}
-
-	if cfg.YugabyteDSN == "" {
-		return nil, errors.New("audit consumer: yugabyte DSN required")
-	}
-
-	ybpool, err := pgxpool.New(ctx, cfg.YugabyteDSN)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer.yugabyte_pool_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return nil, fmt.Errorf("audit consumer yugabyte pool: %w", err)
-	}
-
-	if err := pingYugabyteUntilReady(ctx, ybpool); err != nil {
-		ybpool.Close()
-		return nil, err
-	}
-
-	// Commit broker offsets explicitly after the ledger transaction commits.
-	// Autocommit must not advance group offsets past unrecorded events.
-	kclient, err := kgo.NewClient(
-		kgo.SeedBrokers(cfg.Brokers...),
-		kgo.ConsumerGroup(cfg.GroupID),
-		kgo.ConsumeTopics(cfg.Topic),
-		kgo.DisableAutoCommit(),
-		kgo.FetchMaxWait(cfg.PollInterval),
-	)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer.kafka_client_failed",
-			slog.String("err", err.Error()),
-		)
-		ybpool.Close()
-
-		return nil, fmt.Errorf("audit consumer kafka client: %w", err)
-	}
-
-	if err := ensureAuditTopic(ctx, kclient, cfg.Topic, cfg.TopicRetention); err != nil {
-		kclient.Close()
-		ybpool.Close()
-
-		return nil, err
-	}
-
-	c := &Consumer{
-		cfg:        cfg,
-		kclient:    kclient,
-		ybpool:     ybpool,
-		tidbpool:   nil,
-		notarizer:  nil,
-		partitions: nil,
-		stop:       make(chan struct{}),
-		stopped:    make(chan struct{}),
-		once:       sync.Once{},
-		summary: processedSummary{
-			count:        0,
-			verbCounts:   make(map[string]int),
-			commitOffset: 0,
-		},
-		consecutiveFailures: 0,
-		assemblyAlertAt:     time.Time{},
-	}
-
-	if cfg.SigningKeyPath != "" {
-		n, nerr := NewNotarizer(
-			ctx,
-			cfg.YugabyteDSN,
-			NotarizerConfig{
-				SigningKeyPath: cfg.SigningKeyPath,
-				SigningHost:    cfg.SigningHost,
-				Period:         cfg.NotarizerPeriod,
-			},
-		)
-		if nerr != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.consumer.notarizer_failed",
-				slog.String("err", nerr.Error()),
-			)
-			c.closeResources()
-
-			return nil, fmt.Errorf("audit consumer notarizer: %w", nerr)
-		}
-
-		c.notarizer = n
-	}
-
-	c.partitions = NewPartitionManager(NewPGPartitionStore(ybpool), cfg.PartitionPeriod)
-
-	return c, nil
 }
 
 func applyConsumerDefaults(cfg ConsumerConfig) ConsumerConfig {
@@ -213,10 +99,6 @@ func applyConsumerDefaults(cfg ConsumerConfig) ConsumerConfig {
 		cfg.SummaryEvery = 100
 	}
 
-	if cfg.PartitionPeriod <= 0 {
-		cfg.PartitionPeriod = 24 * time.Hour
-	}
-
 	if cfg.TopicRetention <= 0 {
 		cfg.TopicRetention = defaultTopicRetention
 	}
@@ -228,10 +110,6 @@ func applyConsumerDefaults(cfg ConsumerConfig) ConsumerConfig {
 func (c *Consumer) Start(ctx context.Context) {
 	if c.notarizer != nil {
 		c.notarizer.Start(ctx)
-	}
-
-	if c.partitions != nil {
-		c.partitions.Start(ctx)
 	}
 
 	go func() {
@@ -258,10 +136,6 @@ func (c *Consumer) Close() error {
 		_ = c.notarizer.Close()
 	}
 
-	if c.partitions != nil {
-		_ = c.partitions.Close()
-	}
-
 	c.closeResources()
 
 	return nil
@@ -270,10 +144,6 @@ func (c *Consumer) Close() error {
 func (c *Consumer) closeResources() {
 	if c.kclient != nil {
 		c.kclient.Close()
-	}
-
-	if c.ybpool != nil {
-		c.ybpool.Close()
 	}
 }
 
@@ -320,11 +190,6 @@ func (c *Consumer) loop(ctx context.Context) {
 		failed := false
 		if hasRecords {
 			failed = c.projectFetches(ctx, fetches)
-		}
-
-		if c.ybpool != nil {
-			c.completeAssemblies(ctx)
-			c.alertWaitingAssemblies(ctx)
 		}
 
 		if !hasRecords {
@@ -472,216 +337,10 @@ func (c *Consumer) projectBatch(
 	tp topicPartition,
 	records []*kgo.Record,
 ) error {
-	if c.tidbpool != nil {
-		return c.projectTiDBBatch(ctx, tp, records)
-	}
-
-	const maxChainRetries = 8
-
-	for attempt := 1; ; attempt++ {
-		err := c.projectBatchOnce(ctx, tp, records)
-		if err == nil {
-			return nil
-		}
-
-		if attempt < maxChainRetries && isRetryableChainErr(err) {
-			slog.WarnContext(
-				ctx,
-				"audit.consumer.chain_retry",
-				slog.String("topic", tp.Topic),
-				slog.Int("partition", int(tp.Partition)),
-				slog.Int("attempt", attempt),
-			)
-			continue
-		}
-
-		return err
-	}
+	return c.projectTiDBBatch(ctx, tp, records)
 }
 
-// projectBatchOnce saves ledger rows, token use times, and the consumer offset
-// in one YugabyteDB transaction.
-func (c *Consumer) projectBatchOnce(
-	ctx context.Context,
-	tp topicPartition,
-	records []*kgo.Record,
-) error {
-	tx, err := c.ybpool.BeginTx(ctx, pgx.TxOptions{})
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.consumer.begin_failed", slog.String("err", err.Error()))
-		return fmt.Errorf("begin tx: %w", err)
-	}
-
-	defer func() { _ = tx.Rollback(ctx) }()
-
-	projected := make([]committedAuthEvent, 0, len(records))
-	for _, rec := range records {
-		pe, landed, perr := c.projectRecord(ctx, tx, rec)
-		if perr != nil {
-			return perr
-		}
-
-		if landed {
-			projected = append(projected, pe)
-		}
-	}
-
-	if err := recordTokenUses(ctx, tx, projected); err != nil {
-		return err
-	}
-
-	last := records[len(records)-1]
-	_, err = tx.Exec(
-		ctx,
-		`
-		INSERT INTO audit.consumer_offsets (consumer_group, topic, partition, "offset", updated_at)
-		VALUES ($1, $2, $3, $4, now())
-		ON CONFLICT (consumer_group, topic, partition) DO UPDATE
-		    SET "offset"   = EXCLUDED."offset",
-		        updated_at = EXCLUDED.updated_at
-	`,
-		c.cfg.GroupID,
-		tp.Topic,
-		tp.Partition,
-		last.Offset+1,
-	)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer.offset_upsert_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return fmt.Errorf("offset upsert: %w", err)
-	}
-
-	err = tx.Commit(ctx)
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.consumer.commit_failed", slog.String("err", err.Error()))
-		return fmt.Errorf("commit: %w", err)
-	}
-
-	return nil
-}
-
-// projectRecord projects one record inside a batch savepoint and reports
-// whether it created a ledger row. A malformed record or refused insert rolls
-// back to the savepoint and records a dead letter in the transaction that
-// advances the offset. Chain conflicts, connection failures, and deployment
-// faults still fail the batch for retry (TACK-336).
-// A successful or already-projected replay deletes its original dead-letter
-// row in the same transaction.
-func (c *Consumer) projectRecord(
-	ctx context.Context,
-	tx pgx.Tx,
-	rec *kgo.Record,
-) (committedAuthEvent, bool, error) {
-	savepoint, err := tx.Begin(ctx)
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.consumer.savepoint_failed", slog.String("err", err.Error()))
-
-		return committedAuthEvent{}, false, fmt.Errorf(
-			"savepoint for offset=%d: %w",
-			rec.Offset,
-			err,
-		)
-	}
-
-	pe, landed, perr := c.projectOne(ctx, savepoint, rec)
-	if perr == nil {
-		if err := savepoint.Commit(ctx); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.consumer.savepoint_release_failed",
-				slog.String("err", err.Error()),
-			)
-
-			return committedAuthEvent{}, false, fmt.Errorf(
-				"release savepoint for offset=%d: %w",
-				rec.Offset,
-				err,
-			)
-		}
-
-		return pe, landed, resolveDeadLetter(ctx, tx, rec)
-	}
-
-	_ = savepoint.Rollback(ctx)
-	switch {
-	case errors.Is(perr, errAlreadyProjected):
-		return committedAuthEvent{}, false, resolveDeadLetter(ctx, tx, rec)
-	case isRetryableChainErr(perr):
-		return committedAuthEvent{}, false, perr
-	case isDeadLetterable(perr):
-		// Preserve and count malformed payloads and refused inserts in the
-		// dead-letter table before continuing the batch.
-		telemetry.IncAuditConsumerDeadLettered()
-		return committedAuthEvent{}, false, deadLetterRecord(ctx, tx, rec, perr)
-	default:
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer.project_record_failed",
-			slog.String("err", perr.Error()),
-			slog.Int64("offset", rec.Offset),
-		)
-
-		return committedAuthEvent{}, false, fmt.Errorf(
-			"project record offset=%d: %w",
-			rec.Offset,
-			perr,
-		)
-	}
-}
-
-var (
-	errMalformedPayload = errors.New("malformed payload")
-	errAlreadyProjected = errors.New("event already projected")
-)
-
-type committedAuthEvent struct {
-	EventTime  time.Time
-	Action     string
-	APITokenID uuid.UUID
-}
-
-// projectOne writes one event's PII row, appends audit.events, and advances
-// audit.chain_heads. Part and manifest messages instead commit in assembly
-// storage with audit.consumer_offsets before the event is complete. Plain
-// read events require evidence matching an empty target list; a mismatch
-// records a dead letter.
-func (c *Consumer) projectOne(
-	ctx context.Context,
-	tx pgx.Tx,
-	rec *kgo.Record,
-) (committedAuthEvent, bool, error) {
-	message, isTransport, err := decodeTransportMessage(rec.Value)
-	if err != nil {
-		return committedAuthEvent{}, false, rejectTransport(ctx, message.EventID, err.Error())
-	}
-
-	if isTransport {
-		return committedAuthEvent{}, false, storeTransportMessage(ctx, tx, message, rec.Value)
-	}
-
-	prepared, err := unmarshalRecord(ctx, rec)
-	if err != nil {
-		return committedAuthEvent{}, false, err
-	}
-
-	if err := checkReadManifest(prepared.Event, nil); err != nil {
-		return committedAuthEvent{}, false, rejectTransport(ctx, prepared.EventID, err.Error())
-	}
-
-	piiRef, err := writeEventPII(ctx, tx, prepared.Event)
-	if err != nil {
-		return committedAuthEvent{}, false, err
-	}
-
-	prepared.PIIRef = piiRef
-	projected, err := c.advanceChain(ctx, tx, prepared)
-
-	return projected, err == nil, err
-}
+var errMalformedPayload = errors.New("malformed payload")
 
 // preparedEvent caches decoded fields and their JSON encodings for chain
 // insertion.
@@ -758,73 +417,6 @@ func prepareEvent(ctx context.Context, ev Event) (preparedEvent, error) {
 		DeltaJSON:   deltaJSON,
 		PIIRef:      uuid.Nil,
 	}, nil
-}
-
-// advanceChain appends the event and advances its (org, shard) head with the
-// shared compare-and-swap protocol. It returns errAlreadyProjected for a
-// duplicate event ID and errChainConflict when another writer advances the
-// head.
-func (c *Consumer) advanceChain(
-	ctx context.Context,
-	tx pgx.Tx,
-	p preparedEvent,
-) (committedAuthEvent, error) {
-	_, err := appendChainRow(
-		ctx,
-		tx,
-		chainAppendInput{
-			Event:       p.Event,
-			EventID:     p.EventID,
-			Shard:       p.Shard,
-			PIIRef:      p.PIIRef,
-			ContextJSON: p.ContextJSON,
-			DeltaJSON:   p.DeltaJSON,
-		},
-	)
-	if err != nil {
-		return committedAuthEvent{}, err
-	}
-
-	return committedAuthEvent{
-		EventTime:  p.Event.OccurredAt.UTC(),
-		Action:     p.Event.Verb,
-		APITokenID: p.Event.Context.APITokenID,
-	}, nil
-}
-
-func writePIIRow(ctx context.Context, tx pgx.Tx, actor Actor) (uuid.UUID, error) {
-	if !hasPII(actor) {
-		return uuid.Nil, nil
-	}
-
-	piiRef := uuid.Must(uuid.NewV7())
-	piiPayload, err := json.Marshal(map[string]string{
-		"email":           actor.Email,
-		"name":            actor.Name,
-		"ip":              actor.IP,
-		"ua":              actor.UserAgent,
-		"api_token_label": actor.APITokenLabel,
-	})
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.consumer.pii_marshal_failed", slog.String("err", err.Error()))
-		return uuid.Nil, fmt.Errorf("marshal pii: %w", err)
-	}
-
-	if _, err := tx.Exec(
-		ctx,
-		`
-		INSERT INTO audit.pii (pii_ref, payload, redacted)
-		VALUES ($1, $2, false)
-		ON CONFLICT DO NOTHING
-	`,
-		piiRef,
-		piiPayload,
-	); err != nil {
-		slog.ErrorContext(ctx, "audit.consumer.pii_insert_failed", slog.String("err", err.Error()))
-		return uuid.Nil, fmt.Errorf("pii insert: %w", err)
-	}
-
-	return piiRef, nil
 }
 
 // rowHashInput contains the fields used to construct one chain hash payload.
@@ -928,12 +520,37 @@ type rowHashPayloadV3 struct {
 	HashVersion int16 `json:"hash_version"`
 }
 
-// piiRefArg binds SQL NULL for a nil reference and the UUID otherwise.
-// A literal [uuid.Nil] would bind an all-zero UUID rather than SQL NULL.
-func piiRefArg(ref uuid.UUID) pgtype.UUID {
-	if ref == uuid.Nil {
-		return pgtype.UUID{Bytes: [16]byte{}, Valid: false}
-	}
+// hasPII reports whether an actor includes nonempty personal data for
+// audit.pii.
+func hasPII(a Actor) bool {
+	return a.Email != "" || a.Name != "" || a.IP != "" || a.UserAgent != "" || a.APITokenLabel != ""
+}
 
-	return pgtype.UUID{Bytes: ref, Valid: true}
+const (
+	actorKindUnknown         int16 = 0
+	actorKindUser            int16 = 1
+	actorKindService         int16 = 2
+	actorKindSystem          int16 = 3
+	actorKindToken           int16 = 4
+	actorKindOperator        int16 = 5
+	actorKindUnauthenticated int16 = 6
+)
+
+func actorKindCode(t ActorType) int16 {
+	switch t {
+	case ActorUser:
+		return actorKindUser
+	case ActorService:
+		return actorKindService
+	case ActorSystem:
+		return actorKindSystem
+	case ActorToken:
+		return actorKindToken
+	case ActorOperator:
+		return actorKindOperator
+	case ActorUnauthenticated:
+		return actorKindUnauthenticated
+	default:
+		return actorKindUnknown
+	}
 }

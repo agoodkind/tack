@@ -85,7 +85,7 @@ func TestGetObjectToFileBoundsUnwrittenStagingData(t *testing.T) {
 	dir := t.TempDir()
 	source := filepath.Join(dir, "source")
 	wantSum := writeStreamTestSource(t, source)
-	key := "yugabyte-snapshot/stream-test/nodes/yb1/tablets.tar.gz"
+	objectPath := "backups/stream-test/nodes/node1/artifact.tar.gz"
 	sourceFile, err := os.Open(source)
 	if err != nil {
 		t.Fatalf("open the test object: %v", err)
@@ -96,7 +96,7 @@ func TestGetObjectToFileBoundsUnwrittenStagingData(t *testing.T) {
 		ctx,
 		&s3.PutObjectInput{
 			Bucket:        aws.String(bucket.Bucket),
-			Key:           aws.String(key),
+			Key:           aws.String(objectPath),
 			Body:          sourceFile,
 			ContentLength: aws.Int64(streamTestObjectBytes),
 		},
@@ -112,7 +112,7 @@ func TestGetObjectToFileBoundsUnwrittenStagingData(t *testing.T) {
 	var peaks streamPeaks
 	var sampler sync.WaitGroup
 	sampler.Go(func() { peaks = sampleStaging(t, staged, stop) })
-	fetchErr := objectstage.GetObjectToFile(ctx, client, bucket.Bucket, key, staged)
+	fetchErr := objectstage.GetObjectToFile(ctx, client, bucket.Bucket, objectPath, staged)
 	close(stop)
 	sampler.Wait()
 	if fetchErr != nil {

@@ -1,14 +1,11 @@
 package audit
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 // ProtectedValue pairs a delta reference with its subject ID and JSON value
@@ -146,73 +143,4 @@ func protectedReference(member json.RawMessage) (uuid.UUID, bool) {
 	}
 
 	return reference.PIIRef, true
-}
-
-// writeEventPII writes the actor's personal data, then the event's protected
-// values in tx. It returns the actor reference or [uuid.Nil] when the actor
-// does not have personal data.
-func writeEventPII(ctx context.Context, tx pgx.Tx, event Event) (uuid.UUID, error) {
-	piiRef, err := writePIIRow(ctx, tx, event.Actor)
-	if err != nil {
-		return uuid.Nil, err
-	}
-
-	if err := writeProtectedValues(ctx, tx, event); err != nil {
-		return uuid.Nil, err
-	}
-
-	return piiRef, nil
-}
-
-// writeProtectedValues validates the event's protected references and values,
-// even when Protected is empty. It marks validation errors as malformed
-// payloads and inserts valid values into audit.pii with subject and org IDs.
-// It skips inserts that conflict with existing rows.
-func writeProtectedValues(ctx context.Context, tx pgx.Tx, event Event) error {
-	if err := validateProtected(event); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.protected.invalid",
-			slog.String("event_id", event.EventID.String()),
-			slog.String("err", err.Error()),
-		)
-
-		return fmt.Errorf(
-			"%w: validate protected values for event %s: %w",
-			errMalformedPayload,
-			event.EventID,
-			err,
-		)
-	}
-
-	for _, value := range event.Protected {
-		if _, err := tx.Exec(
-			ctx,
-			`
-			INSERT INTO audit.pii (pii_ref, payload, redacted, subject_id, org_id)
-			VALUES ($1, $2, false, $3, $4)
-			ON CONFLICT DO NOTHING
-		`,
-			value.Ref,
-			[]byte(value.Value),
-			value.SubjectID,
-			event.Context.OrgID,
-		); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.protected.insert_failed",
-				slog.String("event_id", event.EventID.String()),
-				slog.String("err", err.Error()),
-			)
-
-			return fmt.Errorf(
-				"insert protected value %s of event %s: %w",
-				value.Ref,
-				event.EventID,
-				err,
-			)
-		}
-	}
-
-	return nil
 }

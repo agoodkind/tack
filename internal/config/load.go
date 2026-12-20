@@ -44,10 +44,6 @@ func Load() (*Config, error) {
 		return nil, wrapped
 	}
 
-	if err := validateSQLBackend(configuration.SQLBackend); err != nil {
-		return nil, err
-	}
-
 	if !filepath.IsAbs(configuration.OpsFDBClusterDir) {
 		err := fmt.Errorf(
 			"TACK_OPS_FDB_CLUSTER_DIR %q: %w",

@@ -48,7 +48,7 @@ func (r *Reader) StreamQuery(ctx context.Context, f QueryFilter, visit RowVisito
 	streamed := 0
 
 	for rows.Next() {
-		row, readErr := readAuditRow(rows)
+		row, readErr := readAuditRow(rows.Rows)
 		if readErr != nil {
 			return readErr
 		}

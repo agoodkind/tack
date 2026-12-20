@@ -19,7 +19,6 @@ import (
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
@@ -189,9 +188,6 @@ func runAccessRollback(
 ) (uuid.UUID, error) {
 	t.Helper()
 	cfgCopy := *fixture.cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
 	operatorID := uuid.Must(uuid.NewV7())

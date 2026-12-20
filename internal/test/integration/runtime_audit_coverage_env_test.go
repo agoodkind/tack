@@ -101,7 +101,6 @@ func (env *coverageEnv) runCommand(
 	if input.configure != nil {
 		input.configure(&cfg)
 	}
-	cfg.SQLBackend = config.SQLBackendTiDB
 	outbox := env.admin
 	if input.outbox != nil {
 		outbox = input.outbox

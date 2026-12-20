@@ -4,33 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io/fs"
 	"log/slog"
 
 	"goodkind.io/tack/internal/audit"
 )
-
-// ReadOutput reads the applied and pending migrations.
-//
-// It returns JSON or the text summary for the migrate command.
-//
-// Example:
-//
-//	output, err := ReadOutput(ctx, dsn, migrationsFS, true)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(string(output.Payload))
-func ReadOutput(
-	ctx context.Context,
-	dsn string,
-	migrationsFS fs.FS,
-	jsonOutput bool,
-) (audit.OperatorReadOutput, error) {
-	status, err := Read(ctx, dsn, migrationsFS)
-
-	return formatOutput(ctx, status, err, jsonOutput)
-}
 
 func formatOutput(
 	ctx context.Context,

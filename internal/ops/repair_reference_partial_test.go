@@ -20,7 +20,7 @@ import (
 // after a partial failure (TACK-452). Each rename commits separately in FDB.
 // A rerun cannot recover renamed nodes from the duplicate plan.
 func TestFailedRepairRecordsWhatItAppliedBeforeFailing(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	report := partialRepairReport(orgID)
 	runErr := errors.New("write renumbered node: transaction too old")
 
@@ -44,7 +44,7 @@ func TestFailedRepairRecordsWhatItAppliedBeforeFailing(t *testing.T) {
 		t.Fatalf("returned = %v, want the run's own failure for operator action", returned)
 	}
 
-	events := repairAuditRecordedEvents(t, outbox, orgID)
+	events := repairAuditRecordedEvents(t, pool, orgID)
 	if len(events) != 1 {
 		t.Fatalf(
 			"recorded events = %d, want the one rename committed before the failure",
@@ -61,7 +61,7 @@ func TestFailedRepairRecordsWhatItAppliedBeforeFailing(t *testing.T) {
 // TestRepairDryRunSkipsMutationRecordsAfterFailure checks that a failed dry run does not write
 // mutation events for changes it did not apply.
 func TestRepairDryRunSkipsMutationRecordsAfterFailure(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	report := partialRepairReport(orgID)
 
 	returned := repairRecordOutcome(
@@ -83,7 +83,7 @@ func TestRepairDryRunSkipsMutationRecordsAfterFailure(t *testing.T) {
 		t.Fatal("a failed dry run must still return its error")
 	}
 
-	if events := repairAuditRecordedEvents(t, outbox, orgID); len(events) != 0 {
+	if events := repairAuditRecordedEvents(t, pool, orgID); len(events) != 0 {
 		t.Fatalf("recorded events = %d, want zero after a dry run", len(events))
 	}
 }
@@ -120,7 +120,7 @@ func TestRepairRecordOutcomePreservesExecutionAndRecordingErrors(t *testing.T) {
 // TestRepairRecordingIgnoresCommandCancellation checks that mandatory audit writes use
 // a context independent of command cancellation after an interruption or timeout.
 func TestRepairRecordingIgnoresCommandCancellation(t *testing.T) {
-	outbox, orgID := repairAuditOutbox(t)
+	pool, outbox, orgID := repairAuditOutbox(t)
 	report := partialRepairReport(orgID)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
@@ -149,7 +149,7 @@ func TestRepairRecordingIgnoresCommandCancellation(t *testing.T) {
 		t.Fatalf("returned = %v, want the run's cancellation", returned)
 	}
 
-	if events := repairAuditRecordedEvents(t, outbox, orgID); len(events) != 1 {
+	if events := repairAuditRecordedEvents(t, pool, orgID); len(events) != 1 {
 		t.Fatalf(
 			"recorded events = %d, want the applied rename recorded despite the canceled run",
 			len(events),

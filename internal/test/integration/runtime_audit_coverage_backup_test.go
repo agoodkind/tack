@@ -28,7 +28,6 @@ func startCoverageBackup(t *testing.T) *coverageBackupConfig {
 	t.Helper()
 	bucket := testenv.ObjectStore(t)
 	cfg := &config.Config{
-		SQLBackend:         config.SQLBackendTiDB,
 		DatabaseURL:        testenv.TiDB(t),
 		BackupRoot:         t.TempDir(),
 		BackupFDBNetwork:   "tack-testenv",
@@ -51,7 +50,7 @@ func backupCommand(args ...string) func(*testing.T, *coverageEnv) commandInput {
 			args:   args,
 			outbox: nil,
 			configure: func(cfg *config.Config) {
-				cfg.SQLBackend, cfg.DatabaseURL, cfg.BackupRoot = backup.SQLBackend, backup.DatabaseURL, backup.BackupRoot
+				cfg.DatabaseURL, cfg.BackupRoot = backup.DatabaseURL, backup.BackupRoot
 				cfg.BackupFDBNetwork, cfg.BackupFDBContinuous = backup.BackupFDBNetwork, false
 				cfg.BackupS3Endpoint, cfg.BackupS3Region, cfg.BackupS3BucketMain = backup.BackupS3Endpoint, backup.BackupS3Region, backup.BackupS3BucketMain
 				cfg.BackupS3AccessKey, cfg.BackupS3SecretKey = backup.BackupS3AccessKey, backup.BackupS3SecretKey

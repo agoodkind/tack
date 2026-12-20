@@ -94,7 +94,6 @@ func (f deployFixture) createContainers(t *testing.T) {
 func (f deployFixture) verify(t *testing.T, serverDigest, consumerDigest string) (string, error) {
 	t.Helper()
 	cfg := &config.Config{
-		SQLBackend:           config.SQLBackendTiDB,
 		DeployRegistry:       f.registryHost,
 		DeployImageTag:       f.tag,
 		DeployComposeProject: deployComposeProject,

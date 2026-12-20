@@ -2,7 +2,6 @@ package ops
 
 import (
 	"database/sql/driver"
-	"errors"
 	"log/slog"
 	"path/filepath"
 	"strings"
@@ -15,26 +14,14 @@ import (
 	"goodkind.io/tack/internal/config"
 )
 
-func TestNewEnvSelectsTiDBBackend(t *testing.T) {
+func TestNewEnvRejectsInvalidTiDBDSN(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
 
-	_, unsupportedErr := NewEnv(
-		ctx,
-		&config.Config{SQLBackend: "sqlite", DatabaseURL: "file::memory:"},
-	)
-	if !errors.Is(unsupportedErr, errUnsupportedOpsSQLBackend) {
-		t.Fatalf(
-			"unsupported backend err = %v, want %v",
-			unsupportedErr,
-			errUnsupportedOpsSQLBackend,
-		)
-	}
-
 	_, emptyErr := NewEnv(
 		ctx,
-		&config.Config{SQLBackend: config.SQLBackendTiDB, DatabaseURL: ""},
+		&config.Config{DatabaseURL: ""},
 	)
 	if emptyErr == nil || !strings.Contains(emptyErr.Error(), "tidb:") {
 		t.Fatalf("empty TiDB DSN err = %v, want tidb prefix", emptyErr)
@@ -43,12 +30,11 @@ func TestNewEnvSelectsTiDBBackend(t *testing.T) {
 	_, badDSNErr := NewEnv(
 		ctx,
 		&config.Config{
-			SQLBackend:  config.SQLBackendTiDB,
-			DatabaseURL: "postgres://user:pass@localhost:5432/tack",
+			DatabaseURL: "postgres://invalid-for-mysql@localhost:5432/tack",
 		},
 	)
 	if badDSNErr == nil || !strings.Contains(badDSNErr.Error(), "tidb:") {
-		t.Fatalf("non-MySQL DSN on TiDB backend err = %v, want tidb prefix", badDSNErr)
+		t.Fatalf("non-MySQL DSN on TiDB err = %v, want tidb prefix", badDSNErr)
 	}
 }
 
@@ -76,8 +62,7 @@ func TestEnvTiDBHelpersAndClose(t *testing.T) {
 	})
 
 	env := &Env{
-		Cfg:    &config.Config{SQLBackend: config.SQLBackendTiDB},
-		Pool:   nil,
+		Cfg:    &config.Config{},
 		TiDB:   database,
 		Stores: nil,
 		Log:    slog.Default(),
@@ -124,7 +109,6 @@ func TestAuditConsumerOffsetsTiDBPaths(t *testing.T) {
 
 	factory := &cli.Factory{
 		Cfg: &config.Config{
-			SQLBackend:            config.SQLBackendTiDB,
 			DatabaseURL:           "",
 			AuditReaderDSN:        "postgres://invalid-for-mysql@localhost/tack",
 			AuditKafkaBrokers:     "127.0.0.1:9092",

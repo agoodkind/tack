@@ -11,10 +11,6 @@ foundationdb:
   secret: ""
   key: cluster-file
 
-ledgerCa:
-  configMap: ""
-  key: ca.crt
-
 opensearchCa:
   secret: ""
   key: ca.crt
@@ -22,7 +18,6 @@ opensearchCa:
 hostAliases: []
 
 environment: ""
-sqlBackend: tidb
 kafkaBootstrap: ""
 auditTopic: audit.events.v1
 settings: {}
@@ -47,8 +42,6 @@ consumer:
 migrations:
   identity: ""
   secret: ""
-  initializeRoles: false
-  roleSecret: ""
   seed: false
   seedSecret: ""
   seedSettings: {}

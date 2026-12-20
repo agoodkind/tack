@@ -157,7 +157,6 @@ func configureQueryEnvironment(t *testing.T, options queryOptions) {
 		t.Fatalf("generate cursor key: %v", err)
 	}
 
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("ENV", "production")
 	t.Setenv("OPENSEARCH_PUBLIC_ENABLED", strconv.FormatBool(options.Public))
 	t.Setenv("OPENSEARCH_CURSOR_KEY", base64.StdEncoding.EncodeToString(key))
@@ -169,9 +168,7 @@ func configureQueryEnvironment(t *testing.T, options queryOptions) {
 func queryConfig(t *testing.T) *config.Config {
 	t.Helper()
 	cfg := harnessConfig(t)
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditKafkaBrokers = ""
-	cfg.AuditWriterDSN = cfg.DatabaseURL
 	cfg.AuditAllowUnrecorded = false
 	cfg.AuditReadFlushInterval = 10 * time.Millisecond
 

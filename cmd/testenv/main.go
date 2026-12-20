@@ -1,7 +1,7 @@
 // Command testenv is a developer tool that starts the engines internal/testenv
 // gives tests, for use outside a test binary, and removes them again.
 //
-//	testenv ledger        start a YugabyteDB ledger, migrate it, print its DSN
+//	testenv tidb          start a TiDB server, migrate it, print its DSN
 //	testenv foundationdb  start a single-node FoundationDB, print its cluster file
 //	testenv opensearch    start a TLS OpenSearch engine and print its endpoint,
 //	                      username, password, and CA certificate

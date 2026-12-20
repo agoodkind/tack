@@ -26,10 +26,7 @@ func TestRevokeRecordsRequestedTokenID(t *testing.T) {
 			tokenID,
 			func(t *testing.T) {
 				operatorID := uuid.Must(uuid.NewV7())
-				factory := cli.System(&config.Config{
-					SQLBackend:  config.SQLBackendTiDB,
-					DatabaseURL: dsn,
-				})
+				factory := cli.System(&config.Config{DatabaseURL: dsn})
 				var output bytes.Buffer
 				factory.Out, factory.Err = &output, &output
 				factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))

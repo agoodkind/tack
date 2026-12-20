@@ -381,7 +381,7 @@ func containerExecStreaming(
 }
 
 // removeContainerForce removes a container and its anonymous volumes during
-// deferred cleanup. The yugabyte and foundationdb images declare volumes that
+// deferred cleanup. The foundationdb image declares volumes that
 // guest pruning does not remove (TACK-498). This does not remove named volumes.
 func removeContainerForce(ctx context.Context, cli *client.Client, name string) {
 	_, _ = cli.ContainerRemove(

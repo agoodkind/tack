@@ -47,29 +47,6 @@ func readSharedBackupAlarmMemory(t *testing.T, store *backupTestStore) (
 	return state, true
 }
 
-// rehearsalFaultObjects provides fresh export and replication records without
-// a successful rehearsal marker.
-func rehearsalFaultObjects(t *testing.T, now time.Time) map[string][]byte {
-	t.Helper()
-	objects := ybExportRunObjects(
-		t,
-		"20260905T230000Z",
-		newYBSnapshotManifest(
-			"20260905T230000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
-		),
-	)
-	objects[backupStatusKey(backupStalenessReplicationName)] = marshalBackupStatusMarker(
-		t,
-		now.Add(-10*time.Minute),
-		"0 dead nodes, 0 under-replicated tablets",
-	)
-	return objects
-}
-
 // TestBackupStalenessAlarmAdoptsAClearTheOtherCheckerRecorded checks that a
 // newer shared generation replaces a stale local fault before another failure.
 // Union alone would incorrectly suppress the second fault's email.
@@ -77,10 +54,9 @@ func TestBackupStalenessAlarmAdoptsAClearTheOtherCheckerRecorded(t *testing.T) {
 	now := time.Date(2026, 9, 6, 1, 25, 0, 0, time.UTC)
 	fixBackupStalenessClock(t, now)
 	captured := captureBackupAlarmSends(t, nil)
-	store := newBackupTestStore(t, rehearsalFaultObjects(t, now))
+	store := newBackupTestStore(t, nil)
 	owner := storedBackupStalenessConfig(t, store)
 	deputy := storedDeputyBackupStalenessConfig(t, store)
-	seesHealthyCluster(t, owner, deputy)
 	rehearsalKey := backupStatusKey(backupStalenessRehearsalName)
 
 	runStaleBackupStalenessCheck(t, owner)
@@ -153,7 +129,7 @@ func TestBackupAlarmCacheSuppressesDuplicatesDuringSharedOutage(t *testing.T) {
 		)
 	}
 	cached, found := readBackupAlarmStateFile(t, deputy)
-	if !found || len(cached.Alarmed) != 3 || cached.Generation != 1 {
+	if !found || len(cached.Alarmed) != 1 || cached.Generation != 1 {
 		t.Fatalf(
 			"the deputy must cache shared faults at the shared generation, found = %v state = %+v",
 			found,
@@ -184,10 +160,7 @@ func TestBackupStalenessAlarmWritesTheStoreOnTheRunAfterAFailedPut(t *testing.T)
 	store := newBackupTestStore(t, nil)
 	cfg := store.config()
 	cfg.BackupRoot = t.TempDir()
-	cfg.BackupYBMasterAddresses = "127.0.0.1:7100"
-	cfg.BackupStalenessExportMaxSeconds = 129600
 	cfg.BackupStalenessRehearsalMaxSeconds = 691200
-	cfg.BackupStalenessReplicationMaxSeconds = 1800
 	cfg.BackupAlarmEmail = "backups@example.test"
 
 	store.signAsReader(cfg)
@@ -206,7 +179,7 @@ func TestBackupStalenessAlarmWritesTheStoreOnTheRunAfterAFailedPut(t *testing.T)
 		t.Fatal("a refused write must not create a shared state object")
 	}
 	file, found := readBackupAlarmStateFile(t, cfg)
-	if !found || len(file.Alarmed) != 3 || file.Generation != 0 {
+	if !found || len(file.Alarmed) != 1 || file.Generation != 0 {
 		t.Fatalf(
 			"local state must record email at the previous shared generation, found = %v state = %+v",
 			found,
@@ -223,7 +196,7 @@ func TestBackupStalenessAlarmWritesTheStoreOnTheRunAfterAFailedPut(t *testing.T)
 		)
 	}
 	shared, found := readSharedBackupAlarmMemory(t, store)
-	if !found || len(shared.Alarmed) != 3 || shared.Generation != 1 {
+	if !found || len(shared.Alarmed) != 1 || shared.Generation != 1 {
 		t.Fatalf(
 			"retry must upload merged state at generation 1, found = %v state = %+v",
 			found,

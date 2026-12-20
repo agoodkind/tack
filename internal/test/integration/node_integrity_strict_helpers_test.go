@@ -48,7 +48,6 @@ func runStrictValidation(
 func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]byte, error) {
 	t.Helper()
 	ledgerDSN := testenv.TiDB(t)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -56,7 +55,6 @@ func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]b
 		t.Fatalf("load config: %v", err)
 	}
 
-	cfg.SQLBackend = config.SQLBackendTiDB
 	pool := testenv.TiDBPool(t, ledgerDSN)
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)

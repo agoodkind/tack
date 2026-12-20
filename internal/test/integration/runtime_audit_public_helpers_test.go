@@ -65,7 +65,6 @@ func publicConfig(t *testing.T) *config.Config {
 	prefix := append([]byte("tack-test:"), identity[:]...)
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cfg, err := config.Load()
@@ -86,7 +85,7 @@ func newPublicServer(
 	store func(*appruntime.Graph) audit.BatchOutboxWriter,
 ) *publicServer {
 	t.Helper()
-	cfg.AuditKafkaBrokers, cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", "", true
+	cfg.AuditKafkaBrokers, cfg.AuditAllowUnrecorded = "", true
 
 	return buildPublicServer(t, cfg, store)
 }

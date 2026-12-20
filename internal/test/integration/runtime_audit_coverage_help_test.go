@@ -29,10 +29,8 @@ const unreachableDatabaseURL = "coverage@tcp(unreachable.invalid:1)/none?timeout
 func requireStaticHelp(t *testing.T, key string) {
 	t.Helper()
 	cfg := &config.Config{
-		SQLBackend:       config.SQLBackendTiDB,
-		DatabaseURL:      unreachableDatabaseURL,
-		AuditOperatorDSN: unreachableDatabaseURL,
-		FDBClusterFile:   filepath.Join(t.TempDir(), "absent.cluster"),
+		DatabaseURL:    unreachableDatabaseURL,
+		FDBClusterFile: filepath.Join(t.TempDir(), "absent.cluster"),
 	}
 	unreachable, err := sql.Open("mysql", unreachableDatabaseURL)
 	if err != nil {

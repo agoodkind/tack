@@ -28,7 +28,7 @@ func testCommandTokenChange(t *testing.T) {
 	pool := ledgerAdminPool(t)
 	holder := createSQLAuditUser(t, pool, sqlAuditPrincipal())
 	operatorID := uuid.Must(uuid.NewV7())
-	cfg := &config.Config{SQLBackend: config.SQLBackendTiDB, DatabaseURL: testenv.TiDB(t)}
+	cfg := &config.Config{DatabaseURL: testenv.TiDB(t)}
 	if output, err := runOpsCommand(
 		t,
 		cfg,

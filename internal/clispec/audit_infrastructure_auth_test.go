@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -17,7 +17,7 @@ import (
 func TestRunAuditedInfrastructureDefersAfterAuthenticationFailureWhenBothExist(t *testing.T) {
 	outbox := &auditTestOutbox{
 		writeErrors: []error{
-			&pgconn.PgError{Code: "28P01", Message: "password authentication failed"},
+			&mysql.MySQLError{Number: mysqlAccessDenied, Message: "access denied"},
 		},
 	}
 	probe := &auditTestProbe{

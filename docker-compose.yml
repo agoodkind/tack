@@ -1,7 +1,3 @@
-# The yugabyte service uses this image. tack-ops reads the same image tag as
-# TACK_BACKUP_YB_IMAGE for backup tools and the restore drill's temporary
-# engine. Read the yugabyte service's pin comment before changing the tag.
-x-yugabyte-image: &yugabyte_image yugabytedb/yugabyte:2024.2.8.0-b85
 x-tidb-image: &tidb_image pingcap/tidb:v8.5.7
 
 # The search client environment of the app service. Compose interpolates
@@ -71,12 +67,7 @@ services:
       - "${PORT:-8000}:8000"
     environment:
       <<: *opensearch_environment
-      # `ops audit seed-roles` creates the non-superuser tack_app login from
-      # TACK_APP_PASSWORD with access only to the three auth tables (TACK-180).
-      # tack-ops normally connects as tack_migrator. Only a from-empty rebuild
-      # uses the engine superuser.
       DATABASE_URL_FILE: /run/secrets/DATABASE_URL
-      AUDIT_OPERATOR_DSN_FILE: /run/secrets/AUDIT_OPERATOR_DSN
       FDB_CLUSTER_FILE: /etc/foundationdb/fdb.cluster
       # A transaction issued while the store elects a new leader retries
       # without end, bounded only by the caller's context, which not every
@@ -112,9 +103,7 @@ services:
       # rejects manifests signed outside it and reports an unjudged signer
       # when the set is empty.
       AUDIT_VALID_SIGNERS: ${AUDIT_VALID_SIGNERS:-}
-      # When AUDIT_KAFKA_BROKERS is set, Record publishes to Kafka and the
-      # audit-consumer becomes the only writer of audit.events. An empty value
-      # selects the synchronous Yugabyte recorder.
+      # AUDIT_KAFKA_BROKERS configures the Kafka broker list for audit events.
       AUDIT_KAFKA_BROKERS: ${AUDIT_KAFKA_BROKERS:-}
       AUDIT_KAFKA_TOPIC: ${AUDIT_KAFKA_TOPIC:-audit.events.v1}
       AUDIT_KAFKA_CLIENT_ID: ${AUDIT_KAFKA_CLIENT_ID:-tack-audit-producer}
@@ -133,7 +122,6 @@ services:
       TACK_REPAIR_DIR: /var/lib/tack/repair
     secrets:
       - DATABASE_URL
-      - AUDIT_OPERATOR_DSN
       - OPENSEARCH_PASSWORD
       - OPENSEARCH_CURSOR_KEY
     volumes:
@@ -148,106 +136,9 @@ services:
       # Docker creates the host directory on the first start if it does not
       # exist.
       - /var/lib/tack/repair:/var/lib/tack/repair
-    # The app does not depend on the local yugabyte service. Deployed guests
-    # connect to the ledger on data guests using the rendered override's
-    # multi-host URL. The deploy starts the app after provision. Locally the
-    # app connects to the single node and restarts until it accepts connections.
-    #
-    # The app does not depend on the local fdb service either. Deployed guests
-    # connect to data guests using the cluster file's coordinator list. The
-    # owner guest does not run a store after phase 4; a dependency would start
-    # one (TACK-408). Locally the app restarts until the store answers.
-
-  yugabyte:
-    # Pinned to 2024.2.8.0-b85 to match the running production engine. The audit
-    # Kafka cutover must change only the audit pipeline, not the database engine:
-    # a deploy that bumped this image would perform an untested in-place
-    # major-version upgrade of the auth+audit database (TACK-330). The deliberate
-    # 2024.2.8.0 -> 2025.2.3.0 upgrade is the separate, QA-validated TACK-329.
-    #
-    # Use a permanent name as the engine identity, not a container address.
-    # The engine persists that identity in its catalog. Container address
-    # changes invalidate persisted addresses and prevent the engine from
-    # serving intact disk data. This caused a previous incident.
-    #
-    # The deploy renders docker-compose.override.yml; Compose merges it
-    # automatically. The override replaces hostname with the guest's node
-    # name and maps peer names to pinned guest addresses with extra_hosts.
-    # Peers connect on the published node ports. Compose replaces the complete
-    # command list. Change only the advertise and listen name; preserve the
-    # flagfile argument verbatim. Omitting it makes the tserver size its own
-    # resources (the 2026-08-05 S0). yugabyted requires matching listen and
-    # advertised addresses. hostname must resolve the node's name to an
-    # address the container can bind.
-    #
-    # The :ro bind-mount patches yugabyted's is_port_available. The upstream
-    # implementation through 2025.2.3.0 creates an AF_INET socket for a
-    # non-literal-v6 advertise_address and raises gaierror on this v6-only
-    # bridge before binding. yugabyte-overlay/yugabyted applies the AF_UNSPEC
-    # getaddrinfo iteration fix from upstream PR #23158.
-    # Follow AGENTS.md "YugabyteDB on the IPv6-only bridge" when refreshing
-    # the overlay for an image bump. x-yugabyte-image defines the tag.
-    image: *yugabyte_image
-    entrypoint: ["/sbin/tini", "--", "/usr/bin/env", "bash", "/opt/tack/yugabyte-entrypoint.sh"]
-    restart: unless-stopped
-    mem_limit: 10g
-    # hostname resolves the announced node name to this container's address.
-    # The deploy replaces this development value with the guest's node name.
-    hostname: yugabyte
-    # --base_dir selects the persistent volume below. Without it, yugabyted
-    # uses ~/var in the container overlay, and recreating the container deletes
-    # that data (2026-04-28 incident).
-    # flagfile passes tserver resource limits from yugabyte-overlay/tserver.flags
-    # to the tserver, one flag per line.
-    command:
-      - /home/yugabyte/bin/yugabyted
-      - start
-      - --daemon=false
-      - --base_dir=/home/yugabyte/var
-      - --advertise_address=yugabyte
-      - --listen=yugabyte
-      - --tserver_flags=flagfile=/home/yugabyte/tserver.flags
-    environment:
-      YSQL_DB: ${YUGABYTE_DB:?YUGABYTE_DB is required, set it in .env}
-      # yugabyted reads the superuser name and password only on the first
-      # start of an empty data directory. The deploy passes them for that
-      # start from the vault and renders neither into .env (TACK-554). A
-      # first start with an empty password creates the superuser with the
-      # engine's default password. On that first start the health check
-      # below logs in with the password, which yugabyted sets after the
-      # database accepts connections.
-      YSQL_USER: ${YUGABYTE_USER:-}
-      YSQL_PASSWORD_FILE: /run/secrets/YUGABYTE_PASSWORD
-    secrets:
-      - YUGABYTE_PASSWORD
-    ports:
-      - "5433:5433" # YSQL (Postgres-compatible)
-      - "7000:7000" # YugabyteDB master UI
-      - "9000:9000" # YugabyteDB tserver UI
-      # Peer nodes connect on these ports at the guest's pinned address.
-      - "7100:7100" # master peer traffic
-      - "9100:9100" # tserver peer traffic
-    volumes:
-      - yugabyte-data:/home/yugabyte/var
-      # Overlay patched yugabyted (upstream PR #23158). See header comment.
-      - /root/tack/yugabyte-overlay/yugabyted:/home/yugabyte/bin/yugabyted:ro
-      # Tserver resource bounds, one flag per line with the incident notes.
-      - /root/tack/yugabyte-overlay/tserver.flags:/home/yugabyte/tserver.flags:ro
-      - ./yugabyte-overlay/entrypoint.sh:/opt/tack/yugabyte-entrypoint.sh:ro
-      - ./yugabyte-overlay/healthcheck.sh:/opt/tack/yugabyte-healthcheck.sh:ro
-      - ./yugabyte-overlay/secret.sh:/opt/tack/yugabyte-secret.sh:ro
-      - ./yugabyte-overlay/healthcheck.sql:/opt/tack/yugabyte-healthcheck.sql:ro
-    healthcheck:
-      test: ["CMD", "/usr/bin/env", "bash", "/opt/tack/yugabyte-healthcheck.sh"]
-      interval: 10s
-      timeout: 10s
-      retries: 10
-      # The deploy waits for tablet bootstrap progress, not this informational
-      # status (TACK-488). The engine cannot stop gracefully. Every restart
-      # replays each tablet's open log segments before accepting SQL connections.
-      # This start period covers replay on a small node. A full node takes
-      # longer and reports unhealthy until replay ends and the next check passes.
-      start_period: 180s
+    # The app does not depend on local tidb or fdb services. Deployed guests
+    # connect to data guests using DATABASE_URL and the cluster file's
+    # coordinator list. Locally the app retries until the stores answer.
 
   tidb:
     image: *tidb_image
@@ -453,16 +344,16 @@ services:
       AUDIT_CONSUMER_GROUP_ID: ${AUDIT_CONSUMER_GROUP_ID:-tack-audit-projector}
       AUDIT_CONSUMER_BATCH_SIZE: ${AUDIT_CONSUMER_BATCH_SIZE:-256}
       AUDIT_CONSUMER_POLL_INTERVAL: ${AUDIT_CONSUMER_POLL_INTERVAL:-250ms}
-      AUDIT_CONSUMER_YUGABYTE_DSN_FILE: /run/secrets/AUDIT_CONSUMER_YUGABYTE_DSN
+      AUDIT_CONSUMER_TIDB_WRITER_DSN_FILE: /run/secrets/AUDIT_CONSUMER_TIDB_WRITER_DSN
+      AUDIT_CONSUMER_TIDB_PUBLISHER_DSN_FILE: /run/secrets/AUDIT_CONSUMER_TIDB_PUBLISHER_DSN
       AUDIT_CONSUMER_SIGNING_KEY_PATH: ${AUDIT_CONSUMER_SIGNING_KEY_PATH:-/etc/tack/audit-signing.pem}
       # Each notarization records the signing guest as its claimed origin
       # (TACK-437). The configs deploy renders the guest's inventory name;
       # an empty value selects the container hostname.
       AUDIT_CONSUMER_SIGNING_HOST: ${AUDIT_CONSUMER_SIGNING_HOST:-}
       # Set this to enable the FoundationDB operator relay. An unreadable
-      # configured cluster file prevents consumer startup and stops both the
-      # FoundationDB and YugabyteDB relays. Leave it unset on hosts without
-      # that mount to run only the YugabyteDB relay.
+      # configured cluster file prevents consumer startup and stops both relays.
+      # Leave it unset on hosts without that mount to run only the TiDB relay.
       FDB_CLUSTER_FILE: ${AUDIT_CONSUMER_FDB_CLUSTER_FILE:-}
       # The consumer requires ENV just as the app does and includes it in every
       # log line (TACK-263).
@@ -474,16 +365,16 @@ services:
       LOG_MAX_AGE_DAYS: ${LOG_MAX_AGE_DAYS:-0}
       LOG_MAX_SIZE_MB: ${LOG_MAX_SIZE_MB:-100}
     secrets:
-      - AUDIT_CONSUMER_YUGABYTE_DSN
+      - AUDIT_CONSUMER_TIDB_WRITER_DSN
+      - AUDIT_CONSUMER_TIDB_PUBLISHER_DSN
     volumes:
       - tack-logs:/var/log/tack
       - ${AUDIT_CONSUMER_SIGNING_KEY_PATH:-/etc/tack/audit-signing.pem}:${AUDIT_CONSUMER_SIGNING_KEY_PATH:-/etc/tack/audit-signing.pem}:ro
       # Writable: this process is a FoundationDB client too, and the client
       # library records a coordinator change in this file (TACK-408).
       - /etc/foundationdb:/etc/foundationdb
-    # The consumer does not depend on local yugabyte. Deployed guests connect
-    # to ledger data guests using the rendered multi-host DSN. The startup
-    # ping retries until the ledger answers, regardless of service start order.
+    # The consumer does not depend on local tidb. The startup ping retries
+    # until the ledger answers, regardless of service start order.
     depends_on:
       kafka:
         condition: service_started
@@ -500,13 +391,11 @@ services:
     network_mode: host
     environment:
       # tack-ops uses host networking to connect to services over loopback.
-      # Set DATABASE_URL in the host .env to a full DSN for 127.0.0.1:5433.
-      # The app's DSN targets yugabyte and cannot serve this container.
+      # Set DATABASE_URL in the host .env to a TiDB DSN for 127.0.0.1:4000.
       <<: *opensearch_environment
       OPENSEARCH_MAINTENANCE_USERNAME: ${OPENSEARCH_MAINTENANCE_USERNAME:-}
       OPENSEARCH_MAINTENANCE_PASSWORD_FILE: /run/secrets/OPENSEARCH_MAINTENANCE_PASSWORD
       DATABASE_URL_FILE: /run/secrets/TACK_OPS_DATABASE_URL
-      AUDIT_OPERATOR_DSN_FILE: /run/secrets/TACK_OPS_AUDIT_OPERATOR_DSN
       # The mounted secrets supply loopback DSNs for ledger reads and
       # redactions by the `audit query`, `audit get`, `audit export`, and
       # `audit redact-actor` host commands.
@@ -528,20 +417,6 @@ services:
       # a host's development setting and select inconsistent auth modes
       # within the stack (TACK-261).
       ENV: ${ENV:?ENV is required, set it in .env}
-      # The database that the backup dumps read. The dumps connect as
-      # tack_migrator with TACK_MIGRATOR_PASSWORD below.
-      YUGABYTE_DB: ${YUGABYTE_DB:?YUGABYTE_DB is required, set it in .env}
-      # `ops audit seed-roles` creates or rotates LOGIN audit roles and requires
-      # these passwords. Empty defaults permit unrelated commands, such as
-      # backup, to run without them.
-      AUDIT_WRITER_PASSWORD_FILE: /run/secrets/AUDIT_WRITER_PASSWORD
-      AUDIT_READER_PASSWORD_FILE: /run/secrets/AUDIT_READER_PASSWORD
-      AUDIT_REDACTOR_PASSWORD_FILE: /run/secrets/AUDIT_REDACTOR_PASSWORD
-      AUDIT_OPERATOR_PASSWORD_FILE: /run/secrets/AUDIT_OPERATOR_PASSWORD
-      # The application login's password, set by the same seed-roles run
-      # (TACK-180); the app service reads it inside its DATABASE_URL.
-      TACK_APP_PASSWORD_FILE: /run/secrets/TACK_APP_PASSWORD
-      TACK_MIGRATOR_PASSWORD_FILE: /run/secrets/TACK_MIGRATOR_PASSWORD
       # Object store for engine-native continuous backup. Read by the FDB
       # continuous backup path to build the blobstore destination URL.
       TACK_BACKUP_S3_ENDPOINT: ${TACK_BACKUP_S3_ENDPOINT:-}
@@ -549,23 +424,6 @@ services:
       TACK_BACKUP_S3_SECRET_ACCESS_KEY_FILE: /run/secrets/TACK_BACKUP_S3_SECRET_ACCESS_KEY
       TACK_BACKUP_S3_REGION: ${TACK_BACKUP_S3_REGION:-us-east-1}
       TACK_BACKUP_S3_BUCKET_MAIN: ${TACK_BACKUP_S3_BUCKET_MAIN:-tack-backups}
-      # Master quorum for the backup one-shot containers. The deploy renders
-      # the value from the ledger topology; the fallback is the dev single
-      # node, matching the compiled default.
-      TACK_BACKUP_YB_MASTER_ADDRESSES: ${TACK_BACKUP_YB_MASTER_ADDRESSES:-yugabyte:7100}
-      # The deploy maps ledger node names to guest addresses (TACK-460).
-      # SQL dumpers use the certificate's node name for encrypted connections.
-      # Unencrypted deployments leave this empty.
-      TACK_LEDGER_NODE_HOSTS: ${TACK_LEDGER_NODE_HOSTS:-}
-      # Backup tools (yb-admin, ysql_dump, ysql_dumpall) and the restore drill's
-      # temporary engine use the yugabyte service's image. The binary must not
-      # default this value: a 2025.2 default failed schema restoration against
-      # the 2024.2 cluster.
-      TACK_BACKUP_YB_IMAGE: *yugabyte_image
-      # Snapshot-export commands require these paths and fail when they are
-      # unset. Do not default them to another archive or restore location.
-      TACK_BACKUP_YB_ROCKSDB_DIR: ${TACK_BACKUP_YB_ROCKSDB_DIR:-}
-      TACK_BACKUP_YB_OVERLAY_PATH: ${TACK_BACKUP_YB_OVERLAY_PATH:-}
       # The first staleness-check run that detects an expired threshold emails
       # a plain explanation of the fault. An empty recipient disables mail
       # locally; the deploy renders the recipient address.
@@ -581,33 +439,15 @@ services:
       TACK_BACKUP_ALARM_PRIMARY_GRACE_SECONDS: ${TACK_BACKUP_ALARM_PRIMARY_GRACE_SECONDS:-90}
       # Forward the host's continuous-backup setting. Without it, the compiled
       # false default prevents `ops provision` from starting continuous backups
-      # and skips FDB restore and staleness checks even when the host .env
-      # enables them. The deploy installs the
-      # patched fdb.bash overlay; the drill mounts it in its temporary cluster.
-      # The overlay path must not default: an unset path must fail the drill,
-      # not mount an unrelated file.
+      # and skips FDB staleness checks even when the host .env enables them.
       TACK_BACKUP_FDB_CONTINUOUS: ${TACK_BACKUP_FDB_CONTINUOUS:-false}
       TACK_BACKUP_FDB_OVERLAY_PATH: ${TACK_BACKUP_FDB_OVERLAY_PATH:-}
-      # Ledger DSNs specify sslmode and the certificate authority path
-      # (TACK-460). Backup and snapshot commands pass these settings to the
-      # engine administration tool in one-shot containers. The tool requires
-      # its certificate directory flag to connect to an encrypted cluster.
-      TACK_LEDGER_TLS_ENABLED: ${TACK_LEDGER_TLS_ENABLED:-false}
-      TACK_LEDGER_CERTS_DIR: ${TACK_LEDGER_CERTS_DIR:-}
       # `ops deploy verify` checks running containers against this image tag.
       TACK_IMAGE_TAG: ${TACK_IMAGE_TAG:-latest}
     secrets:
       - TACK_OPS_DATABASE_URL
-      - TACK_LEDGER_SUPERUSER_DATABASE_URL
-      - TACK_OPS_AUDIT_OPERATOR_DSN
       - TACK_OPS_AUDIT_READER_DSN
       - TACK_OPS_AUDIT_REDACTOR_DSN
-      - AUDIT_WRITER_PASSWORD
-      - AUDIT_READER_PASSWORD
-      - AUDIT_REDACTOR_PASSWORD
-      - AUDIT_OPERATOR_PASSWORD
-      - TACK_APP_PASSWORD
-      - TACK_MIGRATOR_PASSWORD
       - TACK_BACKUP_S3_ACCESS_KEY_ID
       - TACK_BACKUP_S3_SECRET_ACCESS_KEY
       - OPENSEARCH_PASSWORD
@@ -622,10 +462,6 @@ services:
       # The staleness alarm reads this SMTP account file and sends SMTP itself.
       # The image does not include or execute msmtp.
       - /etc/msmtprc:/etc/msmtprc:ro
-      # Mount only the ledger's certificate directory for DSNs and one-shot
-      # containers, not all of /etc/tack. The adjacent audit signing key must
-      # remain unavailable to this container.
-      - ${TACK_LEDGER_CERTS_DIR:-/etc/tack/ledger-certs}:${TACK_LEDGER_CERTS_DIR:-/etc/tack/ledger-certs}:ro
       # The backup binary uses the Docker socket to manage temporary containers
       # on the local daemon. This exception applies only to short-lived
       # tack-ops; do not add it to the long-running app service.
@@ -647,7 +483,6 @@ services:
       # Every command loads the application login; these commands do not use
       # it to read auth tables.
       DATABASE_URL_FILE: /run/secrets/DATABASE_URL
-      AUDIT_OPERATOR_DSN_FILE: /run/secrets/AUDIT_OPERATOR_DSN
       AUDIT_READER_DSN_FILE: /run/secrets/AUDIT_READER_DSN
       AUDIT_KAFKA_BROKERS: ${AUDIT_KAFKA_BROKERS:-}
       AUDIT_KAFKA_TOPIC: ${AUDIT_KAFKA_TOPIC:-audit.events.v1}
@@ -659,48 +494,26 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-info}
     secrets:
       - DATABASE_URL
-      - AUDIT_OPERATOR_DSN
       - AUDIT_READER_DSN
     volumes:
       # Writable for the same coordinator-change reason as tack-ops (TACK-408).
       - /etc/foundationdb:/etc/foundationdb
-      - ${TACK_LEDGER_CERTS_DIR:-/etc/tack/ledger-certs}:${TACK_LEDGER_CERTS_DIR:-/etc/tack/ledger-certs}:ro
 
 secrets:
   DATABASE_URL:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/DATABASE_URL
-  AUDIT_WRITER_DSN:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_WRITER_DSN
-  AUDIT_OPERATOR_DSN:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_OPERATOR_DSN
   AUDIT_READER_DSN:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_READER_DSN
-  AUDIT_CONSUMER_YUGABYTE_DSN:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_CONSUMER_YUGABYTE_DSN
+  AUDIT_CONSUMER_TIDB_WRITER_DSN:
+    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_CONSUMER_TIDB_WRITER_DSN
+  AUDIT_CONSUMER_TIDB_PUBLISHER_DSN:
+    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_CONSUMER_TIDB_PUBLISHER_DSN
   TACK_OPS_DATABASE_URL:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_OPS_DATABASE_URL
-  TACK_LEDGER_SUPERUSER_DATABASE_URL:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_LEDGER_SUPERUSER_DATABASE_URL
-  TACK_OPS_AUDIT_OPERATOR_DSN:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_OPS_AUDIT_OPERATOR_DSN
   TACK_OPS_AUDIT_READER_DSN:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_OPS_AUDIT_READER_DSN
   TACK_OPS_AUDIT_REDACTOR_DSN:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_OPS_AUDIT_REDACTOR_DSN
-  AUDIT_WRITER_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_WRITER_PASSWORD
-  AUDIT_READER_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_READER_PASSWORD
-  AUDIT_REDACTOR_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_REDACTOR_PASSWORD
-  AUDIT_OPERATOR_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/AUDIT_OPERATOR_PASSWORD
-  TACK_APP_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_APP_PASSWORD
-  TACK_MIGRATOR_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_MIGRATOR_PASSWORD
-  YUGABYTE_PASSWORD:
-    file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/YUGABYTE_PASSWORD
   TACK_BACKUP_S3_ACCESS_KEY_ID:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/TACK_BACKUP_S3_ACCESS_KEY_ID
   TACK_BACKUP_S3_SECRET_ACCESS_KEY:
@@ -713,7 +526,6 @@ secrets:
     file: ${TACK_SECRETS_DIR:-/var/lib/tack/secrets}/OPENSEARCH_MAINTENANCE_PASSWORD
 
 volumes:
-  yugabyte-data:
   tidb-data:
   fdb-data:
   tack-logs:

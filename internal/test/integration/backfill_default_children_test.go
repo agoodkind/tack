@@ -97,7 +97,6 @@ func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 	}
 
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: backfillTransactionTimeout,

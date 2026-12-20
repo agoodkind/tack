@@ -16,12 +16,8 @@ import (
 )
 
 const (
-	// backupStalenessExportName identifies off-host distributed SQL exports.
-	backupStalenessExportName = "ledger-export"
 	// backupStalenessRehearsalName identifies restore drill success.
 	backupStalenessRehearsalName = "rehearsal"
-	// backupStalenessReplicationName identifies live replication health.
-	backupStalenessReplicationName = "replication"
 	// backupStalenessFDBName identifies the continuous backup's restorable point.
 	backupStalenessFDBName = "fdb-restorable"
 )

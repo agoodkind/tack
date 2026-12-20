@@ -189,7 +189,7 @@ func StartEmptyTiDB(t *testing.T) string {
 		t.Fatalf("start empty TiDB: %v", err)
 	}
 
-	removeLedgerAfterTest(t, started.name)
+	removeTiDBAfterTest(t, started.name)
 
 	dsnConfig := mysql.NewConfig()
 	dsnConfig.User = tidbAdminUser
@@ -259,4 +259,16 @@ func migrateTiDB(ctx context.Context, dsn string) error {
 	}
 
 	return nil
+}
+
+// removeTiDBAfterTest removes a single-test TiDB container when the test ends.
+func removeTiDBAfterTest(t *testing.T, containerName string) {
+	t.Helper()
+	t.Cleanup(func() {
+		cleanup, cancel := context.WithTimeout(context.Background(), provisionTimeout)
+		defer cancel()
+		if err := removeContainers(cleanup, []string{containerName}); err != nil {
+			t.Errorf("remove empty TiDB %s: %v", containerName, err)
+		}
+	})
 }

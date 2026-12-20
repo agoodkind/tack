@@ -61,7 +61,7 @@ func TestRuntimeAuditCommandOutcomes(t *testing.T) {
 			operatorID := uuid.Must(uuid.NewV7())
 			_, err := runOpsCommand(
 				t,
-				&config.Config{SQLBackend: config.SQLBackendTiDB},
+				&config.Config{},
 				pool,
 				"--execute",
 				"--operator-id",
@@ -290,7 +290,6 @@ func runRecordedMigrate(
 	process := exec.CommandContext(context.WithoutCancel(t.Context()), binary, arguments...)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
 		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+dsn,

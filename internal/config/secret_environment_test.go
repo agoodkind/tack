@@ -21,24 +21,26 @@ func writeSecret(t *testing.T, value string) string {
 }
 
 func TestLoadResolvesServiceSecretFilesWithoutExportingValues(t *testing.T) {
+	wantSearchValue := " fixture-value "
 	t.Setenv("DATABASE_URL", "")
-	t.Setenv("DATABASE_URL_FILE", writeSecret(t, "postgres://fixture\n"))
+	t.Setenv("DATABASE_URL_FILE", writeSecret(t, "root@tcp(tidb:4000)/tack\n"))
 	t.Setenv("OPENSEARCH_PASSWORD", "")
-	t.Setenv("OPENSEARCH_PASSWORD_FILE", writeSecret(t, " fixture-password \n"))
-	t.Setenv("AUDIT_WRITER_DSN", "")
-	t.Setenv("AUDIT_WRITER_DSN_FILE", writeSecret(t, "postgres://writer-fixture"))
+	t.Setenv("OPENSEARCH_PASSWORD_FILE", writeSecret(t, wantSearchValue+"\n"))
+	t.Setenv("AUDIT_READER_DSN", "")
+	t.Setenv("AUDIT_READER_DSN_FILE", writeSecret(t, "reader@tcp(tidb:4000)/tack"))
 
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	if cfg.DatabaseURL != "postgres://fixture" || cfg.SearchPassword != " fixture-password " ||
-		cfg.AuditWriterDSN != "postgres://writer-fixture" {
+	if cfg.DatabaseURL != "root@tcp(tidb:4000)/tack" ||
+		cfg.SearchPassword != wantSearchValue ||
+		cfg.AuditReaderDSN != "reader@tcp(tidb:4000)/tack" {
 		t.Fatal("configuration did not resolve the referenced values")
 	}
 
-	for _, name := range []string{"DATABASE_URL", "OPENSEARCH_PASSWORD", "AUDIT_WRITER_DSN"} {
+	for _, name := range []string{"DATABASE_URL", "OPENSEARCH_PASSWORD", "AUDIT_READER_DSN"} {
 		if os.Getenv(name) != "" {
 			t.Fatalf("loading configuration exported %s", name)
 		}
@@ -57,7 +59,7 @@ func TestLoadRejectsInvalidServiceSecretReferences(t *testing.T) {
 		t.Run(
 			scenario,
 			func(t *testing.T) {
-				t.Setenv("DATABASE_URL", "postgres://local-fixture")
+				t.Setenv("DATABASE_URL", "root@tcp(tidb:4000)/tack")
 				t.Setenv("OPENSEARCH_PASSWORD", "")
 				path := writeSecret(t, "fixture-must-not-appear-in-errors")
 				switch scenario {
@@ -90,14 +92,14 @@ func TestLoadRejectsInvalidServiceSecretReferences(t *testing.T) {
 }
 
 func TestLoadIgnoresMaintenanceSecret(t *testing.T) {
-	t.Setenv("DATABASE_URL", "postgres://local-fixture")
+	t.Setenv("DATABASE_URL", "root@tcp(tidb:4000)/tack")
 	t.Setenv("OPENSEARCH_MAINTENANCE_PASSWORD_FILE", filepath.Join(t.TempDir(), "unreadable"))
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatal("application configuration tried to read a maintenance secret")
 	}
 
-	if cfg.DatabaseURL != "postgres://local-fixture" {
+	if cfg.DatabaseURL != "root@tcp(tidb:4000)/tack" {
 		t.Fatal("application configuration changed its own database")
 	}
 

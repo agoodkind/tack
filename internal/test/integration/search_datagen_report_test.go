@@ -176,9 +176,6 @@ func verifyListsWarning(t *testing.T, cfg *config.Config, want datagen.SearchWar
 func runAuditedCommand(t *testing.T, cfg *config.Config, command ...string) ([]byte, error) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)

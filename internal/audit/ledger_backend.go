@@ -13,7 +13,6 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
 )
 
 var (
@@ -42,44 +41,23 @@ func NewTiDBReader(ctx context.Context, pool *sql.DB) (*Reader, error) {
 		return nil, tiDBReaderFailure(err)
 	}
 
-	return &Reader{pool: nil, tidb: pool}, nil
+	return &Reader{tidb: pool}, nil
 }
 
 type ledgerRows struct {
-	pgx.Row
-
-	postgres pgx.Rows
-	tidb     *sql.Rows
-}
-
-func (rows *ledgerRows) Next() bool {
-	if rows.tidb != nil {
-		return rows.tidb.Next()
-	}
-
-	return rows.postgres.Next()
+	*sql.Rows
 }
 
 func (rows *ledgerRows) Close() {
-	if rows.tidb != nil {
-		_ = rows.tidb.Close()
-
-		return
-	}
-
-	rows.postgres.Close()
+	_ = rows.Rows.Close()
 }
 
 func (rows *ledgerRows) Err() error {
-	if rows.tidb != nil {
-		return tiDBReaderFailure(rows.tidb.Err())
-	}
-
-	return sanitizeReaderError(rows.postgres.Err())
+	return tiDBReaderFailure(rows.Rows.Err())
 }
 
 func (r *Reader) configured() bool {
-	return r != nil && (r.pool != nil || r.tidb != nil)
+	return r != nil && r.tidb != nil
 }
 
 func (r *Reader) queryLedger(
@@ -91,22 +69,11 @@ func (r *Reader) queryLedger(
 		return nil, errReaderMissing
 	}
 
-	if r.tidb != nil {
-		query, arguments = bindTiDBLedgerQuery(query, arguments)
-	}
+	query, arguments = bindTiDBLedgerQuery(query, arguments)
 
 	values := make([]any, len(arguments))
 	for index, value := range arguments {
 		values[index] = value.Value
-	}
-
-	if r.tidb == nil {
-		rows, err := r.pool.Rows(r.pool.unsanitized.Query(ctx, query, values...))
-		if err != nil {
-			return nil, err
-		}
-
-		return &ledgerRows{Row: rows, postgres: rows, tidb: nil}, nil
 	}
 
 	rows, err := r.tidb.QueryContext(ctx, query, values...)
@@ -120,7 +87,7 @@ func (r *Reader) queryLedger(
 		return nil, tiDBReaderFailure(err)
 	}
 
-	return &ledgerRows{Row: rows, postgres: nil, tidb: rows}, nil
+	return &ledgerRows{Rows: rows}, nil
 }
 
 var (

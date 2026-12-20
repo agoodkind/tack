@@ -11,7 +11,6 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -51,7 +50,6 @@ func TestRuntimeAuditSeedFailedUserCreate(t *testing.T) {
 	)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+changeOnlyDSN(t, admin),
 		"AUDIT_OPERATOR_DSN="+tidbDSN,
 		"FDB_CLUSTER_FILE="+testenv.FoundationDB(t),

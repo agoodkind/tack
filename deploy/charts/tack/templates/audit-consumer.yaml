@@ -46,8 +46,6 @@ spec:
               value: {{ .Values.environment | quote }}
             - name: FDB_CLUSTER_FILE
               value: /etc/foundationdb/fdb.cluster
-            - name: TACK_SQL_BACKEND
-              value: "tidb"
             - name: AUDIT_CONSUMER_SIGNING_KEY_PATH
               value: /run/tack/audit-signing.pem
             - name: AUDIT_CONSUMER_METRICS_ADDR

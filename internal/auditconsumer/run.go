@@ -59,10 +59,6 @@ func Run(cfg config.AuditConsumerSettings) error {
 		return err
 	}
 
-	if opened.Pool != nil {
-		defer opened.Pool.Close()
-	}
-
 	relay, relayRecorder := opened.Relay, opened.Recorder
 
 	slog.InfoContext(

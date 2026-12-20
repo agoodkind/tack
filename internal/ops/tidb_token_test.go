@@ -27,7 +27,7 @@ func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	cfg := &config.Config{SQLBackend: config.SQLBackendTiDB, DatabaseURL: dsn}
+	cfg := &config.Config{DatabaseURL: dsn}
 	repositories, err := accounts.Open(ctx, cfg)
 	if err != nil {
 		t.Fatal(err)

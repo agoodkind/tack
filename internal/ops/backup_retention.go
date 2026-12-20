@@ -21,9 +21,8 @@ type BackupRetentionOptions struct {
 }
 
 type backupRetentionPlan struct {
-	Cutoff     time.Time            `json:"cutoff"`
-	LedgerRuns []string             `json:"ledger_runs"`
-	FDB        []retentionFDBAction `json:"foundationdb"`
+	Cutoff time.Time            `json:"cutoff"`
+	FDB    []retentionFDBAction `json:"foundationdb"`
 }
 
 func retentionCutoff(options BackupRetentionOptions) (time.Time, error) {
@@ -40,7 +39,7 @@ func planBackupRetention(
 	options BackupRetentionOptions,
 ) (backupRetentionPlan, error) {
 	cutoff, err := retentionCutoff(options)
-	plan := backupRetentionPlan{Cutoff: cutoff, LedgerRuns: nil, FDB: nil}
+	plan := backupRetentionPlan{Cutoff: cutoff, FDB: nil}
 	if err != nil {
 		return plan, err
 	}
@@ -50,11 +49,6 @@ func planBackupRetention(
 		return plan, errors.New(
 			"backup retention requires the S3 endpoint, bucket, access key, and secret key",
 		)
-	}
-
-	plan.LedgerRuns, err = planRetentionLedger(ctx, cfg, newBackupS3Client(cfg), cutoff)
-	if err != nil {
-		return plan, err
 	}
 
 	if cfg.BackupFDBContinuous {
@@ -128,38 +122,6 @@ func RunBackupRetention(
 
 	completed := 0
 
-	for _, run := range plan.LedgerRuns {
-		evidence := retentionEvidence{
-			Bucket:              cfg.BackupS3BucketMain,
-			Target:              ybSnapshotKeyPrefix(run),
-			Action:              "delete",
-			Cutoff:              plan.Cutoff,
-			DeletedObjects:      0,
-			RequestedObjects:    0,
-			Uncertain:           false,
-			ExpireBeforeVersion: 0,
-			Window:              nil,
-		}
-		err := retentionStep(
-			ctx,
-			steps,
-			evidence,
-			func() (int, error) {
-				return deleteRetentionPrefix(
-					ctx,
-					newBackupS3Client(cfg),
-					cfg.BackupS3BucketMain,
-					run,
-				)
-			},
-		)
-		if err != nil {
-			return retentionFailure(completed, err)
-		}
-
-		completed++
-	}
-
 	for _, action := range plan.FDB {
 		evidence := retentionEvidence{
 			Bucket:              cfg.BackupS3BucketMain,
@@ -203,11 +165,6 @@ func RunBackupRetention(
 
 func retentionFailure(completed int, err error) (audit.OutcomeDetails, error) {
 	outcome := audit.OutcomeFailed
-	var deletionError *retentionDeleteError
-	if errors.As(err, &deletionError) && deletionError.uncertain {
-		outcome = audit.OutcomeIncomplete
-	}
-
 	var partial *retentionPartialError
 	if completed > 0 || errors.As(err, &partial) {
 		outcome = audit.OutcomePartiallyCompleted

@@ -10,6 +10,10 @@ import (
 	"time"
 )
 
+// errRelayStopped signals that AfterProduce stopped the current batch after a
+// broker acknowledgment.
+var errRelayStopped = errors.New("relay stopped after broker acknowledgment")
+
 type tiDBRelayOutbox struct {
 	pool       *sql.DB
 	startGroup int16

@@ -202,9 +202,6 @@ func TestSearchLoadStopsAtMaxWallTime(t *testing.T) {
 func runSearchLoadCommand(t *testing.T, cfg *config.Config, flags ...string) ([]byte, error) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)

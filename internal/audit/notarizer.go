@@ -5,13 +5,10 @@ import (
 	"crypto/ed25519"
 	"database/sql"
 	"encoding/hex"
-	"errors"
-	"fmt"
 	"log/slog"
 	"sync/atomic"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
@@ -21,10 +18,8 @@ import (
 
 // Notarizer periodically signs an Ed25519 Merkle root of the per-shard chain
 // heads and inserts audit.notarizations. This checkpoint verifies earlier
-// chain history against the signed heads. The audit_writer_app role reads
-// chain heads and inserts notarizations under the migration grants.
+// chain history against the signed heads.
 type Notarizer struct {
-	pool   *pgxpool.Pool
 	tidb   *sql.DB
 	signer ed25519.PrivateKey
 	keyID  string
@@ -41,59 +36,12 @@ type Notarizer struct {
 type NotarizerConfig struct {
 	// SigningKeyPath selects a PEM-encoded Ed25519 private key. Generate it
 	// with `openssl genpkey -algorithm ed25519 -out audit-signing.pem`.
-	// The caller can disable notarization by omitting this configuration;
-	// NewNotarizer requires a nonempty path.
 	SigningKeyPath string
 	// SigningHost records an unsigned host claim for signer reports, not proof
 	// of origin (TACK-437). An empty value remains empty in storage.
 	SigningHost string
 	// Period is how often the notarizer runs. Defaults to 60s.
 	Period time.Duration
-}
-
-// NewNotarizer parses the signing key and connects via the audit_writer DSN.
-// The same role used by YBRecorder is reused; chain_heads + notarizations
-// are both writable by audit_writer per migration grants.
-func NewNotarizer(ctx context.Context, dsn string, cfg NotarizerConfig) (*Notarizer, error) {
-	if cfg.SigningKeyPath == "" {
-		return nil, errors.New("audit notarizer: SigningKeyPath required")
-	}
-
-	if dsn == "" {
-		return nil, errors.New("audit notarizer: AUDIT_WRITER_DSN required")
-	}
-
-	priv, keyID, err := loadEd25519Key(cfg.SigningKeyPath)
-	if err != nil {
-		return nil, err
-	}
-
-	pool, err := pgxpool.New(ctx, dsn)
-	if err != nil {
-		return nil, fmt.Errorf("audit notarizer pool: %w", err)
-	}
-
-	if err := pool.Ping(ctx); err != nil {
-		pool.Close()
-		return nil, fmt.Errorf("audit notarizer ping: %w", err)
-	}
-
-	period := cfg.Period
-	if period <= 0 {
-		period = 60 * time.Second
-	}
-
-	return &Notarizer{
-		pool:    pool,
-		tidb:    nil,
-		signer:  priv,
-		keyID:   keyID,
-		host:    cfg.SigningHost,
-		period:  period,
-		stop:    make(chan struct{}),
-		stopped: make(chan struct{}),
-		lastAt:  atomic.Int64{},
-	}, nil
 }
 
 // Start launches the notarizer loop. Idempotent calls return immediately.
@@ -137,9 +85,6 @@ func (n *Notarizer) Close() error {
 	}
 
 	<-n.stopped
-	if n.pool != nil {
-		n.pool.Close()
-	}
 
 	return nil
 }

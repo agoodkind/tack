@@ -80,15 +80,10 @@ func RegisterCommands(reg *clispec.Registry, f *cli.Factory) {
 	clispec.Register(reg, repairPreviewOp(f))
 	clispec.Register(reg, repairApplyOp(f))
 	clispec.Register(reg, repairReferenceUniquenessOp(f))
-	reg.AddHandwritten(clispec.HandwrittenCommand{
-		Group: auditOpsGroup,
-		Build: auditSeedRolesCommand,
-	})
 	clispec.Register(reg, auditDLQInspectOp(f))
 	clispec.Register(reg, auditDLQReplayOp(f))
 	clispec.Register(reg, auditConsumerOffsetsOp(f))
 	clispec.Register(reg, auditManifestPartsOp(f))
-	clispec.Register(reg, auditSchemaGuardProofOp(f))
 	clispec.Register(reg, authTokenCreateOp(f))
 	clispec.Register(reg, authTokenListOp(f))
 	clispec.Register(reg, authTokenRevokeOp(f))
@@ -99,21 +94,10 @@ func RegisterCommands(reg *clispec.Registry, f *cli.Factory) {
 	clispec.Register(reg, datagenSearchOp(f))
 	clispec.Register(reg, datagenSearchLoadOp(f))
 	clispec.Register(reg, datagenSearchMixedOp(f))
-	clispec.Register(reg, datagenLegacyLedgerRowOp(f))
 	clispec.Register(reg, datagenRepairOp(f))
 	reg.AddHandwritten(clispec.HandwrittenCommand{
 		Group: opsGroup,
 		Build: provisionCommand,
-	})
-	clispec.Register(reg, ledgerAuditBootstrapOp(f))
-	clispec.Register(reg, ledgerBootstrapWaitOp(f))
-	reg.AddHandwritten(clispec.HandwrittenCommand{
-		Group: ledgerGroup,
-		Build: ledgerNodePrepareCommand,
-	})
-	reg.AddHandwritten(clispec.HandwrittenCommand{
-		Group: ledgerGroup,
-		Build: ledgerNodeWaitCommand,
 	})
 	clispec.Register(reg, storeStatusOp(f))
 	clispec.Register(reg, storeSetRedundancyOp(f))
@@ -147,10 +131,6 @@ func RegisterCommands(reg *clispec.Registry, f *cli.Factory) {
 	clispec.Register(reg, orphanNodeBackfillOp(f))
 	clispec.Register(reg, nodeIntegrityBackfillOp(f))
 	clispec.Register(reg, parentRelationshipBackfillOp(f))
-	clispec.Register(reg, auditPartitionNamesBackfillOp(f))
-	clispec.Register(reg, tiDBLedgerCutoverOp(f))
-	clispec.Register(reg, tiDBCutoverPrepOp(f))
-	clispec.Register(reg, killtestSchemaBackfillOp(f))
 	registerBatchOps(reg, f)
 	reg.AddHandwritten(clispec.HandwrittenCommand{
 		Group: opsGroup,

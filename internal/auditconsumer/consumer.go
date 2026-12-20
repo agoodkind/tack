@@ -21,7 +21,6 @@ func newAuditRelay(
 	relayConfig := auditrelay.Config{
 		Brokers:               splitBrokers(cfg.Brokers),
 		Topic:                 cfg.Topic,
-		YugabyteDSN:           cfg.YugabyteDSN,
 		FDBClusterFile:        cfg.FDBClusterFile,
 		FDBTransactionTimeout: cfg.FDBTransactionTimeout,
 		PollInterval:          cfg.PollInterval,
@@ -30,14 +29,8 @@ func newAuditRelay(
 		AfterProduce:          nil,
 		AfterLeaseAcquired:    nil,
 	}
-	var opened auditrelay.Opened
-	var err error
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		opened, err = auditrelay.OpenTiDB(ctx, relayConfig, pool)
-	} else {
-		opened, err = auditrelay.Open(ctx, relayConfig)
-	}
 
+	opened, err := auditrelay.OpenTiDB(ctx, relayConfig, pool)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.relay_open_failed", slog.String("err", err.Error()))
 
@@ -74,23 +67,15 @@ func newAuditConsumer(
 		GroupID:         cfg.GroupID,
 		BatchSize:       cfg.BatchSize,
 		PollInterval:    cfg.PollInterval,
-		YugabyteDSN:     cfg.YugabyteDSN,
 		SigningKeyPath:  cfg.SigningKeyPath,
 		NotarizerPeriod: cfg.NotarizerPeriod,
 		SigningHost:     signingHost,
 		LagWarnMessages: cfg.LagWarnMessages,
 		SummaryEvery:    cfg.SummaryEvery,
-		PartitionPeriod: cfg.PartitionPeriod,
 		TopicRetention:  cfg.TopicRetention,
 	}
-	var consumer *audit.Consumer
-	var err error
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		consumer, err = audit.NewTiDBConsumer(ctx, consumerConfig, pool)
-	} else {
-		consumer, err = audit.NewConsumer(ctx, consumerConfig)
-	}
 
+	consumer, err := audit.NewTiDBConsumer(ctx, consumerConfig, pool)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.consumer_failed", slog.String("err", err.Error()))
 

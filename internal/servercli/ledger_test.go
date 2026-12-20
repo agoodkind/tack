@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -18,23 +17,19 @@ import (
 
 // TestAuditHostCommandsReadAndRedactWithinOneOrg runs audit get, query, and
 // redact-actor through Cobra against the test ledger. Separate logins inherit
-// only audit_reader or audit_redactor privileges to enforce deployed permissions.
+// only tack_audit_reader or tack_audit_redactor privileges to enforce deployed
+// permissions.
 func TestAuditHostCommandsReadAndRedactWithinOneOrg(t *testing.T) {
-	adminDSN := testenv.Ledger(t)
+	adminDSN := testenv.TiDB(t)
 	ctx := context.Background()
-	admin, err := pgxpool.New(ctx, adminDSN)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
-	readerDSN := auditLoginRoleDSN(t, admin, adminDSN, "audit_reader")
-	redactorDSN := auditLoginRoleDSN(t, admin, adminDSN, "audit_redactor")
+	admin := testenv.TiDBPool(t, adminDSN)
+	readerDSN := auditLoginRoleDSN(t, admin, adminDSN, "tack_audit_reader")
+	redactorDSN := auditLoginRoleDSN(t, admin, adminDSN, "tack_audit_redactor")
 
 	orgA, orgB, actor := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
-	eventA1 := recordActorEvent(t, admin, adminDSN, orgA, actor)
-	eventA2 := recordActorEvent(t, admin, adminDSN, orgA, actor)
-	eventB := recordActorEvent(t, admin, adminDSN, orgB, actor)
+	eventA1 := recordActorEvent(t, admin, orgA, actor, 1)
+	eventA2 := recordActorEvent(t, admin, orgA, actor, 2)
+	eventB := recordActorEvent(t, admin, orgB, actor, 1)
 
 	outbox := &recordingOutbox{}
 	output := &bytes.Buffer{}
@@ -48,7 +43,6 @@ func TestAuditHostCommandsReadAndRedactWithinOneOrg(t *testing.T) {
 		t.Helper()
 		output.Reset()
 		factory.SetAuditOutbox(outbox)
-		factory.SetAuditReads(audit.NewPoolReadLifecycle(admin))
 		root := buildRoot(factory)
 		root.SetContext(ctx)
 		root.SetArgs(

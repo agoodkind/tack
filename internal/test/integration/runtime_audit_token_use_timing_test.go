@@ -36,7 +36,7 @@ func TestRuntimeAuditTokenUseRequestPath(t *testing.T) {
 
 	cfg := publicConfig(t)
 	cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = testenv.Kafka(t), stack.topic
-	cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", false
+	cfg.AuditAllowUnrecorded = false
 	server := buildPublicServer(t, cfg, nil)
 
 	startPublicLedgerOn(t, server, stack)

@@ -54,7 +54,6 @@ func runBackfillCommand[Result any](
 ) error {
 	t.Helper()
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,

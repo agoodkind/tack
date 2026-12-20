@@ -50,7 +50,6 @@ type consumerOffsetsOutput struct {
 func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 	ctx := t.Context()
 	adminDSN := testenv.TiDB(t)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
@@ -60,7 +59,6 @@ func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 		t.Fatalf("load config: %v", err)
 	}
 
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditReaderDSN = readerLoginDSN(t, admin, adminDSN)
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.offsets-test-" + uuid.NewString()[:8]

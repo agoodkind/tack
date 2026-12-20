@@ -49,7 +49,6 @@ type strictSoakResult struct {
 func runStrictSoak(t *testing.T) strictSoakResult {
 	t.Helper()
 	ledgerDSN := testenv.TiDB(t)
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -57,10 +56,8 @@ func runStrictSoak(t *testing.T) strictSoakResult {
 		t.Fatalf("load config: %v", err)
 	}
 
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.DatagenAllowTarget = "local"
 	cfg.AuditKafkaBrokers = ""
-	cfg.AuditWriterDSN = ""
 	cfg.AuditAllowUnrecorded = true
 	cfg.SearchPublicEnabled = false
 	pool := testenv.TiDBPool(t, ledgerDSN)

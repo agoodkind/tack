@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/go-sql-driver/mysql"
-	"goodkind.io/tack/internal/config"
 )
 
 func TestBuildTiDBBreakGlassConfigEnforcesReadOnlySingleStatement(t *testing.T) {
@@ -47,8 +46,7 @@ func TestRunDBStatementTiDBRejectsInvalidDSN(t *testing.T) {
 
 	_, err := runDBStatement(
 		t.Context(),
-		config.SQLBackendTiDB,
-		"postgres://user:pass@localhost:5432/tack",
+		"postgres://invalid-for-mysql@localhost:5432/tack",
 		"SELECT 1",
 	)
 	if err == nil || !strings.Contains(err.Error(), "parse the database address") {
@@ -179,11 +177,7 @@ func TestTiDBBreakGlassErrorMappingAndTarget(t *testing.T) {
 		t.Fatal("dbStatementDenied(1064) = true, want false")
 	}
 
-	if got := dbBreakGlassTarget(config.SQLBackendTiDB); got != "tidb/database" {
-		t.Fatalf("dbBreakGlassTarget(tidb) = %q, want tidb/database", got)
-	}
-
-	if got := dbBreakGlassTarget(config.SQLBackendYugabyte); got != "yugabyte/database" {
-		t.Fatalf("dbBreakGlassTarget(yugabyte) = %q, want yugabyte/database", got)
+	if got := dbBreakGlassTarget(); got != "tidb/database" {
+		t.Fatalf("dbBreakGlassTarget() = %q, want tidb/database", got)
 	}
 }

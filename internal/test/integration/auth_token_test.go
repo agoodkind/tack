@@ -27,7 +27,6 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 	repos, err := accounts.Open(
 		env.Ctx,
 		&config.Config{
-			SQLBackend:  config.SQLBackendTiDB,
 			DatabaseURL: testenv.TiDB(t),
 		},
 	)
@@ -98,7 +97,6 @@ func TestAuthTokenIssueRefusesAnUnknownUser(t *testing.T) {
 	repos, err := accounts.Open(
 		env.Ctx,
 		&config.Config{
-			SQLBackend:  config.SQLBackendTiDB,
 			DatabaseURL: testenv.TiDB(t),
 		},
 	)

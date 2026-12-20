@@ -5,7 +5,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"maps"
 	"os"
 	"strings"
 	"testing"
@@ -45,40 +44,34 @@ func fixBackupStalenessClock(t *testing.T, now time.Time) {
 	t.Cleanup(func() { nowFunc = time.Now })
 }
 
-// unreachableBackupStalenessConfig supplies refused store and master
-// connections with a fresh local state directory. Undatable metrics count as stale.
+// unreachableBackupStalenessConfig supplies refused store connections
+// with a fresh local state directory. Undatable metrics count as stale.
 func unreachableBackupStalenessConfig(t *testing.T, recipient string) *config.Config {
 	t.Helper()
 	backupS3Attempts(t, 1)
 
 	return &config.Config{
-		BackupRoot:                           t.TempDir(),
-		BackupS3Endpoint:                     "http://127.0.0.1:1",
-		BackupS3AccessKey:                    "test-access", // gitleaks:allow test placeholder
-		BackupS3SecretKey:                    "test-secret", // gitleaks:allow test placeholder
-		BackupS3Region:                       "us-east-1",
-		BackupS3BucketMain:                   "tack-backups",
-		BackupYBMasterAddresses:              "127.0.0.1:7100",
-		BackupFDBContinuous:                  false,
-		BackupStalenessExportMaxSeconds:      129600,
-		BackupStalenessRehearsalMaxSeconds:   691200,
-		BackupStalenessReplicationMaxSeconds: 1800,
-		BackupStalenessFDBMaxSeconds:         7200,
-		BackupAlarmEmail:                     recipient,
+		BackupRoot:                         t.TempDir(),
+		BackupS3Endpoint:                   "http://127.0.0.1:1",
+		BackupS3AccessKey:                  "test-access", // gitleaks:allow test placeholder
+		BackupS3SecretKey:                  "test-secret", // gitleaks:allow test placeholder
+		BackupS3Region:                     "us-east-1",
+		BackupS3BucketMain:                 "tack-backups",
+		BackupFDBContinuous:                false,
+		BackupStalenessRehearsalMaxSeconds: 691200,
+		BackupStalenessFDBMaxSeconds:       7200,
+		BackupAlarmEmail:                   recipient,
 	}
 }
 
-// storedBackupStalenessConfig uses the fixture bucket, refused master
-// connections, explicit thresholds, and a test email recipient.
+// storedBackupStalenessConfig uses the fixture bucket, explicit thresholds,
+// and a test email recipient.
 func storedBackupStalenessConfig(t *testing.T, store *backupTestStore) *config.Config {
 	t.Helper()
 	cfg := store.config()
 	cfg.BackupRoot = t.TempDir()
-	cfg.BackupYBMasterAddresses = "127.0.0.1:7100"
 	cfg.BackupFDBContinuous = false
-	cfg.BackupStalenessExportMaxSeconds = 129600
 	cfg.BackupStalenessRehearsalMaxSeconds = 691200
-	cfg.BackupStalenessReplicationMaxSeconds = 1800
 	cfg.BackupStalenessFDBMaxSeconds = 7200
 	cfg.BackupAlarmEmail = "backups@example.test"
 
@@ -152,18 +145,12 @@ func TestBackupStalenessAlarmMailsOncePerFault(t *testing.T) {
 		t.Fatal("state must record accepted email")
 	}
 
-	for _, name := range []string{
-		backupStalenessExportName,
-		backupStalenessRehearsalName,
-		backupStalenessReplicationName,
-	} {
-		if _, ok := alarmed[name]; !ok {
-			t.Errorf("state does not record fault %s: %v", name, alarmed)
-		}
+	if _, ok := alarmed[backupStalenessRehearsalName]; !ok {
+		t.Errorf("state does not record fault %s: %v", backupStalenessRehearsalName, alarmed)
 	}
 
-	if len(alarmed) != 3 {
-		t.Errorf("recorded faults = %d, want all 3 observed metrics: %v", len(alarmed), alarmed)
+	if len(alarmed) != 1 {
+		t.Errorf("recorded faults = %d, want 1 observed metric: %v", len(alarmed), alarmed)
 	}
 
 	message := captured.messages[0]
@@ -186,25 +173,8 @@ func TestBackupStalenessAlarmMailsAgainAfterAClear(t *testing.T) {
 	now := time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC)
 	fixBackupStalenessClock(t, now)
 	captured := captureBackupAlarmSends(t, nil)
-	objects := ybExportRunObjects(
-		t,
-		"20260829T100000Z",
-		newYBSnapshotManifest(
-			"20260829T100000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
-		),
-	)
-	objects[backupStatusKey(backupStalenessReplicationName)] = marshalBackupStatusMarker(
-		t,
-		now.Add(-10*time.Minute),
-		"0 dead nodes, 0 under-replicated tablets",
-	)
-	store := newBackupTestStore(t, objects)
+	store := newBackupTestStore(t, nil)
 	cfg := storedBackupStalenessConfig(t, store)
-	seesHealthyCluster(t, cfg)
 	rehearsalKey := backupStatusKey(backupStalenessRehearsalName)
 	freshRehearsal := marshalBackupStatusMarker(
 		t,
@@ -283,7 +253,7 @@ func TestBackupStalenessAlarmRetriesAnUnsentMail(t *testing.T) {
 		t.Fatalf("the next run must retry delivery, attempts = %d", len(captured.messages))
 	}
 
-	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 3 {
+	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 1 {
 		t.Fatalf("state must record acceptance, found = %v state = %v", found, alarmed)
 	}
 
@@ -321,40 +291,20 @@ func TestBackupStalenessAlarmSkipsDeliveryWithoutRecipient(t *testing.T) {
 }
 
 // TestBackupStalenessCheckSkipsEmailForFreshMetrics checks fresh report output
-// without an alarm email against complete export and marker fixtures.
+// without an alarm email against a fresh rehearsal marker fixture.
 func TestBackupStalenessCheckSkipsEmailForFreshMetrics(t *testing.T) {
 	now := time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC)
 	fixBackupStalenessClock(t, now)
 	captured := captureBackupAlarmSends(t, nil)
 
-	objects := ybExportRunObjects(
-		t,
-		"20260829T100000Z",
-		newYBSnapshotManifest(
-			"20260829T100000Z",
-			"snap-1",
-			"tack",
-			[]string{"yb1"},
-			ybTestArtifactNames(),
+	objects := map[string][]byte{
+		backupStatusKey(backupStalenessRehearsalName): marshalBackupStatusMarker(
+			t,
+			now.Add(-6*time.Hour),
+			"restore drill passed every leg",
 		),
-	)
-	maps.Copy(
-		objects,
-		map[string][]byte{
-			backupStatusKey(backupStalenessRehearsalName): marshalBackupStatusMarker(
-				t,
-				now.Add(-6*time.Hour),
-				"restore drill passed every leg",
-			),
-			backupStatusKey(backupStalenessReplicationName): marshalBackupStatusMarker(
-				t,
-				now.Add(-10*time.Minute),
-				"0 dead nodes, 0 under-replicated tablets",
-			),
-		},
-	)
+	}
 	cfg := storedBackupStalenessConfig(t, newBackupTestStore(t, objects))
-	seesHealthyCluster(t, cfg)
 
 	var out bytes.Buffer
 	if err := RunBackupStalenessCheck(context.Background(), cfg, &out); err != nil {

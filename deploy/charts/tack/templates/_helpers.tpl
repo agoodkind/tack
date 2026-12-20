@@ -34,16 +34,6 @@ app.kubernetes.io/component: {{ .component | quote }}
 {{- end }}
 - name: foundationdb
   emptyDir: {}
-{{- with .Values.ledgerCa }}
-{{- if .configMap }}
-- name: ledger-ca
-  configMap:
-    name: {{ .configMap | quote }}
-    items:
-      - key: {{ default "ca.crt" .key | quote }}
-        path: ca.crt
-{{- end }}
-{{- end }}
 {{- end -}}
 
 {{- define "tack.commonMounts" -}}
@@ -52,13 +42,6 @@ app.kubernetes.io/component: {{ .component | quote }}
   readOnly: true
 - name: foundationdb
   mountPath: /etc/foundationdb
-{{- with .Values.ledgerCa }}
-{{- if .configMap }}
-- name: ledger-ca
-  mountPath: /etc/tack/ledger-certs
-  readOnly: true
-{{- end }}
-{{- end }}
 {{- end -}}
 
 {{- define "tack.secretVolume" -}}

@@ -37,7 +37,6 @@ func OpenTiDB(ctx context.Context, cfg Config, pool *sql.DB) (Opened, error) {
 		ctx,
 		audit.RelayConfig{
 			Recorder:           recorder,
-			Yugabyte:           nil,
 			FoundationDB:       outbox,
 			PollInterval:       cfg.PollInterval,
 			BatchSize:          cfg.BatchSize,
@@ -55,5 +54,5 @@ func OpenTiDB(ctx context.Context, cfg Config, pool *sql.DB) (Opened, error) {
 		)
 	}
 
-	return Opened{Relay: relay, Pool: nil, Recorder: recorder}, nil
+	return Opened{Relay: relay, Recorder: recorder}, nil
 }

@@ -12,18 +12,7 @@ import (
 )
 
 func openAuditRedactor(ctx context.Context, cfg *config.Config) (*audit.Redactor, error) {
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		return openTiDBRedactor(ctx, cfg.AuditRedactorDSN)
-	}
-
-	redactor, err := audit.NewRedactor(ctx, cfg.AuditRedactorDSN)
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.redactor_connection_failed", slog.Any("err", err))
-
-		return nil, fmt.Errorf("open audit redactor: %w", err)
-	}
-
-	return redactor, nil
+	return openTiDBRedactor(ctx, cfg.AuditRedactorDSN)
 }
 
 func openTiDBRedactor(ctx context.Context, dsn string) (*audit.Redactor, error) {

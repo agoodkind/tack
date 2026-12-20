@@ -8,10 +8,15 @@ import (
 	"log/slog"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
+)
+
+const (
+	mysqlDBAccessDenied = 1044
+	mysqlAccessDenied   = 1045
 )
 
 func runAfterCreatingAuditInfrastructure(
@@ -59,12 +64,12 @@ func runAfterCreatingAuditInfrastructure(
 }
 
 func isAuthenticationFailure(err error) bool {
-	var pgErr *pgconn.PgError
-	if !errors.As(err, &pgErr) {
+	var mysqlErr *mysql.MySQLError
+	if !errors.As(err, &mysqlErr) {
 		return false
 	}
 
-	return pgErr.Code == "28P01" || pgErr.Code == "28000"
+	return mysqlErr.Number == mysqlAccessDenied || mysqlErr.Number == mysqlDBAccessDenied
 }
 
 func withIntentStartedAt(

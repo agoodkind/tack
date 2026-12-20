@@ -51,7 +51,7 @@ func TestSearchDatagenProductionGuard(t *testing.T) {
 	unmarked.DatagenAllowTarget = ""
 	production := *fixture.Config
 	production.DatagenAllowTarget = "qa"
-	production.AuditWriterDSN = "postgres://writer@tack.home.goodkind.io:5433/yugabyte"
+	production.AuditReaderDSN = "reader@tcp(tack.home.goodkind.io:4000)/tack"
 	scale, err := datagen.ParseScale("small")
 	if err != nil {
 		t.Fatalf("parse scale: %v", err)

@@ -8,29 +8,21 @@ import (
 
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 )
 
-// OpenAuditReader connects with the configured ledger reader role.
+// OpenAuditReader connects with the configured TiDB ledger reader role.
 //
-// OpenAuditReader uses the same backend selection as the server. The caller
-// closes the returned reader after processing the results.
+// The caller closes the returned reader after processing the results.
+// If AUDIT_READER_DSN is empty, OpenAuditReader fails instead of using
+// DATABASE_URL.
 //
-//   - With TACK_SQL_BACKEND=tidb, AUDIT_READER_DSN must use the MySQL
-//     DSN format.
-//   - With TACK_SQL_BACKEND=yugabyte, AUDIT_READER_DSN must use the
-//     PostgreSQL DSN format.
-//   - If AUDIT_READER_DSN is empty, OpenAuditReader fails instead of using
-//     DATABASE_URL.
+//	reader, err := factory.OpenAuditReader(ctx)
+//	if err != nil {
+//		return err
+//	}
+//	defer reader.Close()
 func (f *Factory) OpenAuditReader(ctx context.Context) (*audit.Reader, error) {
-	var reader *audit.Reader
-	var err error
-	if f.Cfg.SQLBackend == config.SQLBackendTiDB {
-		reader, err = openTiDBReader(ctx, f.Cfg.AuditReaderDSN)
-	} else {
-		reader, err = audit.NewReader(ctx, f.Cfg.AuditReaderDSN)
-	}
-
+	reader, err := openTiDBReader(ctx, f.Cfg.AuditReaderDSN)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.reader_open_failed", slog.Any("err", err))
 

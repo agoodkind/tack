@@ -58,7 +58,6 @@ func TestDefaultChildrenBackfillUsesRelationships(t *testing.T) {
 	}
 
 	configuration := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,

@@ -200,7 +200,6 @@ func TestRuntimeAuditLegacyDeadLetterReplay(t *testing.T) {
 				pipeline := newPartsPipeline(t)
 				pipeline.startConsumer(t)
 				cfg := &config.Config{
-					SQLBackend:               config.SQLBackendTiDB,
 					AuditReaderDSN:           testenv.TiDB(t),
 					AuditKafkaBrokers:        pipeline.brokers,
 					AuditKafkaTopic:          pipeline.topic,

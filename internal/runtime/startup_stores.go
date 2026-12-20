@@ -20,12 +20,10 @@ func openRuntimeStores(
 		return nil, fmt.Errorf("open FoundationDB stores: %w", err)
 	}
 
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		if err := stores.RequireRevisionAudit(ctx); err != nil {
-			slog.ErrorContext(ctx, "server.tidb_cutover_required", slog.Any("err", err))
+	if err := stores.RequireRevisionAudit(ctx); err != nil {
+		slog.ErrorContext(ctx, "server.tidb_cutover_required", slog.Any("err", err))
 
-			return nil, fmt.Errorf("check the TiDB cutover: %w", err)
-		}
+		return nil, fmt.Errorf("check the TiDB cutover: %w", err)
 	}
 
 	return stores, nil

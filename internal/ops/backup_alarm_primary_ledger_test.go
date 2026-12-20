@@ -68,22 +68,57 @@ func (l *blockingLedger) StreamQuery(
 func (*blockingLedger) Close() {}
 
 // systemLedger supplies operator rows while exercising the deputy's production
-// query with a substituted database pool.
-type systemLedger struct{ *restoredLedger }
+// query with a substituted ledger reader.
+type systemLedger struct {
+	rowsByOrg map[uuid.UUID][]audit.Row
+	served    map[uuid.UUID]int
+}
 
-func (systemLedger) Close() {}
+func (l *systemLedger) StreamQuery(
+	_ context.Context,
+	filter audit.QueryFilter,
+	visit audit.RowVisitor,
+) error {
+	l.served[filter.OrgID]++
+
+	for _, row := range l.rowsByOrg[filter.OrgID] {
+		if filter.ActorID != uuid.Nil && row.ActorID != filter.ActorID {
+			continue
+		}
+
+		if filter.Action != "" && row.Action != filter.Action {
+			continue
+		}
+
+		if !filter.Oldest.IsZero() && row.EventTime.Before(filter.Oldest) {
+			continue
+		}
+
+		if !filter.Latest.IsZero() && row.EventTime.After(filter.Latest) {
+			continue
+		}
+
+		if err := visit(row); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (*systemLedger) Close() {}
 
 // installSystemLedger supplies the system-org fixture for ledger opening and
 // returns its read counters for assertions.
-func installSystemLedger(t *testing.T, rows ...audit.Row) *restoredLedger {
+func installSystemLedger(t *testing.T, rows ...audit.Row) *systemLedger {
 	t.Helper()
-	ledger := &restoredLedger{
+	ledger := &systemLedger{
 		rowsByOrg: map[uuid.UUID][]audit.Row{audit.SystemOrgID(): rows},
 		served:    map[uuid.UUID]int{},
 	}
 	previous := backupAlarmLedgerOpenFunc
 	backupAlarmLedgerOpenFunc = func(context.Context, *config.Config) (backupAlarmLedger, error) {
-		return systemLedger{ledger}, nil
+		return ledger, nil
 	}
 	t.Cleanup(func() { backupAlarmLedgerOpenFunc = previous })
 
@@ -173,7 +208,7 @@ func TestBackupStalenessDeputyDefersWhileThePrimaryRuns(t *testing.T) {
 		}
 
 		if !strings.Contains(logs, "msg=backup.staleness.alarm_deferred") ||
-			!strings.Contains(logs, backupStalenessExportName) ||
+			!strings.Contains(logs, backupStalenessRehearsalName) ||
 			!strings.Contains(logs, "primary="+primaryService) ||
 			!strings.Contains(logs, "primary_seen_at=2026-09-05T03:53:00") {
 			t.Fatalf(
@@ -212,7 +247,7 @@ func TestBackupStalenessDeputyMailsWhenThePrimaryHasNotRun(t *testing.T) {
 		t.Fatalf("missing-primary logs must include service and window:\n%s", logs)
 	}
 
-	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 3 {
+	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 1 {
 		t.Fatalf("state must record accepted email, found = %v state = %v", found, alarmed)
 	}
 
@@ -256,7 +291,7 @@ func TestBackupStalenessDeputyMailsWhenTheLedgerCannotBeRead(t *testing.T) {
 	fixBackupStalenessClock(t, time.Date(2026, 9, 5, 4, 0, 0, 0, time.UTC))
 	captured := captureBackupAlarmSends(t, nil)
 	cfg := deputyBackupStalenessConfig(t, primaryService)
-	cfg.AuditReaderDSN = "postgres://tack_audit_reader:unused@127.0.0.1:1/tack?sslmode=disable" // gitleaks:allow test placeholder
+	cfg.AuditReaderDSN = "tack_audit_reader@tcp(127.0.0.1:1)/tack?timeout=1s"
 
 	logs := runStaleDeputyCheck(t, cfg)
 	if len(captured.messages) != 1 {
@@ -268,11 +303,11 @@ func TestBackupStalenessDeputyMailsWhenTheLedgerCannotBeRead(t *testing.T) {
 
 	if !strings.Contains(logs, "msg=backup.staleness.primary_not_seen") ||
 		!strings.Contains(logs, "err=") ||
-		!strings.Contains(logs, "read the primary's runs from the ledger") {
+		!strings.Contains(logs, "connection refused") {
 		t.Fatalf("logs must report unreadable ledger details:\n%s", logs)
 	}
 
-	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 3 {
+	if alarmed, found := alarmedBackupMetrics(t, cfg); !found || len(alarmed) != 1 {
 		t.Fatalf("state must record accepted email, found = %v state = %v", found, alarmed)
 	}
 }

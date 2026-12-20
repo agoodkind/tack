@@ -168,6 +168,10 @@ func nullStringCells(values []sql.NullString) []*string {
 	return cells
 }
 
+const (
+	dbReadOnlySQLState = "25006"
+)
+
 func isTiDBReadOnlyError(err error) bool {
 	mysqlErr, ok := errors.AsType[*mysql.MySQLError](err)
 	if !ok {

@@ -12,7 +12,6 @@ import (
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/migrations"
 )
 
 // provisionSeedDeferredCode is the error code of a provision run that
@@ -78,18 +77,13 @@ func runProvisionRecorded(
 		return details, err
 	}
 
-	if _, details, err := schemastatus.ApplyRecorded(
+	if _, details, err := schemastatus.ApplyTiDBRecorded(
 		ctx,
 		cfg.DatabaseURL,
-		migrations.FS,
 		schemastatus.Guard{ExpectFrom: 0, To: 0},
 		steps,
 	); err != nil {
 		return details, fmt.Errorf("provision migrate: %w", err)
-	}
-
-	if details, err := runAuditSeedRolesRecorded(ctx, cfg, steps); err != nil {
-		return details, fmt.Errorf("provision seed roles: %w", err)
 	}
 
 	if cfg.BackupFDBContinuous {

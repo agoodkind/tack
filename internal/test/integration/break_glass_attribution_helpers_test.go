@@ -152,7 +152,6 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,
-			Yugabyte:     nil,
 			FoundationDB: nil,
 			PollInterval: attributionPollInterval,
 			BatchSize:    64,

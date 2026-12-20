@@ -40,11 +40,11 @@ func NewTiDBRedactor(ctx context.Context, pool *sql.DB) (*Redactor, error) {
 		return nil, tiDBRedactionError(err)
 	}
 
-	return &Redactor{pool: nil, tidb: pool}, nil
+	return &Redactor{tidb: pool}, nil
 }
 
 func (r *Redactor) configured() bool {
-	return r != nil && (r.pool != nil || r.tidb != nil)
+	return r != nil && r.tidb != nil
 }
 
 func (r *Redactor) querySubjectRefs(
@@ -52,19 +52,6 @@ func (r *Redactor) querySubjectRefs(
 	organizationID uuid.UUID,
 	subjectID uuid.UUID,
 ) (*ledgerRows, error) {
-	if r.tidb == nil {
-		const query = "SELECT pii_ref FROM audit.pii WHERE org_id = $1 AND subject_id = $2"
-		rows, err := r.pool.Query(ctx, query, organizationID, subjectID)
-		if err != nil {
-			return nil, logAuditStorageFailure(
-				ctx,
-				fmt.Errorf("query YugabyteDB subject references: %w", err),
-			)
-		}
-
-		return &ledgerRows{Row: rows, postgres: rows, tidb: nil}, nil
-	}
-
 	const query = "SELECT pii_ref FROM audit.pii WHERE org_id = ? AND subject_id = ?"
 	rows, err := r.tidb.QueryContext(ctx, query, organizationID[:], subjectID[:])
 	if err != nil {
@@ -77,7 +64,7 @@ func (r *Redactor) querySubjectRefs(
 		return nil, tiDBRedactionError(err)
 	}
 
-	return &ledgerRows{Row: rows, postgres: nil, tidb: rows}, nil
+	return &ledgerRows{Rows: rows}, nil
 }
 
 func (r *Redactor) tiDBRefBatches(

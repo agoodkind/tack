@@ -1,23 +1,22 @@
 package ops
 
 import (
-	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
-// TestFDBRestoreCommandRejectsSubsecondTarget checks refusal of fractional
+// TestFDBRestoreTimestampArgRejectsSubsecondTarget checks refusal of fractional
 // seconds and an error that includes the required whole-second format.
-func TestFDBRestoreCommandRejectsSubsecondTarget(t *testing.T) {
+func TestFDBRestoreTimestampArgRejectsSubsecondTarget(t *testing.T) {
 	target := time.Date(2026, 8, 30, 1, 5, 0, 900000000, time.UTC)
-	got, err := fdbRestoreCommand(drillDestURL, &target)
+	got, err := fdbRestoreTimestampArg(target)
 	if err == nil {
-		t.Fatalf("restore command accepted a subsecond target: %q", got)
+		t.Fatalf("fdbRestoreTimestampArg accepted a subsecond target: %q", got)
 	}
 
-	if got != nil {
-		t.Fatalf("refused target returned a command: %q", got)
+	if got != "" {
+		t.Fatalf("refused target returned a timestamp: %q", got)
 	}
 
 	for _, want := range []string{
@@ -105,29 +104,20 @@ func TestParseFDBTargetTimeRejectsSubsecondInput(t *testing.T) {
 	}
 }
 
-// TestParseFDBTargetTimeUsesExplicitZeroTarget distinguishes an explicit zero
-// time from an absent target. Only an absent target selects the latest data.
-func TestParseFDBTargetTimeUsesExplicitZeroTarget(t *testing.T) {
+// TestParseFDBTargetTimeAcceptsExplicitZeroTarget checks that an explicit zero
+// instant parses and renders as a valid whole-second FoundationDB timestamp.
+func TestParseFDBTargetTimeAcceptsExplicitZeroTarget(t *testing.T) {
 	parsed, err := parseFDBTargetTime("0001-01-01T00:00:00Z")
 	if err != nil {
 		t.Fatalf("parseFDBTargetTime with an explicit zero time: %v", err)
 	}
 
-	latest, err := fdbRestoreCommand(drillDestURL, nil)
+	rendered, err := fdbRestoreTimestampArg(parsed)
 	if err != nil {
-		t.Fatalf("fdbRestoreCommand without a target: %v", err)
+		t.Fatalf("fdbRestoreTimestampArg with an explicit zero time: %v", err)
 	}
 
-	explicit, err := fdbRestoreCommand(drillDestURL, &parsed)
-	if err != nil {
-		t.Fatalf("fdbRestoreCommand with an explicit zero time: %v", err)
-	}
-
-	if slices.Equal(explicit, latest) {
-		t.Fatalf("explicit zero target selected the latest-data restore: %q", explicit)
-	}
-
-	if !slices.Contains(explicit, "0001/01/01.00:00:00+0000") {
-		t.Fatalf("restore command does not include the explicit zero target: %q", explicit)
+	if rendered != "0001/01/01.00:00:00+0000" {
+		t.Fatalf("rendered timestamp = %q, want 0001/01/01.00:00:00+0000", rendered)
 	}
 }

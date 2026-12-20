@@ -1,5 +1,5 @@
 // Package auditrelay builds the relay that the audit-consumer runs. The relay
-// reads the FoundationDB and YugabyteDB operator outboxes and produces each
+// reads the FoundationDB and TiDB operator outboxes and produces each
 // event to the Kafka audit topic.
 package auditrelay
 
@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
@@ -22,9 +21,6 @@ type Config struct {
 	Brokers []string
 	// Topic is the Kafka audit topic.
 	Topic string
-	// YugabyteDSN is the connection string for the pool that reads the
-	// YugabyteDB operator outbox.
-	YugabyteDSN string
 	// FDBClusterFile enables the FoundationDB operator outbox reader when its
 	// value is nonempty.
 	FDBClusterFile string
@@ -35,11 +31,11 @@ type Config struct {
 	PollInterval time.Duration
 	// BatchSize limits the number of entries in each outbox read.
 	BatchSize int
-	// LeaseDuration sets the FoundationDB relay lease duration. Open uses
+	// LeaseDuration sets the FoundationDB relay lease duration. OpenTiDB uses
 	// DefaultLeaseDuration when the value is not positive.
 	LeaseDuration time.Duration `exhaustruct:"optional"`
 	// AfterProduce runs after each broker acknowledgment when set. An error stops
-	// the batch before the relay deletes the current YugabyteDB row or clears the
+	// the batch before the relay deletes the current TiDB row or clears the
 	// current FoundationDB batch. Production does not set this test callback.
 	AfterProduce func(ctx context.Context, eventID uuid.UUID) error `exhaustruct:"optional"`
 	// AfterLeaseAcquired runs when the relay acquires the FoundationDB relay
@@ -52,14 +48,12 @@ type Config struct {
 // Config.LeaseDuration is not positive.
 const DefaultLeaseDuration = 10 * time.Second
 
-// Opened contains an initialized Relay (*audit.Relay) and the YugabyteDB Pool
-// and Kafka Recorder that Relay uses. The caller starts Relay, later closes
-// Relay, and then closes Pool. Relay.Close also closes Recorder.
+// Opened contains an initialized Relay (*audit.Relay) and the Kafka Recorder
+// that Relay uses. The caller starts Relay and later closes Relay, which also
+// closes Recorder.
 type Opened struct {
 	// Relay drains both operator outboxes.
 	Relay *audit.Relay
-	// Pool reads the YugabyteDB operator outbox.
-	Pool *pgxpool.Pool
 	// Recorder produces the relayed events to Kafka.
 	Recorder *audit.KafkaRecorder
 }
@@ -158,76 +152,6 @@ func (s foundationDBOutbox) ClearThroughPublished(
 	}
 
 	return nil
-}
-
-// Open builds the relay from cfg. Tests and cmd/audit-consumer use this
-// function.
-func Open(ctx context.Context, cfg Config) (Opened, error) {
-	none := Opened{Relay: nil, Pool: nil, Recorder: nil}
-	pool, err := pgxpool.New(ctx, cfg.YugabyteDSN)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit_consumer.relay_yugabyte_pool_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return none, fmt.Errorf("new relay Yugabyte pool: %w", err)
-	}
-
-	var relayFoundationDB audit.FoundationDBOutbox
-	if cfg.FDBClusterFile != "" {
-		var storesErr error
-		relayFoundationDB, storesErr = openFoundationDBOutbox(cfg)
-		if storesErr != nil {
-			pool.Close()
-			slog.ErrorContext(
-				ctx,
-				"audit_consumer.relay_foundationdb_open_failed",
-				slog.String("err", storesErr.Error()),
-			)
-
-			return none, fmt.Errorf("open relay FoundationDB stores: %w", storesErr)
-		}
-	}
-
-	recorder, err := newRelayRecorder(cfg)
-	if err != nil {
-		pool.Close()
-		slog.ErrorContext(
-			ctx,
-			"audit_consumer.relay_recorder_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return none, fmt.Errorf("new relay recorder: %w", err)
-	}
-
-	relay, err := audit.NewRelay(audit.RelayConfig{
-		Recorder:           recorder,
-		Yugabyte:           audit.NewPoolOutbox(pool),
-		FoundationDB:       relayFoundationDB,
-		PollInterval:       cfg.PollInterval,
-		BatchSize:          cfg.BatchSize,
-		AfterProduce:       cfg.AfterProduce,
-		AfterLeaseAcquired: cfg.AfterLeaseAcquired,
-	})
-	if err != nil {
-		pool.Close()
-		if closeErr := recorder.CloseContext(ctx); closeErr != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit_consumer.relay_recorder_close_failed",
-				slog.String("err", closeErr.Error()),
-			)
-		}
-
-		slog.ErrorContext(ctx, "audit_consumer.relay_failed", slog.String("err", err.Error()))
-
-		return none, fmt.Errorf("new audit relay: %w", err)
-	}
-
-	return Opened{Relay: relay, Pool: pool, Recorder: recorder}, nil
 }
 
 func openFoundationDBOutbox(cfg Config) (foundationDBOutbox, error) {

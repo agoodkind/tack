@@ -41,7 +41,7 @@ func TestRuntimeAuditTokenUseRefusedWhenRecordingFails(t *testing.T) {
 	cfg := publicConfig(t)
 	tidbDSN := testenv.TiDB(t)
 	cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = testenv.Kafka(t), stack.topic
-	cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", false
+	cfg.AuditAllowUnrecorded = false
 	server := buildPublicServer(t, cfg, nil)
 
 	bareDSN := createTiDBUserDSN(t, stack.admin, tidbDSN, "tack_test_bare_", nil)

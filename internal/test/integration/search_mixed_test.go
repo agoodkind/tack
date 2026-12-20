@@ -258,9 +258,6 @@ func runSearchMixedCommandAs(
 ) ([]byte, error) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)

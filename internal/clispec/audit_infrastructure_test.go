@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/jackc/pgx/v5/pgconn"
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -28,7 +28,7 @@ func (p *auditTestProbe) Check(context.Context) (audit.InfrastructureState, erro
 func TestRunAuditedInfrastructureDefersAfterAuthenticationFailureWhenLoginIsAbsent(t *testing.T) {
 	outbox := &auditTestOutbox{
 		writeErrors: []error{
-			&pgconn.PgError{Code: "28000", Message: "role does not exist"},
+			&mysql.MySQLError{Number: mysqlDBAccessDenied, Message: "access denied for database"},
 		},
 	}
 	probe := &auditTestProbe{infrastructure: audit.InfrastructureState{OutboxTableExists: true}}
@@ -89,7 +89,7 @@ func TestRunAuditedInfrastructureDefersAfterAuthenticationFailureWhenLoginIsAbse
 func TestRunAuditedInfrastructureDefersAfterAuthenticationFailureWhenTableIsAbsent(t *testing.T) {
 	outbox := &auditTestOutbox{
 		writeErrors: []error{
-			&pgconn.PgError{Code: "28000", Message: "role does not exist"},
+			&mysql.MySQLError{Number: mysqlDBAccessDenied, Message: "access denied for database"},
 		},
 	}
 	probe := &auditTestProbe{infrastructure: audit.InfrastructureState{OperatorLoginExists: true}}
@@ -122,7 +122,7 @@ func TestRunAuditedInfrastructureDefersAfterAuthenticationFailureWhenTableIsAbse
 }
 
 func TestRunAuditedInfrastructureRefusesWhenTableAndLoginExist(t *testing.T) {
-	writeErr := &pgconn.PgError{Code: "42501", Message: "permission denied"}
+	writeErr := &mysql.MySQLError{Number: 1142, Message: "permission denied"}
 	probe := &auditTestProbe{
 		infrastructure: audit.InfrastructureState{
 			OutboxTableExists:   true,

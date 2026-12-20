@@ -20,7 +20,7 @@ func startRecordedPublicServer(t *testing.T) (*publicServer, publicLedger) {
 	stack := startRuntimeAuditStack(t)
 	cfg := publicConfig(t)
 	cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = testenv.Kafka(t), stack.topic
-	cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", false
+	cfg.AuditAllowUnrecorded = false
 	cfg.AuditReadFlushInterval = 10 * time.Millisecond
 	server := buildPublicServer(t, cfg, nil)
 

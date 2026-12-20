@@ -10,7 +10,6 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/auth"
 	"goodkind.io/tack/internal/config"
@@ -46,32 +45,7 @@ func generateToken() (string, error) {
 // the organization nodes. It returns false if migrations have not
 // created org_members.
 func orgsExist(ctx context.Context, cfg *config.Config) (bool, error) {
-	if cfg.SQLBackend == config.SQLBackendTiDB {
-		return tiDBOrgsExist(ctx, cfg.DatabaseURL)
-	}
-
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
-	if err != nil {
-		slog.ErrorContext(ctx, "seed.orgs_exist_open_failed", slog.String("err", err.Error()))
-
-		return false, fmt.Errorf("orgsExist: open db: %w", err)
-	}
-	defer pool.Close()
-
-	var exists bool
-	err = pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM org_members LIMIT 1)`).Scan(&exists)
-	if err != nil {
-		// Treat an absent pre-migration table as empty.
-		if strings.Contains(err.Error(), "does not exist") {
-			return false, nil
-		}
-
-		slog.ErrorContext(ctx, "seed.orgs_exist_query_failed", slog.String("err", err.Error()))
-
-		return false, fmt.Errorf("orgsExist: query: %w", err)
-	}
-
-	return exists, nil
+	return tiDBOrgsExist(ctx, cfg.DatabaseURL)
 }
 
 func tiDBOrgsExist(ctx context.Context, dsn string) (bool, error) {

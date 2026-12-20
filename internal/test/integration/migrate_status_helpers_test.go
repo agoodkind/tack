@@ -17,7 +17,6 @@ import (
 	"github.com/pressly/goose/v3"
 
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -123,7 +122,6 @@ func (command migrateCommand) run(t *testing.T, args ...string) (string, error) 
 	)
 	process.Env = append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"FDB_CLUSTER_FILE="+testenv.FoundationDB(t),
 		"DATABASE_URL="+command.dsn,
 		"AUDIT_OPERATOR_DSN="+command.auditDSN,

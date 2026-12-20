@@ -27,7 +27,6 @@ const sqlAuditScaleName = "small"
 // FoundationDB cluster and sets its DATABASE_URL to dsn.
 func sqlAuditConfig(t *testing.T, dsn string) *config.Config {
 	t.Helper()
-	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -35,7 +34,6 @@ func sqlAuditConfig(t *testing.T, dsn string) *config.Config {
 		t.Fatalf("config.Load error = %v, want nil", err)
 	}
 
-	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.DatabaseURL = dsn
 
 	return cfg

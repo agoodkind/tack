@@ -11,14 +11,12 @@ import (
 
 	"goodkind.io/tack/internal/adapters/accounts"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/service"
 	"goodkind.io/tack/internal/telemetry"
-	"goodkind.io/tack/migrations"
 )
 
 var (
@@ -110,14 +108,6 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	defer span.End()
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("command", "seed"))
 	log := telemetry.L(ctx)
-
-	if cfg.SQLBackend != config.SQLBackendTiDB {
-		if err := migration.Migrate(ctx, cfg.DatabaseURL, migrations.FS); err != nil {
-			slog.ErrorContext(ctx, "seed.migrate_failed", slog.String("err", err.Error()))
-
-			return fmt.Errorf("seed: migrate: %w", err)
-		}
-	}
 
 	accountRepos, err := accounts.Open(ctx, cfg)
 	if err != nil {

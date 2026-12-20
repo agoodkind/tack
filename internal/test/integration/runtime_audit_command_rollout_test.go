@@ -28,7 +28,6 @@ func testAccessRolloutOutcomes(t *testing.T) {
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,

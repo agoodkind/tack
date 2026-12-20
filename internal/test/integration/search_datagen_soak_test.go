@@ -166,9 +166,6 @@ func TestSearchDatagenSoakContinuesDuringEngineOutage(t *testing.T) {
 func runDatagenSoakCommit(t *testing.T, cfg *config.Config) datagenSoakOutput {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
 	output := &bytes.Buffer{}

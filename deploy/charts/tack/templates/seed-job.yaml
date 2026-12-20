@@ -50,8 +50,6 @@ spec:
               value: /etc/foundationdb/fdb.cluster
             - name: DATABASE_URL_FILE
               value: /run/tack/DATABASE_URL
-            - name: TACK_SQL_BACKEND
-              value: "tidb"
             - name: SEED_API_TOKEN_FILE
               value: /run/tack/SEED_API_TOKEN
           resources:

@@ -14,7 +14,7 @@ import (
 )
 
 func TestRunAuditedReadSavesTiDBAdmissionBeforeAccess(t *testing.T) {
-	configuration := config.Config{SQLBackend: config.SQLBackendTiDB}
+	configuration := config.Config{}
 	factory := cli.System(&configuration)
 	var outbox admissionOutbox
 	principal := audit.OperatorPrincipal{

@@ -18,7 +18,6 @@ import (
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -40,7 +39,6 @@ func startTopLevelEnv(t *testing.T) *topLevelEnv {
 	logs := t.TempDir()
 	environment := append(
 		os.Environ(),
-		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+ledger,
 		"FDB_CLUSTER_FILE="+cluster,
 		"ENV=development",

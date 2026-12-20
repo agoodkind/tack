@@ -42,10 +42,6 @@ const fdbStatusNotYetRestorable = "The backup on tag `default' is in progress to
 	" Last complete log version and timestamp        - 720665, 2026/08/30.01:05:43+0000\n" +
 	" Backup supposed to stop at next snapshot completion - No\n"
 
-// ybHealthAllGood is the /api/v1/health-check body captured verbatim from
-// yugabytedb/yugabyte:2025.2.3.0-b149, the engine image it was captured on.
-const ybHealthAllGood = `{"dead_nodes":[],"most_recent_uptime":0,"under_replicated_tablets":[]}`
-
 // TestBackupStalenessClassification covers the verdict every alert acts on: a
 // mechanism inside its window is fresh, one exactly at the threshold is still
 // fresh, and one past it is stale.
@@ -70,7 +66,7 @@ func TestBackupStalenessClassification(t *testing.T) {
 			func(t *testing.T) {
 				metric := knownBackupStalenessMetric(
 					ctx,
-					"ledger-export",
+					backupStalenessRehearsalName,
 					now,
 					test.at,
 					threshold,
@@ -194,7 +190,7 @@ func TestMarkerStalenessMetricRefusesAFutureMarker(t *testing.T) {
 				store := newBackupTestStore(
 					t,
 					map[string][]byte{
-						backupStatusKey(backupStalenessReplicationName): body,
+						backupStatusKey(backupStalenessRehearsalName): body,
 					},
 				)
 				s3Client, cfg := store.client, store.config()
@@ -203,7 +199,7 @@ func TestMarkerStalenessMetricRefusesAFutureMarker(t *testing.T) {
 					ctx,
 					cfg,
 					s3Client,
-					backupStalenessReplicationName,
+					backupStalenessRehearsalName,
 					now,
 					threshold,
 				)
@@ -241,103 +237,6 @@ func TestMarkerStalenessMetricRefusesAFutureMarker(t *testing.T) {
 	}
 }
 
-// TestExportStalenessMetricRefusesAnUndatableRun drives the export leg through
-// the real object-store client. The export carries no marker: it is dated from
-// the newest complete run's key, and that key is only pattern-checked, so a run
-// prefix dated in 2099 and a manifest that declares a different run than the
-// prefix it sits under both reach the metric. Either one must report an unknown
-// age, which is stale, rather than a fresh export nobody produced.
-func TestExportStalenessMetricRefusesAnUndatableRun(t *testing.T) {
-	ctx := context.Background()
-	now := time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC)
-
-	tests := []struct {
-		name          string
-		prefixRunID   string
-		manifestRunID string
-		wantStale     bool
-		wantAgeKnown  bool
-		wantDetail    string
-	}{
-		{
-			name:          "complete run from two hours ago",
-			prefixRunID:   "20260829T100000Z",
-			manifestRunID: "20260829T100000Z",
-			wantStale:     false,
-			wantAgeKnown:  true,
-			wantDetail:    "newest complete run 20260829T100000Z",
-		},
-		{
-			name:          "run key dated 2099",
-			prefixRunID:   "20991231T235959Z",
-			manifestRunID: "20991231T235959Z",
-			wantStale:     true,
-			wantAgeKnown:  false,
-			wantDetail:    "in the future, past the",
-		},
-		{
-			name:          "manifest declaring another run",
-			prefixRunID:   "20260829T100000Z",
-			manifestRunID: "20991231T235959Z",
-			wantStale:     true,
-			wantAgeKnown:  false,
-			wantDetail:    "is not the run",
-		},
-	}
-	for _, test := range tests {
-		t.Run(
-			test.name,
-			func(t *testing.T) {
-				store := newBackupTestStore(
-					t,
-					ybExportRunObjects(
-						t,
-						test.prefixRunID,
-						newYBSnapshotManifest(
-							test.manifestRunID,
-							"snap-1",
-							"tack",
-							[]string{"yb1"},
-							ybTestArtifactNames(),
-						),
-					),
-				)
-				s3Client, cfg := store.client, store.config()
-				cfg.BackupStalenessExportMaxSeconds = 129600
-
-				metric := exportStalenessMetric(ctx, cfg, s3Client, now)
-
-				if metric.stale() != test.wantStale {
-					t.Fatalf(
-						"stale() = %v, want %v (age field %q, detail %q)",
-						metric.stale(),
-						test.wantStale,
-						backupStalenessAgeField(metric),
-						metric.Detail,
-					)
-				}
-
-				if metric.AgeKnown != test.wantAgeKnown {
-					t.Fatalf(
-						"AgeKnown = %v, want %v (detail %q)",
-						metric.AgeKnown,
-						test.wantAgeKnown,
-						metric.Detail,
-					)
-				}
-
-				if !strings.Contains(metric.Detail, test.wantDetail) {
-					t.Fatalf("detail = %q, want it to name %q", metric.Detail, test.wantDetail)
-				}
-
-				if test.wantAgeKnown && metric.Age != 2*time.Hour {
-					t.Fatalf("age = %s, want the run key's own age of 2h", metric.Age)
-				}
-			},
-		)
-	}
-}
-
 // TestBackupStalenessReport pins the text the alert mail carries: one line per
 // mechanism naming its age, threshold, verdict, and provenance.
 func TestBackupStalenessReport(t *testing.T) {
@@ -345,11 +244,11 @@ func TestBackupStalenessReport(t *testing.T) {
 	report := backupStalenessReport([]backupStalenessMetric{
 		knownBackupStalenessMetric(
 			context.Background(),
-			backupStalenessExportName,
+			backupStalenessFDBName,
 			now,
 			now.Add(-2*time.Hour),
 			36*time.Hour,
-			"newest complete run 20260829T100000Z",
+			"restorable through 2026-08-29T10:00:00Z",
 		),
 		unknownBackupStalenessMetric(
 			backupStalenessRehearsalName,
@@ -358,8 +257,8 @@ func TestBackupStalenessReport(t *testing.T) {
 			"no backup-status/rehearsal.json in tack-backups",
 		),
 	})
-	want := "ledger-export age=7200s threshold=129600s FRESH newest complete run 20260829T100000Z\n" +
-		"rehearsal     age=unknown threshold=691200s STALE no backup-status/rehearsal.json in tack-backups\n"
+	want := "fdb-restorable age=7200s threshold=129600s FRESH restorable through 2026-08-29T10:00:00Z\n" +
+		"rehearsal      age=unknown threshold=691200s STALE no backup-status/rehearsal.json in tack-backups\n"
 	if report != want {
 		t.Fatalf("report mismatch:\n got=%q\nwant=%q", report, want)
 	}
@@ -371,10 +270,10 @@ func TestBackupStalenessReport(t *testing.T) {
 func TestBackupStalenessReportKeepsOneLinePerMetric(t *testing.T) {
 	report := backupStalenessReport([]backupStalenessMetric{
 		unknownBackupStalenessMetric(
-			backupStalenessExportName,
+			backupStalenessRehearsalName,
 			time.Hour,
 			backupStalenessUnreadable,
-			"listing export runs failed: operation error S3: ListObjectsV2,\n\texceeded maximum number of attempts",
+			"reading marker failed: operation error S3: GetObject,\n\texceeded maximum number of attempts",
 		),
 	})
 	if strings.Count(report, "\n") != 1 {
@@ -398,30 +297,6 @@ func TestStaleBackupStalenessMetrics(t *testing.T) {
 	})
 	if strings.Join(stale, ",") != "b,c" {
 		t.Fatalf("stale = %v, want [b c]", stale)
-	}
-}
-
-// TestExportRunKeyIsDatable proves the claim that lets the ledger export skip a
-// marker: a run key the orchestrator formats parses back to the instant it was
-// generated, so the newest complete run's key is its success timestamp.
-func TestExportRunKeyIsDatable(t *testing.T) {
-	generated := time.Date(2026, 8, 29, 1, 2, 3, 0, time.UTC)
-	runID := generated.Format(ybSnapshotRunIDLayout)
-	if runID != "20260829T010203Z" {
-		t.Fatalf("run key = %q, want 20260829T010203Z", runID)
-	}
-
-	if !ybRunIDPattern.MatchString(runID) {
-		t.Fatalf("run key %q does not match the manifest's run-id pattern", runID)
-	}
-
-	at, err := time.Parse(ybSnapshotRunIDLayout, runID)
-	if err != nil {
-		t.Fatalf("parse run key: %v", err)
-	}
-
-	if !at.Equal(generated) {
-		t.Fatalf("run key parsed to %s, want %s", at, generated)
 	}
 }
 
@@ -495,96 +370,6 @@ func TestFDBRestorablePointFromStatus(t *testing.T) {
 	}
 }
 
-// TestYBClusterHealthFromBody reads the master health payload the pinned
-// YugabyteDB image serves: an all-clear cluster is healthy, a cluster with dead
-// nodes or under-replicated tablets is not, and a payload that omits either
-// list vouches for nothing.
-func TestYBClusterHealthFromBody(t *testing.T) {
-	ctx := context.Background()
-
-	tests := []struct {
-		name        string
-		body        string
-		wantHealthy bool
-		wantDetail  string
-	}{
-		{
-			name:        "all clear",
-			body:        ybHealthAllGood,
-			wantHealthy: true,
-			wantDetail:  "0 dead nodes, 0 under-replicated tablets",
-		},
-		{
-			name:        "dead node",
-			body:        `{"dead_nodes":["7ba1"],"most_recent_uptime":9,"under_replicated_tablets":[]}`,
-			wantHealthy: false,
-			wantDetail:  "1 dead nodes, 0 under-replicated tablets",
-		},
-		{
-			name:        "under-replicated",
-			body:        `{"dead_nodes":[],"most_recent_uptime":9,"under_replicated_tablets":["t1","t2"]}`,
-			wantHealthy: false,
-			wantDetail:  "0 dead nodes, 2 under-replicated tablets",
-		},
-	}
-	for _, test := range tests {
-		t.Run(
-			test.name,
-			func(t *testing.T) {
-				healthy, detail, err := ybClusterHealthFromBody(ctx, []byte(test.body))
-				if err != nil {
-					t.Fatalf("ybClusterHealthFromBody: %v", err)
-				}
-
-				if healthy != test.wantHealthy {
-					t.Fatalf("healthy = %v, want %v", healthy, test.wantHealthy)
-				}
-
-				if detail != test.wantDetail {
-					t.Fatalf("detail = %q, want %q", detail, test.wantDetail)
-				}
-			},
-		)
-	}
-
-	for _, body := range []string{`{"most_recent_uptime":0}`, `{"dead_nodes":[]}`, "not json"} {
-		if _, _, err := ybClusterHealthFromBody(ctx, []byte(body)); err == nil {
-			t.Errorf("payload %q must not certify the cluster healthy", body)
-		}
-	}
-}
-
-// TestYBMasterHealthURLs proves the probe swaps the configured RPC port for the
-// admin port and brackets IPv6 literals.
-func TestYBMasterHealthURLs(t *testing.T) {
-	tests := []struct {
-		masters string
-		want    []string
-	}{
-		{
-			masters: "yugabyte:7100",
-			want:    []string{"http://yugabyte:7000/api/v1/health-check"},
-		},
-		{
-			masters: "yb1:7100,yb2:7100",
-			want: []string{
-				"http://yb1:7000/api/v1/health-check",
-				"http://yb2:7000/api/v1/health-check",
-			},
-		},
-		{
-			masters: "[3d06:bad:b01::10]:7100",
-			want:    []string{"http://[3d06:bad:b01::10]:7000/api/v1/health-check"},
-		},
-	}
-	for _, test := range tests {
-		got := ybMasterHealthURLs(test.masters)
-		if strings.Join(got, " ") != strings.Join(test.want, " ") {
-			t.Errorf("ybMasterHealthURLs(%q) = %v, want %v", test.masters, got, test.want)
-		}
-	}
-}
-
 // TestRunBackupStalenessCheckRequiresObjectStoreConfig proves the command
 // refuses to report anything when it has no object store to read, rather than
 // reporting every mechanism as unmeasurable.
@@ -605,27 +390,24 @@ func TestRunBackupStalenessCheckRequiresObjectStoreConfig(t *testing.T) {
 }
 
 // TestRunBackupStalenessCheckReportsUnreachableStoreAsStale runs the whole
-// command against an object store and masters that refuse connections, the
-// shape of a host where every backup mechanism is unmeasurable. Every metric
-// must report unknown, the report must still reach the caller's writer (the
-// alert mail is built from it), and the command must exit nonzero.
+// command against an object store that refuses connections, the shape of a
+// host where every backup mechanism is unmeasurable. Every metric must report
+// unknown, the report must still reach the caller's writer (the alert mail is
+// built from it), and the command must exit nonzero.
 func TestRunBackupStalenessCheckReportsUnreachableStoreAsStale(t *testing.T) {
 	nowFunc = func() time.Time { return time.Date(2026, 8, 29, 12, 0, 0, 0, time.UTC) }
 	t.Cleanup(func() { nowFunc = time.Now })
 	backupS3Attempts(t, 1)
 
 	cfg := &config.Config{
-		BackupS3Endpoint:                     "http://127.0.0.1:1",
-		BackupS3AccessKey:                    "test-access", // gitleaks:allow test placeholder
-		BackupS3SecretKey:                    "test-secret", // gitleaks:allow test placeholder
-		BackupS3Region:                       "us-east-1",
-		BackupS3BucketMain:                   "tack-backups",
-		BackupYBMasterAddresses:              "127.0.0.1:7100",
-		BackupFDBContinuous:                  false,
-		BackupStalenessExportMaxSeconds:      129600,
-		BackupStalenessRehearsalMaxSeconds:   691200,
-		BackupStalenessReplicationMaxSeconds: 1800,
-		BackupStalenessFDBMaxSeconds:         7200,
+		BackupS3Endpoint:                   "http://127.0.0.1:1",
+		BackupS3AccessKey:                  "test-access", // gitleaks:allow test placeholder
+		BackupS3SecretKey:                  "test-secret", // gitleaks:allow test placeholder
+		BackupS3Region:                     "us-east-1",
+		BackupS3BucketMain:                 "tack-backups",
+		BackupFDBContinuous:                false,
+		BackupStalenessRehearsalMaxSeconds: 691200,
+		BackupStalenessFDBMaxSeconds:       7200,
 	}
 	var out bytes.Buffer
 	err := RunBackupStalenessCheck(context.Background(), cfg, &out)
@@ -635,18 +417,12 @@ func TestRunBackupStalenessCheckReportsUnreachableStoreAsStale(t *testing.T) {
 
 	report := out.String()
 
-	for _, name := range []string{
-		backupStalenessExportName,
-		backupStalenessRehearsalName,
-		backupStalenessReplicationName,
-	} {
-		if !strings.Contains(report, name) {
-			t.Errorf("report is missing the %s line:\n%s", name, report)
-		}
+	if !strings.Contains(report, backupStalenessRehearsalName) {
+		t.Errorf("report is missing the %s line:\n%s", backupStalenessRehearsalName, report)
+	}
 
-		if !strings.Contains(err.Error(), name) {
-			t.Errorf("error is missing the stale mechanism %s: %v", name, err)
-		}
+	if !strings.Contains(err.Error(), backupStalenessRehearsalName) {
+		t.Errorf("error is missing the stale mechanism %s: %v", backupStalenessRehearsalName, err)
 	}
 
 	if strings.Contains(report, backupStalenessFDBName) {
@@ -656,11 +432,11 @@ func TestRunBackupStalenessCheckReportsUnreachableStoreAsStale(t *testing.T) {
 		)
 	}
 
-	if strings.Count(report, "STALE") != 3 || strings.Contains(report, "FRESH") {
+	if strings.Count(report, "STALE") != 1 || strings.Contains(report, "FRESH") {
 		t.Errorf("every unmeasurable mechanism must read STALE:\n%s", report)
 	}
 
-	if strings.Count(report, "age=unknown") != 3 {
+	if strings.Count(report, "age=unknown") != 1 {
 		t.Errorf("every unmeasurable mechanism must report an unknown age:\n%s", report)
 	}
 }

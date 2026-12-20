@@ -58,14 +58,15 @@ func TestBackupRetentionCancellationRemovesNativeReaderBeforeUnlock(t *testing.T
 	); problem != "" {
 		t.Fatal(problem)
 	}
-	restoreContext, cancelRestore := context.WithTimeout(t.Context(), 150*time.Millisecond)
-	defer cancelRestore()
-	if err := ops.RunBackupRestoreDrill(
-		restoreContext,
+	secondContext, cancelSecond := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	defer cancelSecond()
+	if err := ops.PreviewBackupRetention(
+		secondContext,
 		fixture.config,
-		ops.RestoreDrillOptions{},
+		ops.BackupRetentionOptions{KeepDays: 14},
+		io.Discard,
 	); !errors.Is(err, context.DeadlineExceeded) {
-		t.Fatalf("restore did not wait while the native reader ran: %v", err)
+		t.Fatalf("concurrent retention did not wait while the native reader ran: %v", err)
 	}
 	cancel()
 	if err := <-finished; !errors.Is(err, context.Canceled) {

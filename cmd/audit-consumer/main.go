@@ -1,5 +1,5 @@
 // Package main runs the audit consumer. It tails the Kafka topic the producer
-// writes to, records each event in YugabyteDB audit.events, and runs the
+// writes to, records each event in TiDB audit.events, and runs the
 // embedded notarizer.
 package main
 

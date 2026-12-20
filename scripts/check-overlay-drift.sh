@@ -7,11 +7,8 @@
 # fails loudly when either:
 #   1. the upstream file changed under the pinned tag (sha256 mismatch), or
 #   2. the committed overlay no longer equals upstream + patch.
-# We store the upstream's hash rather than the file itself: the upstream yugabyted
-# is ~600 KB and its public default constants trip secret scanners. Tracked as
-# TACK-302. Tags come from the source of truth: FDB_VERSION in the Dockerfile and
-# the x-yugabyte-image anchor in docker-compose.yml, the one place the ledger
-# image is declared (the yugabyte service and tack-ops both reference it).
+# We store the upstream's hash rather than the file itself. Tracked as
+# TACK-302. Tags come from the source of truth: FDB_VERSION in the Dockerfile.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -19,15 +16,12 @@ cd "$(dirname "$0")/.."
 note() { printf '%s\n' "$*" >&2; }
 
 fdb_version=$(sed -nE 's/^ARG FDB_VERSION=([^[:space:]]+).*/\1/p' Dockerfile | head -n1)
-yb_image=$(sed -nE 's#^x-yugabyte-image:[[:space:]]*&[^[:space:]]+[[:space:]]+(yugabytedb/yugabyte:[^[:space:]]+).*#\1#p' docker-compose.yml | head -n1)
 
 if [[ -z "$fdb_version" ]]; then note "could not read FDB_VERSION from Dockerfile"; exit 2; fi
-if [[ -z "$yb_image" ]]; then note "could not read the x-yugabyte-image anchor from docker-compose.yml"; exit 2; fi
 
 # Each entry: image | path-inside-image | overlay | upstream-sha256 | patch
 entries=(
   "foundationdb/foundationdb:${fdb_version}|/var/fdb/scripts/fdb.bash|fdb-overlay/fdb.bash|fdb-overlay/fdb.bash.upstream.sha256|fdb-overlay/fdb.bash.patch"
-  "${yb_image}|/home/yugabyte/bin/yugabyted|yugabyte-overlay/yugabyted|yugabyte-overlay/yugabyted.upstream.sha256|yugabyte-overlay/yugabyted.patch"
 )
 
 fail=0

@@ -39,7 +39,6 @@ func testSearchReindexOutcomes(t *testing.T) {
 	t.Setenv("OPENSEARCH_REPLICAS", "0")
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		SQLBackend:            config.SQLBackendTiDB,
 		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,

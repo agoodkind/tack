@@ -14,9 +14,8 @@ import (
 	"goodkind.io/tack/internal/ops"
 )
 
-func TestBackupRetentionAndRestoreSerializeUntilCancellation(t *testing.T) {
+func TestBackupRetentionSerializesConcurrentCallsUntilCancellation(t *testing.T) {
 	fixture := newRetentionCommandFixture(t)
-	fixture.completeRun(t, fixture.cutoff)
 	fixture.store.stop()
 	defer fixture.store.ensureStarted()
 	ctx, cancel := context.WithCancel(t.Context())
@@ -31,12 +30,17 @@ func TestBackupRetentionAndRestoreSerializeUntilCancellation(t *testing.T) {
 		)
 	}()
 	waitForRetentionLock(t, fixture.config.BackupRoot)
-	restoreContext, cancelRestore := context.WithTimeout(t.Context(), 150*time.Millisecond)
-	defer cancelRestore()
-	err := ops.RunBackupRestoreDrill(restoreContext, fixture.config, ops.RestoreDrillOptions{})
+	secondContext, cancelSecond := context.WithTimeout(t.Context(), 150*time.Millisecond)
+	defer cancelSecond()
+	err := ops.PreviewBackupRetention(
+		secondContext,
+		fixture.config,
+		ops.BackupRetentionOptions{KeepDays: 14},
+		io.Discard,
+	)
 	if !errors.Is(err, context.DeadlineExceeded) ||
 		!strings.Contains(err.Error(), "backup operation lock") {
-		t.Fatalf("concurrent restore did not wait for retention: %v", err)
+		t.Fatalf("concurrent retention did not wait for lock: %v", err)
 	}
 
 	cancel()

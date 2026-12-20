@@ -23,8 +23,8 @@ The LXC defines the repository boundary.
   host networking, the rendered `.env`, the audit signing key, the FoundationDB
   cluster directory, and the SeaweedFS object-store LXC.
 - This repo manages everything Docker runs inside the LXC: `docker-compose.yml`
-  (the stack source of truth), the overlays (`fdb-overlay/fdb.bash`,
-  `yugabyte-overlay/yugabyted`), the application code, and `./server ops`.
+  (the stack source of truth), the FoundationDB overlay (`fdb-overlay/fdb.bash`),
+  the application code, and `./server ops`.
 
 Any live value absent from the configs repo is drift, and drift is an incident.
 Change configuration in the configs repo first; never hand-edit it on the host.
@@ -73,7 +73,7 @@ this file.
 | For | Read |
 | --- | --- |
 | FDB key families | `internal/adapters/foundationdb/keys.go` |
-| SQL schema (auth + audit only) | `migrations/*.sql` |
+| SQL schema (auth + audit only) | `internal/adapters/tidb/migration/migrations/*.sql` |
 | Server config and every env var | `internal/config/config.go` |
 | The running stack and its services | `docker-compose.yml` |
 | Ops commands | `./server ops help` (`internal/ops`) |
@@ -112,9 +112,9 @@ Behavior follows NodeType metadata, never hardcoded type names.
 
 ### SQL is auth plus compliance audit only
 
-YugabyteDB stores `users`, `api_tokens`, `org_members`, and the `audit.*` ledger.
+TiDB stores `users`, `api_tokens`, `org_members`, and the `audit.*` ledger.
 Do not store product entities, configuration, relationships, or read-model tables
-in SQL. Treat YugabyteDB backups as compliance artifacts: auth gates and the audit
+in SQL. Treat TiDB backups as compliance artifacts: auth gates and the audit
 ledger must survive every recovery.
 
 ### FoundationDB stores all product data
@@ -173,28 +173,6 @@ the entity to its `orgID` and checks `org_members`.
 - Do not defer scale requirements as technical debt. If a design will not scale,
   do not ship it.
 
-## YugabyteDB on the IPv6-only bridge
-
-The `default` Docker network is IPv6-only (`enable_ipv4: false`,
-`gateway_mode_v6: routed`). Do not flip it to IPv4 or dual-stack; v4 lets
-services silently fall back. Service hostnames (`fdb`, `yugabyte`) resolve to v6
-only.
-
-YugabyteDB's database identity must be the stable Docker DNS name `yugabyte`, not
-a container GUA. The `yugabyted` command advertises and listens on `yugabyte`
-(`--advertise_address=yugabyte --listen=yugabyte`); never derive it from
-`getent` or pin a literal GUA, because stale persisted addresses prevent YSQL
-from starting.
-
-The image's `is_port_available` opens an IPv4 socket and fails on this bridge.
-`yugabyte-overlay/yugabyted` includes the upstream `bin/yugabyted` with the
-AF_UNSPEC fix from upstream PR
-[#23158](https://github.com/yugabyte/yugabyte-db/pull/23158). Docker bind-mounts
-it `:ro`. On any image bump, refresh the overlay (re-fetch upstream
-`bin/yugabyted` for the new tag and re-apply the `is_port_available` patch),
-verify on QA first, then prod. `.gitleaks.toml` and `.gitguardian.yaml` allowlist
-the overlay.
-
 ## Recovery and backups
 
 Use quorum replication across fault domains for disaster recovery from node or
@@ -221,12 +199,8 @@ healthy until the first step runs. Until Tack implements the provisioning layer
    start. Clients use that name after container IP changes. TACK-290 automates
    the configure step. NEVER run `configure new` against an already-configured
    cluster (prod): it is the one destructive step in this list.
-2. Run `docker compose run --rm tack-ops migrate --execute`.
-3. Run `docker compose run --rm tack-ops ops audit seed-roles`. The app and the
-   audit-consumer cannot authenticate to YugabyteDB until this runs. The
-   audit-consumer pings Yugabyte until the roles exist, then ensures the Kafka
-   topic and starts without a restart (TACK-301, TACK-305). The app does not open
-   ledger read or redaction connections. Host commands (`audit query`,
+2. Run `docker compose run --rm tack-ops migrate --execute`. The app does not
+   open ledger read or redaction connections. Host commands (`audit query`,
    `audit get`, `audit export`, `audit redact-actor`) open their own reader and
    redactor pools; MCP tools do not provide audit reads or redactions
    (TACK-456, TACK-458). The audit queue commands (`ops audit consumer-offsets`,
@@ -234,28 +208,18 @@ healthy until the first step runs. Until Tack implements the provisioning layer
    which mounts the reader DSN and sets the Kafka brokers on the bridge network.
    tack-ops is host-networked and cannot resolve the broker (TACK-610).
    Run the recorded break-glass command (`ops db sql`) in `tack-ops`. The
-   `tack-ops` environment has the alarm mail settings the command needs; the
-   `app` service connects as `tack_app`, which cannot read the ledger
-   (TACK-327). The command runs one statement in a read-only session.
-   `tack-ops` connects as `tack_migrator`, which owns the schema and is not a
-   superuser. Only a from-empty rebuild uses the engine superuser. The deploy
-   passes that credential for that run and does not render it into `.env`.
-   Write to the database only with a migration or a reviewed ops command. The
-   schema guard of migration 019 refuses a hand-written schema change on the
-   `audit` and `partman` schemas (TACK-552).
-   Apply migration 011 before deploying the audit-consumer version that requires
-   it. The full deploy runs `ops provision --execute`, which applies pending
+   command runs one statement in a read-only session.
+   Write to the database only with a migration or a reviewed ops command.
+   The full deploy runs `ops provision --execute`, which applies pending
    migrations before starting the app and consumer (TACK-453).
-   `./server ops deploy` swaps images only. If the database has not applied
-   migration 011, run step 2 first (TACK-336).
-4. The audit-consumer ensures `audit.events.v1` with 256 partitions on startup
-   once it can connect to Yugabyte (TACK-305). A fresh broker creates the topic
-   automatically after step 3; do not create it manually.
-5. Run `docker compose exec -T app /server seed` for the initial user, org,
+3. The audit-consumer ensures `audit.events.v1` with 256 partitions on startup
+   once it can connect to TiDB (TACK-305). A fresh broker creates the topic
+   automatically; do not create it manually.
+4. Run `docker compose exec -T app /server seed` for the initial user, org,
    workspace, and API token. Use the app container, not `tack-ops`: tack-ops uses
    `network_mode: host`, which cannot resolve `fdb` in its FDB cluster file.
-   A tack-ops seed cannot write FoundationDB nodes (TACK-318). migrate and
-   seed-roles still use tack-ops because they are SQL-only.
+   A tack-ops seed cannot write FoundationDB nodes (TACK-318). `migrate` still
+   uses `tack-ops` because it is SQL-only.
 
 TACK-303 tracks the missing provisioning layer. TACK-304 tracks whether QA stays
 running or requires recreation each time.
@@ -265,7 +229,7 @@ running or requires recreation each time.
 1. Represent everything as a node (see Architecture). Define behavior with
    NodeType metadata, never hardcoded type names.
 2. Do not use shell scripts or `os/exec` of CLIs in tack Go. Run engine CLIs
-   (`fdbbackup`, `yb-admin`, `ysql_dump`, `tar`) inside one-shot containers through
+   (`fdbbackup`, `tar`) inside one-shot containers through
    the Docker Go SDK helpers in `internal/ops/dockerctl.go`.
    Do not create or use non-Go scripts, including temporary and standalone
    helpers, without explicit operator approval. Go implementations must pass

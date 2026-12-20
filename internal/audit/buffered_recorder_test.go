@@ -229,3 +229,17 @@ func TestBufferedRecordAppendsOverflowToOutbox(t *testing.T) {
 		t.Fatalf("broker stored %d records after release, want 2", len(records))
 	}
 }
+
+// waitUntil polls until condition returns true or the deadline expires.
+func waitUntil(t *testing.T, limit time.Duration, failure string, condition func() bool) {
+	t.Helper()
+	deadline := time.After(limit)
+
+	for !condition() {
+		select {
+		case <-deadline:
+			t.Fatal(failure)
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+}

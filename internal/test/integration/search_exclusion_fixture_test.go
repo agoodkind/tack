@@ -128,9 +128,6 @@ func putOrphanNode(
 func runSearchVerifyCommand(t *testing.T, cfg *config.Config) (searchVerifyReport, error) {
 	t.Helper()
 	cfgCopy := *cfg
-	if cfgCopy.SQLBackend == "" {
-		cfgCopy.SQLBackend = config.SQLBackendTiDB
-	}
 
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer

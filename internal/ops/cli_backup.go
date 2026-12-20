@@ -2,7 +2,6 @@ package ops
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"strings"
 
@@ -15,12 +14,13 @@ import (
 )
 
 // backupCommand builds commands for bucket and schedule initialization,
-// snapshot export, and restore drills in disposable containers.
+// staleness checks, restore version lookup, and backup retention.
 func backupCommand(f *cli.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "backup",
 		Short: "Manage production datastore backups",
-		Long:  "Subcommands initialize an object-store bucket and recovery schedules, export snapshots, and drill restores.",
+		Long: "Subcommands initialize an object-store bucket and FoundationDB recovery " +
+			"schedules, check staleness, look up restore versions, and apply retention.",
 	}
 	clispec.AttachRead(
 		cmd,
@@ -41,22 +41,6 @@ func backupCommand(f *cli.Factory) *cobra.Command {
 			audit.VerbOpsBackupBucketsInit,
 			runBackupBucketsInitRecorded,
 		),
-		backupLeaf(
-			f,
-			"yb-pitr-init",
-			"Create the YugabyteDB point-in-time-recovery snapshot schedule",
-			audit.VerbOpsBackupYBPITRInit,
-			runBackupYBPITRInitRecorded,
-		),
-		backupLeaf(
-			f,
-			"yb-snapshot-export",
-			"Export a YugabyteDB distributed snapshot off-host to the object store",
-			audit.VerbOpsBackupYBSnapshotExport,
-			runBackupYBSnapshotExportRecorded,
-		),
-		backupYBArchiveNodeCommand(f),
-		backupRestoreDrillCommand(f),
 		backupLeaf(
 			f,
 			"fdb-continuous-init",
@@ -89,98 +73,6 @@ func backupLeaf(
 		emptyCommandInput,
 		func(ctx context.Context, steps audit.StepRecorder) (audit.OutcomeDetails, error) {
 			return run(ctx, f.Cfg, steps)
-		},
-	)
-
-	return cmd
-}
-
-// backupYBArchiveNodeCommand archives this node's files for a snapshot export.
-// --run-key selects an export run. Without it, the command selects the newest
-// manifest with an incomplete prefix for this node. The manifest supplies the
-// snapshot ID to prevent archiving files for a different snapshot.
-func backupYBArchiveNodeCommand(f *cli.Factory) *cobra.Command {
-	var runKey string
-	cmd := &cobra.Command{
-		Use:   "yb-archive-node",
-		Short: "Archive this node's YugabyteDB tablet snapshot files for an export run",
-		Args:  cobra.NoArgs,
-	}
-	cmd.Flags().StringVar(
-		&runKey,
-		"run-key",
-		"",
-		"export run key to archive (default: the newest manifest in the object store)",
-	)
-	input := func() (json.RawMessage, error) {
-		return encodeCommandInput(archiveNodeInput{RunKey: runKey})
-	}
-	spec := backupSpec(audit.VerbOpsBackupYBArchiveNode, "yb-archive-node")
-	clispec.AttachExternal(
-		cmd,
-		f,
-		spec,
-		input,
-		func(ctx context.Context, steps audit.StepRecorder) (audit.OutcomeDetails, error) {
-			return runBackupYBArchiveNodeRecorded(ctx, f.Cfg, runKey, steps)
-		},
-	)
-
-	return cmd
-}
-
-// backupRestoreDrillCommand configures restore targets. --yb-run-key selects
-// an export run and refuses incomplete runs. Without it, the drill selects the
-// newest complete run; the latest export may still await node archives.
-//
-// --fdb-target-time selects an explicit moment. The drill refuses moments
-// outside the backup window or with fractions fdbrestore cannot represent.
-// Without the flag, the FoundationDB restore uses the latest restorable point.
-func backupRestoreDrillCommand(f *cli.Factory) *cobra.Command {
-	var ybRunKey string
-	var fdbTargetTime string
-	cmd := &cobra.Command{
-		Use:   "restore-drill",
-		Short: "Restore each store into throwaway containers and assert data is present",
-		Args:  cobra.NoArgs,
-	}
-	cmd.Flags().StringVar(
-		&ybRunKey,
-		"yb-run-key",
-		"",
-		"yugabyte export run key to drill, refused if incomplete (default: the newest complete run)",
-	)
-	cmd.Flags().StringVar(
-		&fdbTargetTime,
-		"fdb-target-time",
-		"",
-		"whole second to restore FoundationDB to, as RFC 3339 (2026-08-30T01:07:23Z) or 2026/08/30.01:07:23+0000,"+
-			" refused if outside the backup's restorable window (default: the latest restorable point)",
-	)
-	input := func() (json.RawMessage, error) {
-		return encodeCommandInput(restoreDrillInput{
-			YBRunKey:      ybRunKey,
-			FDBTargetTime: fdbTargetTime,
-		})
-	}
-	spec := backupSpec(audit.VerbOpsBackupRestoreDrill, "restore-drill")
-	clispec.AttachExternal(
-		cmd,
-		f,
-		spec,
-		input,
-		func(ctx context.Context, steps audit.StepRecorder) (audit.OutcomeDetails, error) {
-			opts := RestoreDrillOptions{YBRunKey: ybRunKey, FDBTargetTime: nil}
-			if fdbTargetTime != "" {
-				parsed, err := parseFDBTargetTime(fdbTargetTime)
-				if err != nil {
-					return commandOutcome(audit.OutcomeRefused, commandConfigCode, err), err
-				}
-
-				opts.FDBTargetTime = &parsed
-			}
-
-			return runBackupRestoreDrillRecorded(ctx, f.Cfg, opts, steps)
 		},
 	)
 

@@ -14,7 +14,7 @@ import (
 
 var (
 	errRelayRecorderRequired = errors.New("recorder required")
-	errRelayYugabyteRequired = errors.New("yugabyte outbox required")
+	errRelayTiDBRequired     = errors.New("TiDB outbox required")
 )
 
 // relayDrainGrace bounds how long Close waits for a drain already in flight.
@@ -39,21 +39,12 @@ type FoundationDBOutbox interface {
 	ClearThrough(ctx context.Context, mark []byte) error
 }
 
-// YugabyteOutbox reads and deletes YugabyteDB operator-command events.
-// PoolOutbox is the production implementation.
-type YugabyteOutbox interface {
-	ReadBatch(ctx context.Context, limit int) ([]OutboxRow, error)
-	Delete(ctx context.Context, eventID uuid.UUID) error
-}
-
 // RelayConfig collects the relay's Kafka, outbox, and polling dependencies.
 type RelayConfig struct {
 	// Recorder produces events to Kafka.
 	Recorder Recorder
-	// Yugabyte accesses the YugabyteDB operator outbox.
-	Yugabyte YugabyteOutbox
 	// FoundationDB reads the FoundationDB operator outbox when enabled. A nil
-	// value disables that side and leaves only the YugabyteDB drain running.
+	// value disables that side and leaves only the TiDB drain running.
 	FoundationDB FoundationDBOutbox
 	// PollInterval controls the delay between outbox drain attempts.
 	PollInterval time.Duration
@@ -61,7 +52,7 @@ type RelayConfig struct {
 	BatchSize int
 	// AfterProduce optionally runs with the event ID after each broker acknowledgment.
 	// An error stops the current batch before the relay deletes its current
-	// YugabyteDB row or clears any FoundationDB entry in that batch.
+	// TiDB row or clears any FoundationDB entry in that batch.
 	// Tests use it to interrupt delivery before outbox removal; production does not set it.
 	AfterProduce func(ctx context.Context, eventID uuid.UUID) error `exhaustruct:"optional"`
 	// AfterLeaseAcquired optionally runs when the relay acquires the
@@ -73,7 +64,6 @@ type RelayConfig struct {
 // Relay drains operator-command audit events from both outboxes to Kafka.
 type Relay struct {
 	recorder     Recorder
-	yugabyte     YugabyteOutbox
 	tidb         *tiDBRelayOutbox
 	foundationDB FoundationDBOutbox
 	pollInterval time.Duration
@@ -83,11 +73,6 @@ type Relay struct {
 	stop         chan struct{}
 	stopped      chan struct{}
 	once         sync.Once
-}
-
-// NewRelay validates the relay dependencies and returns a ready relay.
-func NewRelay(cfg RelayConfig) (*Relay, error) {
-	return newRelay(cfg, nil)
 }
 
 func newRelay(cfg RelayConfig, tidb *tiDBRelayOutbox) (*Relay, error) {
@@ -100,13 +85,10 @@ func newRelay(cfg RelayConfig, tidb *tiDBRelayOutbox) (*Relay, error) {
 		return nil, fmt.Errorf("new audit relay: %w", errRelayRecorderRequired)
 	}
 
-	if cfg.Yugabyte == nil && tidb == nil {
-		slog.Error(
-			"audit.relay.yugabyte_missing",
-			slog.String("err", errRelayYugabyteRequired.Error()),
-		)
+	if tidb == nil {
+		slog.Error("audit.relay.tidb_missing", slog.String("err", errRelayTiDBRequired.Error()))
 
-		return nil, fmt.Errorf("new audit relay: %w", errRelayYugabyteRequired)
+		return nil, fmt.Errorf("new audit relay: %w", errRelayTiDBRequired)
 	}
 
 	if cfg.PollInterval <= 0 {
@@ -119,7 +101,6 @@ func newRelay(cfg RelayConfig, tidb *tiDBRelayOutbox) (*Relay, error) {
 
 	return &Relay{
 		recorder:     cfg.Recorder,
-		yugabyte:     cfg.Yugabyte,
 		tidb:         tidb,
 		foundationDB: cfg.FoundationDB,
 		pollInterval: cfg.PollInterval,
@@ -132,16 +113,11 @@ func newRelay(cfg RelayConfig, tidb *tiDBRelayOutbox) (*Relay, error) {
 	}, nil
 }
 
-// Start runs the Yugabyte and optional FoundationDB drain loops.
+// Start runs the TiDB and optional FoundationDB drain loops.
 func (r *Relay) Start(ctx context.Context) {
 	var workers sync.WaitGroup
 	workers.Go(func() {
-		if r.tidb != nil {
-			r.tiDBLoop(ctx)
-			return
-		}
-
-		r.yugabyteLoop(ctx)
+		r.tiDBLoop(ctx)
 	})
 	if r.foundationDB != nil {
 		workers.Go(func() {

@@ -5,44 +5,12 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
-
-	"github.com/google/uuid"
 )
-
-// publishedRowDeleter deletes a delivered YugabyteDB outbox row and marks
-// matching read receipts as published in one transaction.
-type publishedRowDeleter interface {
-	DeletePublished(ctx context.Context, eventID uuid.UUID, reads []PublishedRead) error
-}
 
 // publishedEntryClearer clears delivered FoundationDB outbox entries and
 // marks matching read receipts as published in one transaction.
 type publishedEntryClearer interface {
 	ClearThroughPublished(ctx context.Context, mark []byte, reads []PublishedRead) error
-}
-
-// deleteRow deletes a delivered row and, when the outbox supports it,
-// marks the matching read receipt as published in the same transaction.
-func (r *Relay) deleteRow(ctx context.Context, row OutboxRow) error {
-	var err error
-	if deleter, ok := r.yugabyte.(publishedRowDeleter); ok {
-		err = deleter.DeletePublished(ctx, row.EventID, rowPublishedReads(ctx, row))
-	} else {
-		err = r.yugabyte.Delete(ctx, row.EventID)
-	}
-
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.relay.row_delete_failed",
-			slog.String("event_id", row.EventID.String()),
-			slog.String("err", err.Error()),
-		)
-
-		return fmt.Errorf("delete delivered outbox row %s: %w", row.EventID, err)
-	}
-
-	return nil
 }
 
 // clearThrough clears delivered entries through mark and, when the outbox
@@ -61,15 +29,6 @@ func (r *Relay) clearThrough(ctx context.Context, mark []byte, reads []Published
 	}
 
 	return nil
-}
-
-// rowPublishedReads returns the event ID and digest for a read in a YugabyteDB row.
-func rowPublishedReads(ctx context.Context, row OutboxRow) []PublishedRead {
-	if len(row.Messages) > 0 {
-		return recordPublishedReads(ctx, row.Messages[len(row.Messages)-1])
-	}
-
-	return eventPublishedReads(ctx, row.Event)
 }
 
 // recordPublishedReads returns an event ID and transport digest from a manifest
