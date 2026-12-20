@@ -10,12 +10,13 @@ pd:
 tikv:
   replicas: 3
   storage: 100Gi
+  memoryUsageLimit: 4GiB
   blockCacheCapacity: 2GiB
   requests:
     cpu: 150m
     memory: 2Gi
   limits:
-    memory: 4Gi
+    memory: 6Gi
 tidb:
   replicas: 2
   requests:
