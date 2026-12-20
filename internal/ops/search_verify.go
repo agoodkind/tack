@@ -2,6 +2,7 @@ package ops
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -11,6 +12,10 @@ import (
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/telemetry"
 )
+
+const expectedOpenSearchVersion = "3.10.1"
+
+var errSearchVersionMismatch = errors.New("search server version does not match expected release")
 
 func runSearchVerify(ctx context.Context, factory *cli.Factory) (runErr error) {
 	logger := telemetry.L(ctx)
@@ -111,8 +116,13 @@ func verifySearchServer(ctx context.Context, adapter *search.Adapter) error {
 		return wrapped
 	}
 
-	if version != "3.8.0" {
-		wrapped := fmt.Errorf("search server version %q does not match %q", version, "3.8.0")
+	if version != expectedOpenSearchVersion {
+		wrapped := fmt.Errorf(
+			"%w: got %q, want %q",
+			errSearchVersionMismatch,
+			version,
+			expectedOpenSearchVersion,
+		)
 		logger.ErrorContext(
 			ctx,
 			"search.verify.version_mismatch",

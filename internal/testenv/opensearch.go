@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-const openSearchImage = "opensearchproject/opensearch:3.8.0"
+const openSearchImage = "opensearchproject/opensearch:3.10.1"
 
 // SearchIntegrationVariable must equal "1" for a test binary to start an
 // OpenSearch engine. The default engine uses 8 GiB of memory. A
