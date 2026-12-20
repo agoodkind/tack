@@ -3,6 +3,7 @@ package integration_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"testing"
 	"time"
@@ -11,8 +12,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/credentials"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -71,7 +70,7 @@ func externalIntent(target audit.Target) audit.Event {
 
 func outboxEventsByQuery(
 	t *testing.T,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	query string,
 	arguments ...string,
 ) []audit.Event {
@@ -82,24 +81,31 @@ func outboxEventsByQuery(
 		values = append(values, argument)
 	}
 
-	rows, err := pool.Query(t.Context(), readTestSQL(t, query), values...)
+	rows, err := pool.QueryContext(t.Context(), readTestSQL(t, query), values...)
 	if err != nil {
 		t.Fatalf("the test could not read the outbox with %s: %v", query, err)
 	}
 
-	encoded, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
-	if err != nil {
-		t.Fatalf("the test could not scan the outbox rows from %s: %v", query, err)
-	}
+	defer func() { _ = rows.Close() }()
 
-	events := make([]audit.Event, 0, len(encoded))
-	for _, body := range encoded {
+	events := make([]audit.Event, 0)
+
+	for rows.Next() {
+		var body []byte
+		if scanErr := rows.Scan(&body); scanErr != nil {
+			t.Fatalf("the test could not scan the outbox rows from %s: %v", query, scanErr)
+		}
+
 		var event audit.Event
-		if err := json.Unmarshal(body, &event); err != nil {
-			t.Fatalf("the test could not decode an outbox event: %v", err)
+		if decodeErr := json.Unmarshal(body, &event); decodeErr != nil {
+			t.Fatalf("the test could not decode an outbox event: %v", decodeErr)
 		}
 
 		events = append(events, event)
+	}
+
+	if iterErr := rows.Err(); iterErr != nil {
+		t.Fatalf("the test could not iterate the outbox rows from %s: %v", query, iterErr)
 	}
 
 	return events
@@ -140,7 +146,7 @@ func objectStoreClient(bucket testenv.ObjectStoreBucket) *s3.Client {
 func runOpsCommand(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	args ...string,
 ) (string, error) {
 	t.Helper()
@@ -150,16 +156,20 @@ func runOpsCommand(
 func runOpsCommandIn(
 	ctx context.Context,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	args ...string,
 ) (string, error) {
-	factory := cli.System(cfg)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
+	}
+
+	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
 	factory.Err = &output
-	originalOutbox := audit.NewPoolOutbox(pool)
+	originalOutbox := audit.NewTiDBOutbox(pool)
 	factory.SetAuditOutbox(originalOutbox)
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
 	root := &cobra.Command{Use: "tack", SilenceErrors: true, SilenceUsage: true}

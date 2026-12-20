@@ -4,10 +4,12 @@ import (
 	"context"
 	"database/sql"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/crc32"
 	"log/slog"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 )
 
@@ -121,4 +123,75 @@ func prepareTiDBEvent(ctx context.Context, event Event) (int16, []byte, error) {
 	group := TiDBOutboxGroup(event.Context.OrgID, shardOf(event.Actor.ID, event.EventID))
 
 	return group, raw, nil
+}
+
+// TiDBOutbox writes operator audit events to audit.pending_events in TiDB.
+type TiDBOutbox struct {
+	pool *sql.DB
+}
+
+// NewTiDBOutbox returns an OutboxWriter backed by audit.pending_events on pool.
+//
+// The caller retains ownership of pool and closes it when done.
+//
+//   - WriteOutbox inserts one event into audit.pending_events.
+//   - WriteOutboxIfAbsent ignores duplicate event IDs and reports whether a row
+//     was inserted.
+func NewTiDBOutbox(pool *sql.DB) *TiDBOutbox {
+	return &TiDBOutbox{pool: pool}
+}
+
+// WriteOutbox inserts event into audit.pending_events on its own connection.
+//
+// Each call delegates to WriteTiDBEvent so callers do not need to manage a
+// separate transaction for standalone operator audit records.
+//
+// Example:
+//
+//	outbox := audit.NewTiDBOutbox(pool)
+//	if err := outbox.WriteOutbox(ctx, event); err != nil {
+//		return err
+//	}
+func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event Event) error {
+	return WriteTiDBEvent(ctx, o.pool, event)
+}
+
+// WriteOutboxIfAbsent inserts event into audit.pending_events unless its
+// event_id is already pending.
+//
+// Duplicate key errors return false and a nil error so retries remain
+// idempotent, while any other database error returns false and the wrapped
+// error.
+//
+// Example:
+//
+//	inserted, err := outbox.WriteOutboxIfAbsent(ctx, event)
+//	if err != nil {
+//		return err
+//	}
+//	fmt.Println(inserted) // true on first insert, false on duplicate
+func (o *TiDBOutbox) WriteOutboxIfAbsent(ctx context.Context, event Event) (bool, error) {
+	err := WriteTiDBEvent(ctx, o.pool, event)
+	if isTiDBOutboxDuplicate(err) {
+		return false, nil
+	}
+
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"audit.tidb_outbox.idempotent_write_failed",
+			slog.String("event_id", event.EventID.String()),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
+		return false, fmt.Errorf("write idempotent TiDB outbox event %s: %w", event.EventID, err)
+	}
+
+	return true, nil
+}
+
+func isTiDBOutboxDuplicate(err error) bool {
+	var mysqlError *mysql.MySQLError
+
+	return errors.As(err, &mysqlError) && mysqlError.Number == tiDBDuplicateKey
 }

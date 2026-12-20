@@ -1,1 +1,1 @@
-DELETE FROM audit.events_dlq WHERE topic = $1;
+DELETE FROM audit.events_dlq WHERE topic = ?

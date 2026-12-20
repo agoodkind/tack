@@ -14,7 +14,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/datagen"
@@ -215,14 +215,15 @@ func occupySlotAfterRemoval(
 	marker string,
 	hold time.Duration,
 ) error {
-	pool, err := postgres.NewPool(ctx, cfg.DatabaseURL, nil)
+	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {
 		return errors.New("open the ledger pool: " + err.Error())
 	}
-	defer pool.Close()
+
+	defer func() { _ = pool.Close() }()
 	if err := awaitRemoval(
 		ctx,
-		postgres.NewOrgMemberRepo(pool),
+		tidb.NewOrgMemberRepo(pool),
 		workspace.OrgID,
 		workspace.Actors[revocationActor].UserID,
 	); err != nil {
@@ -284,7 +285,7 @@ func occupySlotAfterRemoval(
 // awaitRemoval polls the ledger until userID no longer belongs to orgID or ctx ends.
 func awaitRemoval(
 	ctx context.Context,
-	members *postgres.OrgMemberRepo,
+	members *tidb.OrgMemberRepo,
 	orgID uuid.UUID,
 	userID uuid.UUID,
 ) error {

@@ -6,11 +6,10 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -166,15 +165,16 @@ func TestSearchDatagenSoakContinuesDuringEngineOutage(t *testing.T) {
 // audited command tree with the real SQL outbox and decodes its result.
 func runDatagenSoakCommit(t *testing.T, cfg *config.Config) datagenSoakOutput {
 	t.Helper()
-	pool, err := pgxpool.New(WithTestOperation(t, t.Context()), cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("open the outbox pool: %v", err)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
 	}
-	t.Cleanup(pool.Close)
+
+	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
 	output := &bytes.Buffer{}
-	factory := cli.System(cfg)
+	factory := cli.System(&cfgCopy)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{

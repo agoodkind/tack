@@ -45,7 +45,7 @@ func TestSearchOperatorReadFailureBoundaries(t *testing.T) {
 			current.command+"_admission",
 			func(t *testing.T) {
 				operatorID := uuid.Must(uuid.NewV7())
-				denied := rolePool(t, testenv.Ledger(t), lastChangeAppRole)
+				denied := rolePool(t, testenv.TiDB(t), "tack_audit_reader")
 				cfg := fixture.Config
 				var proxy *searchReadProxy
 				if current.command == "settings" {
@@ -143,9 +143,9 @@ func TestSearchOperatorReadFailureBoundaries(t *testing.T) {
 			func(t *testing.T) {
 				ctx, cancel := context.WithCancel(t.Context())
 				defer cancel()
-				observed := cancellationReadPool(t, cancel)
+				observed := cancellationReadOutbox(pool, cancel)
 				operatorID := uuid.Must(uuid.NewV7())
-				root, output := searchReadCommand(
+				root, output := searchReadCommandWithOutbox(
 					t,
 					fixture.Config,
 					observed,

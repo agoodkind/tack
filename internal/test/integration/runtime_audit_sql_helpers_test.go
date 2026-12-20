@@ -2,6 +2,7 @@ package integration_test
 
 import (
 	"context"
+	"database/sql"
 	_ "embed"
 	"encoding/json"
 	"reflect"
@@ -9,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
@@ -79,15 +79,21 @@ func sqlOperatorContext(
 	return audit.WithOperatorPrincipal(audit.WithOpID(ctx, commandID), principal), commandID
 }
 
-// sqlOutboxEvents reads operator outbox events matching id as an entity ID or
+// sqlOutboxEvents reads pending audit events matching id as an entity ID or
 // operation ID, in creation order.
-func sqlOutboxEvents(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) []audit.Event {
+func sqlOutboxEvents(t *testing.T, pool *sql.DB, id uuid.UUID) []audit.Event {
 	t.Helper()
-	rows, err := pool.Query(t.Context(), runtimeAuditOutboxEventsQuery, id.String())
+	rows, err := pool.QueryContext(
+		t.Context(),
+		runtimeAuditOutboxEventsQuery,
+		id.String(),
+		id.String(),
+	)
 	if err != nil {
 		t.Fatalf("query outbox events for %s: got error %v, want nil", id, err)
 	}
-	defer rows.Close()
+
+	defer func() { _ = rows.Close() }()
 	events := make([]audit.Event, 0)
 
 	for rows.Next() {
@@ -111,8 +117,8 @@ func sqlOutboxEvents(t *testing.T, pool *pgxpool.Pool, id uuid.UUID) []audit.Eve
 	return events
 }
 
-// startOutboxRelay runs the real relay to publish operator outbox events to the
-// test Kafka topic until the test ends.
+// startOutboxRelay runs the real TiDB relay to publish pending outbox events
+// to the test Kafka topic until the test ends.
 func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 	t.Helper()
 	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
@@ -127,15 +133,19 @@ func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 		t.Fatalf("NewKafkaRecorder error = %v, want nil", err)
 	}
 
-	relay, err := audit.NewRelay(audit.RelayConfig{
-		Recorder:     recorder,
-		Yugabyte:     audit.NewPoolOutbox(stack.admin),
-		FoundationDB: nil,
-		PollInterval: sqlAuditRelayInterval,
-		BatchSize:    sqlAuditRelayBatch,
-	})
+	relay, err := audit.NewTiDBRelay(
+		t.Context(),
+		audit.RelayConfig{
+			Recorder:     recorder,
+			Yugabyte:     nil,
+			FoundationDB: nil,
+			PollInterval: sqlAuditRelayInterval,
+			BatchSize:    sqlAuditRelayBatch,
+		},
+		stack.admin,
+	)
 	if err != nil {
-		t.Fatalf("NewRelay error = %v, want nil", err)
+		t.Fatalf("NewTiDBRelay error = %v, want nil", err)
 	}
 
 	relay.Start(t.Context())

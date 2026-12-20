@@ -3,22 +3,19 @@
 package integration_test
 
 import (
+	"database/sql"
 	"strconv"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/testenv"
 )
 
-// ledgerStorage stores YugabyteDB size measurements for the audit tables. The
-// audit tables are the tables in the audit schema, including each audit.events
-// partition, and public.ops_outbox, public.ops_outbox_parts, and
-// public.ops_read_state.
+// ledgerStorage stores TiDB size measurements for the audit tables.
 type ledgerStorage struct {
 	indexBytes      int64
 	totalBytes      int64
@@ -28,13 +25,16 @@ type ledgerStorage struct {
 	parts           int64
 }
 
-// readLedgerStorage returns pg_indexes_size and pg_total_relation_size sums
-// for the audit tables, plus the total size and row count of audit.events and
-// of audit.event_parts.
-func readLedgerStorage(t *testing.T, admin *pgxpool.Pool) ledgerStorage {
+// readLedgerStorage returns index and total size sums for the TiDB audit
+// tables, plus the total size and row count of audit.events and
+// audit.event_parts.
+func readLedgerStorage(t *testing.T, admin *sql.DB) ledgerStorage {
 	t.Helper()
 	var storage ledgerStorage
-	err := admin.QueryRow(t.Context(), readTestSQL(t, "runtime_audit_scaling_storage.sql")).Scan(
+	err := admin.QueryRowContext(
+		t.Context(),
+		readTestSQL(t, "runtime_audit_scaling_storage.sql"),
+	).Scan(
 		&storage.indexBytes,
 		&storage.totalBytes,
 		&storage.eventTableBytes,
@@ -44,7 +44,7 @@ func readLedgerStorage(t *testing.T, admin *pgxpool.Pool) ledgerStorage {
 	)
 	if err != nil {
 		t.Fatalf(
-			"Reading the YugabyteDB audit table sizes failed; the storage measurement requires them: %v",
+			"Reading the TiDB audit table sizes failed; the storage measurement requires them: %v",
 			err,
 		)
 	}
@@ -69,25 +69,27 @@ func perUnitGrowth(growth, added int64) string {
 	return strconv.FormatFloat(float64(growth)/float64(added), 'f', 0, 64)
 }
 
-// outboxRecordCount counts rows and parts in the YugabyteDB operator
-// outbox.
-func outboxRecordCount(t *testing.T, admin *pgxpool.Pool) int64 {
+// outboxRecordCount counts pending rows in the TiDB operator outbox.
+func outboxRecordCount(t *testing.T, admin *sql.DB) int64 {
 	t.Helper()
 	var records int64
-	if err := admin.QueryRow(t.Context(), readTestSQL(t, "runtime_audit_outbox_records.sql")).Scan(
+	if err := admin.QueryRowContext(
+		t.Context(),
+		readTestSQL(t, "runtime_audit_outbox_records.sql"),
+	).Scan(
 		&records,
 	); err != nil {
-		t.Fatalf("Counting YugabyteDB operator outbox rows and parts failed: %v", err)
+		t.Fatalf("Counting TiDB operator outbox rows failed: %v", err)
 	}
 	return records
 }
 
-// drainEarlierOutbox relays the YugabyteDB operator outbox records that
-// earlier tests in this test binary left to a separate topic, and an audit
-// consumer that creates that topic stores them in the ledger. It waits until
-// the outbox is empty and returns the number of drained records. The scaling
-// run invokes it before the workload, and the measured topic then receives
-// only the records of that workload.
+// drainEarlierOutbox relays the TiDB operator outbox records that earlier tests
+// in this test binary left to a separate topic, and an audit consumer that
+// creates that topic stores them in the ledger. It waits until the outbox is
+// empty and returns the number of drained records. The scaling run invokes it
+// before the workload, and the measured topic then receives only the records of
+// that workload.
 func drainEarlierOutbox(t *testing.T, clusterFile string) int64 {
 	t.Helper()
 	admin := ledgerAdminPool(t)
@@ -97,22 +99,22 @@ func drainEarlierOutbox(t *testing.T, clusterFile string) int64 {
 	}
 	topic := "audit.scaling-drain-" + uuid.NewString()[:8]
 	startScalingConsumer(t, topic, "tack-scaling-drain-"+uuid.NewString()[:8])
-	opened, err := auditrelay.Open(
+	relayPool := testenv.TiDBPool(t, testenv.TiDB(t))
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{testenv.Kafka(t)},
 			Topic:                 topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        clusterFile,
 			FDBTransactionTimeout: 5 * time.Second,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             scalingRelayBatch,
 		},
+		relayPool,
 	)
 	if err != nil {
-		t.Fatalf("Opening a relay for the earlier YugabyteDB outbox records failed: %v", err)
+		t.Fatalf("Opening a relay for the earlier TiDB outbox records failed: %v", err)
 	}
-	defer opened.Pool.Close()
 	opened.Relay.Start(t.Context())
 	deadline := scalingDeadline()
 	remaining := earlier
@@ -121,11 +123,11 @@ func drainEarlierOutbox(t *testing.T, clusterFile string) int64 {
 		remaining = outboxRecordCount(t, admin)
 	}
 	if err := opened.Relay.Close(); err != nil {
-		t.Fatalf("Closing the relay for the earlier YugabyteDB outbox records failed: %v", err)
+		t.Fatalf("Closing the relay for the earlier TiDB outbox records failed: %v", err)
 	}
 	if remaining > 0 {
 		t.Fatalf(
-			"The relay did not drain the earlier YugabyteDB outbox records before the deadline: %d of %d remain",
+			"The relay did not drain the earlier TiDB outbox records before the deadline: %d of %d remain",
 			remaining,
 			earlier,
 		)

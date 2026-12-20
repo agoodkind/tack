@@ -1,13 +1,13 @@
 package integration_test
 
 import (
+	"database/sql"
 	_ "embed"
 	"path/filepath"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -20,10 +20,11 @@ var runtimeAuditActionCountQuery string
 //go:embed testdata/runtime_audit_notarization_count.sql
 var runtimeAuditNotarizationCountQuery string
 
-// TestRuntimeAuditPartitionMaintenance verifies that maintenance and notarization do not create compliance events.
+// TestRuntimeAuditPartitionMaintenance verifies that notarization runs and does
+// not record audit.notarized compliance events.
 func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	started := clock.Now().UTC().Add(-time.Minute)
-	adminDSN, brokers := testenv.Ledger(t), testenv.Kafka(t)
+	brokers := testenv.Kafka(t)
 	admin := ledgerAdminPool(t)
 	topic := "audit.partition-test-" + uuid.NewString()[:8]
 	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
@@ -45,7 +46,7 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	}
 
 	service := "tack-audit-consumer-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewConsumer(
+	consumer, err := audit.NewTiDBConsumer(
 		t.Context(),
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -55,11 +56,11 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 			GroupID:         "tack-partition-test-" + uuid.NewString()[:8],
 			BatchSize:       32,
 			PollInterval:    100 * time.Millisecond,
-			YugabyteDSN:     adminDSN,
 			SigningKeyPath:  keyPath,
 			NotarizerPeriod: time.Second,
 			SigningHost:     service,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("creating the audit consumer failed: %v", err)
@@ -93,7 +94,7 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	}
 }
 
-func waitForCount(t *testing.T, pool *pgxpool.Pool, query string, argument string) {
+func waitForCount(t *testing.T, pool *sql.DB, query string, argument string) {
 	t.Helper()
 	deadline := clock.Now().Add(runtimeAuditDeadline)
 
@@ -110,10 +111,10 @@ func waitForCount(t *testing.T, pool *pgxpool.Pool, query string, argument strin
 	}
 }
 
-func countMatches(t *testing.T, pool *pgxpool.Pool, query string, arguments ...any) int {
+func countMatches(t *testing.T, pool *sql.DB, query string, arguments ...any) int {
 	t.Helper()
 	var count int
-	if err := pool.QueryRow(t.Context(), query, arguments...).Scan(&count); err != nil {
+	if err := pool.QueryRowContext(t.Context(), query, arguments...).Scan(&count); err != nil {
 		t.Fatalf("counting rows failed: %v", err)
 	}
 

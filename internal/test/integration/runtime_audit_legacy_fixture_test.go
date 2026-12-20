@@ -1,7 +1,6 @@
 package integration_test
 
 import (
-	"context"
 	"encoding/hex"
 	"encoding/json"
 	"os"
@@ -10,10 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/twmb/franz-go/pkg/kgo"
 
-	"goodkind.io/tack/internal/adapters/postgres/migration"
 	"goodkind.io/tack/internal/audit"
 )
 
@@ -24,7 +21,7 @@ import (
 var legacyRevisions = []string{"460d25a9", "bb9792cd"}
 
 // legacyFixture is one record that a legacy writer produced: a Kafka record,
-// a public.ops_outbox row, a FoundationDB operator outbox entry, or the payload
+// a SQL outbox row, a FoundationDB operator outbox entry, or the payload
 // of a record that the legacy consumer dead-lettered.
 type legacyFixture struct {
 	Kind    string    `json:"kind"`
@@ -38,8 +35,7 @@ type legacyFixture struct {
 	occurredAt time.Time `exhaustruct:"optional"`
 }
 
-// legacyFixtures reads the fixtures of revision with kind and creates the
-// audit.events partition for the week of each fixture event.
+// legacyFixtures reads the fixtures of revision with kind.
 func legacyFixtures(t *testing.T, revision, kind string) []legacyFixture {
 	t.Helper()
 	contents, err := os.ReadFile(filepath.Join("testdata", "legacy_audit", revision+".json"))
@@ -52,7 +48,6 @@ func legacyFixtures(t *testing.T, revision, kind string) []legacyFixture {
 		t.Fatalf("Decoding the %s legacy fixtures failed: %v", revision, err)
 	}
 
-	admin := ledgerAdminPool(t)
 	var selected []legacyFixture
 
 	for _, fixture := range all {
@@ -66,7 +61,6 @@ func legacyFixtures(t *testing.T, revision, kind string) []legacyFixture {
 		}
 
 		fixture.occurredAt = event.OccurredAt
-		createEventPartition(t, admin, event.OccurredAt)
 		selected = append(selected, fixture)
 	}
 
@@ -75,33 +69,6 @@ func legacyFixtures(t *testing.T, revision, kind string) []legacyFixture {
 	}
 
 	return selected
-}
-
-// createEventPartition creates the audit.events partition for the week of
-// occurredAt as tack_migrator. Partition maintenance creates only the current
-// week and the weeks after it. A new ledger does not have a partition for a
-// fixture week in the past. The schema guard of migration 019 refuses the
-// creation from every role except tack_migrator, which also owns the
-// maintenance function.
-func createEventPartition(t *testing.T, admin *pgxpool.Pool, occurredAt time.Time) {
-	t.Helper()
-	connection, err := admin.Acquire(t.Context())
-	if err != nil {
-		t.Fatalf("Acquiring a ledger connection failed: %v", err)
-	}
-	defer connection.Release()
-	if _, err := connection.Exec(t.Context(), "SET ROLE "+migration.MigratorRole); err != nil {
-		t.Fatalf("Setting the role %s failed: %v", migration.MigratorRole, err)
-	}
-
-	defer func() { _, _ = connection.Exec(context.WithoutCancel(t.Context()), "RESET ROLE") }()
-	if _, err := connection.Exec(
-		t.Context(),
-		readTestSQL(t, "legacy_audit/event_partition.sql"),
-		occurredAt,
-	); err != nil {
-		t.Fatalf("Creating the audit.events partition for %s failed: %v", occurredAt, err)
-	}
 }
 
 // produceLegacyRecords produces each fixture key and value unchanged to the

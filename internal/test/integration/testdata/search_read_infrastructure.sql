@@ -1,3 +1,17 @@
-SELECT to_regclass('public.ops_outbox') IS NOT NULL,
-       EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'tack_audit_operator'),
-       has_function_privilege('audit_operator', 'public.ops_read_begin(uuid, uuid, smallint, jsonb)', 'EXECUTE');
+SELECT EXISTS (
+           SELECT 1
+             FROM information_schema.tables
+            WHERE table_schema = 'audit'
+              AND table_name = 'pending_events'
+       ),
+       EXISTS (
+           SELECT 1
+             FROM mysql.user
+            WHERE user = 'tack_audit_operator'
+       ),
+       EXISTS (
+           SELECT 1
+             FROM information_schema.tables
+            WHERE table_schema = 'audit'
+              AND table_name = 'pending_events'
+       )

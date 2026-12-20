@@ -9,12 +9,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestDatagenSearchPreparationExportsStoredIsolatedSets executes the guarded
@@ -40,12 +40,8 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 	var output bytes.Buffer
 	factory := cli.System(cfg)
 	factory.Out = &output
-	pool, err := pgxpool.New(t.Context(), cfg.DatabaseURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(pool.Close)
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetArgs(

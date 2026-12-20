@@ -62,7 +62,7 @@ func requireManifestFailures(
 			readerDSN:       ledgerLoginDSN(t, ledger, lastChangeAppRole),
 			org:             orgID.String(),
 			orgInput:        orgID.String(),
-			messageContains: "permission denied",
+			messageContains: "server code 1142",
 		},
 		{
 			name:            "malformed reader DSN",
@@ -146,7 +146,7 @@ func requireManifestRecordingRefusals(
 	t.Helper()
 	admission := operator
 	admission.operatorID = uuid.Must(uuid.NewV7())
-	admission.outbox = rolePool(t, testenv.Ledger(t), lastChangeAppRole)
+	admission.outbox = rolePool(t, testenv.TiDB(t), "tack_audit_reader")
 	refused := runManifestParts(
 		t,
 		ledger,

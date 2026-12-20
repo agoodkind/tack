@@ -1,2 +1,2 @@
-UPDATE audit.event_parts SET payload = payload || decode('20', 'hex')
- WHERE org_id = $1 AND event_id = $2 AND part_index = 0
+UPDATE audit.event_parts SET payload = CONCAT(payload, UNHEX('20'))
+ WHERE org_id = ? AND event_id = ? AND part_index = 0

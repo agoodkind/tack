@@ -3,13 +3,13 @@ package integration_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/config"
@@ -24,15 +24,32 @@ const (
 func searchReadCommand(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	operatorID uuid.UUID,
 	command ...string,
 ) (*cobra.Command, *bytes.Buffer) {
 	t.Helper()
-	factory := cli.System(cfg)
+
+	return searchReadCommandWithOutbox(t, cfg, audit.NewTiDBOutbox(pool), operatorID, command...)
+}
+
+func searchReadCommandWithOutbox(
+	t *testing.T,
+	cfg *config.Config,
+	outbox audit.OutboxWriter,
+	operatorID uuid.UUID,
+	command ...string,
+) (*cobra.Command, *bytes.Buffer) {
+	t.Helper()
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
+	}
+
+	factory := cli.System(&cfgCopy)
 	output := &bytes.Buffer{}
 	factory.Out, factory.Err = output, &bytes.Buffer{}
-	configureSearchReadAudit(t, factory, pool)
+	configureSearchReadAuditOutbox(t, factory, outbox)
 	root := integration.SearchCommandRoot(factory)
 	root.SetArgs(
 		append(
@@ -60,21 +77,29 @@ func searchReadCommand(
 	return root, output
 }
 
-func configureSearchReadAudit(t *testing.T, factory *cli.Factory, pool *pgxpool.Pool) {
+func configureSearchReadAudit(t *testing.T, factory *cli.Factory, pool *sql.DB) {
 	t.Helper()
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	configureSearchReadAuditOutbox(t, factory, audit.NewTiDBOutbox(pool))
+}
+
+func configureSearchReadAuditOutbox(
+	t *testing.T,
+	factory *cli.Factory,
+	outbox audit.OutboxWriter,
+) {
+	t.Helper()
+	factory.SetAuditOutbox(outbox)
 	probeQuery := readTestSQL(t, "search_read_infrastructure.sql")
 	factory.SetAuditInfrastructureProbe(
 		func(ctx context.Context) (audit.InfrastructureState, error) {
-			connection, err := pgx.Connect(ctx, factory.Cfg.DatabaseURL)
+			connection, err := tidb.NewPool(ctx, factory.Cfg.DatabaseURL)
 			if err != nil {
 				return audit.InfrastructureState{}, err
 			}
 
-			defer func() { _ = connection.Close(context.WithoutCancel(ctx)) }()
+			defer func() { _ = connection.Close() }()
 			var state audit.InfrastructureState
-			err = connection.QueryRow(ctx, probeQuery).Scan(
+			err = connection.QueryRowContext(ctx, probeQuery).Scan(
 				&state.OutboxTableExists,
 				&state.OperatorLoginExists,
 				&state.OperatorReadsExist,

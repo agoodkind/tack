@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
 	"goodkind.io/tack/internal/adapters/search"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/testenv"
@@ -181,12 +181,8 @@ func TestSearchCursorActualOSProcesses(t *testing.T) {
 		t.Fatalf("fresh process replay differs: %v", err)
 	}
 
-	pool, err := postgres.NewPool(WithTestOperation(t, t.Context()), cfg.DatabaseURL, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer pool.Close()
-	if err := postgres.NewOrgMemberRepo(pool).RemoveMember(
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		WithTestOperation(t, t.Context()),
 		workspace.OrgID,
 		workspace.Actors[0].UserID,

@@ -9,11 +9,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/datagen"
 	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/searchaccess"
+	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -140,12 +140,7 @@ func TestSearchRotatedVersionFiltersForbiddenPagesBeforeRanking(t *testing.T) {
 // with the stable version active and both versions written.
 func beginRotatedRollouts(t *testing.T, fixture rolloutFixture, authorities []uuid.UUID) {
 	t.Helper()
-	pool, err := pgxpool.New(rolloutContext(t), fixture.cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf("cannot open outbox pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
 
 	for _, authority := range authorities {
 		output, err := runOpsCommand(

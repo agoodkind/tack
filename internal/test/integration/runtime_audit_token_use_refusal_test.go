@@ -1,11 +1,16 @@
 package integration_test
 
 import (
-	_ "embed"
+	"bytes"
+	"context"
 	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/internal/telemetry"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -13,97 +18,83 @@ import (
 // audit event.
 const auditUnavailableResponse = `{"error":"audit recording unavailable"}`
 
-var (
-	// tokenUseBareLoginTemplate creates a login without a base role.
-	//go:embed testdata/token_use_bare_login.sql
-	tokenUseBareLoginTemplate string
-	// tokenUseWriterLoginTemplate creates a login with the audit_writer base
-	// role, the grant that seed-roles gives the audit writer login.
-	//go:embed testdata/token_use_writer_login.sql
-	tokenUseWriterLoginTemplate string
-	// tokenUseLoginDropTemplate drops either login.
-	//go:embed testdata/token_use_bare_login_drop.sql
-	tokenUseLoginDropTemplate string
-)
+type tiDBOutboxRecorder struct {
+	outbox *audit.TiDBOutbox
+}
+
+func (recorder tiDBOutboxRecorder) Record(ctx context.Context, event audit.Event) error {
+	return recorder.outbox.WriteOutbox(ctx, event)
+}
 
 // TestRuntimeAuditTokenUseRefusedWhenRecordingFails authenticates with a real
-// API token on a server that uses only the YugabyteDB writer as its audit
-// backend. The writer logs in with a role that lacks an audit role, and the
-// ledger refuses its insert. The request must receive HTTP 503 with the audit
-// unavailable body, and the ledger must not contain an auth.token_used row for
-// the request. A second server then uses a writer login with the audit_writer
-// role. Its request must succeed, and the ledger must contain its row with the
-// token owner as actor, the token target, the request ID, and the completed
-// outcome.
+// API token when the auth middleware writes auth.token_used through a TiDB
+// login that lacks privileges on audit.pending_events. The request must
+// receive HTTP 503 with the audit unavailable body, and the ledger must not
+// contain an auth.token_used row for the request. A subsequent request through
+// the production server must succeed and store its auth.token_used row in the
+// TiDB ledger.
 func TestRuntimeAuditTokenUseRefusedWhenRecordingFails(t *testing.T) {
+	stack := startRuntimeAuditStack(t)
+
 	t.Setenv("ENV", "production")
 
 	cfg := publicConfig(t)
-	ledgerDSN := testenv.Ledger(t)
-	admin := ledgerAdminPool(t)
-	cfg.AuditKafkaBrokers, cfg.AuditAllowUnrecorded = "", false
-	cfg.AuditWriterDSN = templateLoginDSN(
-		t,
-		admin,
-		tokenUseBareLoginTemplate,
-		tokenUseLoginDropTemplate,
+	tidbDSN := testenv.TiDB(t)
+	cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = testenv.Kafka(t), stack.topic
+	cfg.AuditWriterDSN, cfg.AuditAllowUnrecorded = "", false
+	server := buildPublicServer(t, cfg, nil)
+
+	bareDSN := createTiDBUserDSN(t, stack.admin, tidbDSN, "tack_test_bare_", nil)
+	barePool := testenv.TiDBPool(t, bareDSN)
+	refusingAuth := auth.Bearer(
+		tidb.NewTokenRepo(stack.admin),
+		tidb.NewOrgMemberRepo(stack.admin),
+		audit.CanonicalRecorder{Inner: tiDBOutboxRecorder{outbox: audit.NewTiDBOutbox(barePool)}},
 	)
-	refusing := buildPublicServer(t, cfg, nil)
-
-	reader, err := audit.NewReader(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("audit.NewReader failed: %v", err)
-	}
-
-	t.Cleanup(reader.Close)
+	refusingHandler := telemetry.RequestLogger(
+		server.graph.Requests.MCP(refusingAuth, server.graph.MCPHandler),
+	)
 
 	refusedID := newRequestID(t, "token-use-refused")
+	body := rpcBody(t, "tools/list", map[string]any{})
+	request := httptest.NewRequestWithContext(
+		t.Context(),
+		http.MethodPost,
+		"/mcp",
+		bytes.NewReader(body),
+	)
+	request.Header.Set(telemetry.RequestIDHeader, refusedID)
+	request.Header.Set("Authorization", "Bearer "+server.token)
+	request.Header.Set("Content-Type", "application/json")
+	request.Header.Set("Accept", "application/json, text/event-stream")
+	refused := httptest.NewRecorder()
+	refusingHandler.ServeHTTP(refused, request)
 
-	refused := refusing.rpc(t, refusedID, "tools/list", map[string]any{})
-	if refused.status != http.StatusServiceUnavailable ||
-		string(refused.body) != auditUnavailableResponse {
+	if refused.Code != http.StatusServiceUnavailable ||
+		refused.Body.String() != auditUnavailableResponse {
 		t.Fatalf(
 			"response = %d %s, want 503 %s",
-			refused.status,
-			refused.body,
+			refused.Code,
+			refused.Body.String(),
 			auditUnavailableResponse,
 		)
 	}
 
-	requireNoLedgerTokenUsed(t, reader, refusing.orgID, refusedID)
+	requireNoLedgerTokenUsed(t, stack.reader, server.orgID, refusedID)
 
-	cfg.AuditWriterDSN = templateLoginDSN(
-		t,
-		admin,
-		tokenUseWriterLoginTemplate,
-		tokenUseLoginDropTemplate,
-	)
-	recovered := buildPublicServer(t, cfg, nil)
 	recoveredID := newRequestID(t, "token-use-recovered")
-
-	response := recovered.rpc(t, recoveredID, "tools/list", map[string]any{})
+	response := server.rpc(t, recoveredID, "tools/list", map[string]any{})
 	if response.status != http.StatusOK {
 		t.Fatalf(
-			"tools/list status with the writer login = %d, want 200: %s",
+			"tools/list status with production recording = %d, want 200: %s",
 			response.status,
 			response.body,
 		)
 	}
 
-	rows := tokenUsedRows(t, reader, recovered.orgID, recoveredID)
-	if len(rows) != 1 {
-		t.Fatalf(
-			"ledger has %d auth.token_used rows for request %s, want 1",
-			len(rows),
-			recoveredID,
-		)
-	}
+	ledger := startPublicLedgerOn(t, server, stack)
+	rows := ledger.requestRows(t, server.orgID, recoveredID, hasAuthAndOther)
+	row := requireTokenUsedRow(t, rows, server.userID)
 
-	requireTokenUsedRowFields(
-		t,
-		rows[0],
-		recovered.userID,
-		fixtureTokenID(t, recovered),
-		recoveredID,
-	)
+	requireTokenUsedRowFields(t, row, server.userID, fixtureTokenID(t, server), recoveredID)
 }

@@ -2,13 +2,13 @@ package integration_test
 
 import (
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -18,7 +18,7 @@ import (
 func requireManifestDeclarationCases(
 	t *testing.T,
 	ledger *nodeAuditLedger,
-	admin *pgxpool.Pool,
+	admin *sql.DB,
 	operator manifestRunOptions,
 ) []manifestReadRun {
 	t.Helper()
@@ -131,7 +131,7 @@ func requireManifestDeclarationCases(
 					t.Fatalf("validate synthetic event: %v", err)
 				}
 
-				if err := audit.NewPoolOutbox(ledger.admin).WriteOutbox(
+				if err := audit.NewTiDBOutbox(ledger.admin).WriteOutbox(
 					t.Context(),
 					event,
 				); err != nil {
@@ -154,11 +154,11 @@ func requireManifestDeclarationCases(
 				}
 
 				if current.fixture != "" {
-					if _, err := admin.Exec(
+					if _, err := admin.ExecContext(
 						t.Context(),
 						readTestSQL(t, current.fixture),
-						orgID,
-						event.EventID,
+						orgID[:],
+						event.EventID[:],
 					); err != nil {
 						t.Fatalf("alter synthetic event: %v", err)
 					}

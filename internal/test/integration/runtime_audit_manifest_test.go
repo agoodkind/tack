@@ -4,6 +4,10 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha256"
+	"database/sql"
+	"encoding/hex"
+	"encoding/json"
 	"maps"
 	"os"
 	"path/filepath"
@@ -47,32 +51,89 @@ func syntheticReadTargets(first audit.Target) []audit.Target {
 	return targets
 }
 
-// deliverEncoded uses EncodeEvent to write an event and its targets to the
-// YugabyteDB outbox, then starts a relay for the stack's topic.
+// insertManifestParts splits targets into JSON arrays matching
+// audit.ReadManifestDigest and inserts each part into audit.event_parts.
+func insertManifestParts(
+	t *testing.T,
+	admin *sql.DB,
+	orgID uuid.UUID,
+	eventID uuid.UUID,
+	targets []audit.Target,
+) {
+	t.Helper()
+	if len(targets) == 0 {
+		return
+	}
+
+	var parts [][]byte
+	var current []audit.Target
+	currentBytes := len("[]")
+
+	flush := func() {
+		if len(current) == 0 {
+			return
+		}
+
+		encoded, err := json.Marshal(current)
+		if err != nil {
+			t.Fatalf("marshal manifest part for %s: %v", eventID, err)
+		}
+
+		parts = append(parts, encoded)
+		current = current[:0]
+		currentBytes = len("[]")
+	}
+
+	for _, target := range targets {
+		encoded, err := json.Marshal(target)
+		if err != nil {
+			t.Fatalf("marshal manifest target for %s: %v", eventID, err)
+		}
+
+		targetBytes := len(encoded) + len(",")
+		if len(current) == audit.ReadManifestMaxEntries ||
+			currentBytes+targetBytes > audit.EventPartMaxBytes {
+			flush()
+		}
+
+		current = append(current, target)
+		currentBytes += targetBytes
+	}
+
+	flush()
+
+	const insertPart = `INSERT INTO audit.event_parts (org_id, event_id, part_index, digest, payload)
+		VALUES (?, ?, ?, ?, ?)`
+
+	for index, payload := range parts {
+		sum := sha256.Sum256(payload)
+		if _, err := admin.ExecContext(
+			t.Context(),
+			insertPart,
+			orgID[:],
+			eventID[:],
+			int64(index),
+			hex.EncodeToString(sum[:]),
+			payload,
+		); err != nil {
+			t.Fatalf("insert manifest part %d for %s: %v", index, eventID, err)
+		}
+	}
+}
+
+// deliverEncoded writes an event to the TiDB outbox, inserts its read manifest
+// parts into audit.event_parts, and starts a relay for the stack's topic.
 func (stack runtimeAuditStack) deliverEncoded(
 	t *testing.T,
 	event audit.Event,
 	targets []audit.Target,
 ) {
 	t.Helper()
-	encoded, err := audit.EncodeEvent(event, targets)
-	if err != nil {
-		t.Fatalf("encode event %s: %v", event.EventID, err)
+	if err := audit.WriteTiDBEvent(t.Context(), stack.admin, event); err != nil {
+		t.Fatalf("write event %s to the TiDB outbox: %v", event.EventID, err)
 	}
 
-	transaction, err := stack.admin.Begin(t.Context())
-	if err != nil {
-		t.Fatalf("begin the outbox write: %v", err)
-	}
-
-	defer func() { _ = transaction.Rollback(context.WithoutCancel(t.Context())) }()
-	if err := audit.WriteEncodedOutboxTx(t.Context(), transaction, encoded); err != nil {
-		t.Fatalf("write event %s to the outbox: %v", event.EventID, err)
-	}
-
-	if err := transaction.Commit(t.Context()); err != nil {
-		t.Fatalf("commit the outbox write: %v", err)
-	}
+	insertManifestParts(t, stack.admin, event.Context.OrgID, event.EventID, targets)
 
 	pipeline := partsPipeline{
 		topic:   stack.topic,

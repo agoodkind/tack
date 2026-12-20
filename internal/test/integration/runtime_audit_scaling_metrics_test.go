@@ -3,6 +3,7 @@
 package integration_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,7 +13,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/clock"
@@ -116,13 +116,12 @@ func rawIDOf(text string) (string, error) {
 	return remainder[:end], nil
 }
 
-// measure counts FoundationDB entries and YugabyteDB rows plus parts before
-// starting audit workers. It times recovery until both outboxes are empty, the
-// consumer group has consumed every record, and the ledger count stabilizes. It
-// then records ledger events,
-// broker records, lease takeovers, and database, broker, and FoundationDB byte
-// measurements. Each lease acquisition after the first is a takeover. The
-// YugabyteDB audit table sizes are differences from the sizes that
+// measure counts FoundationDB entries and TiDB outbox rows before starting
+// audit workers. It times recovery until both outboxes are empty, the consumer
+// group has consumed every record, and the ledger count stabilizes. It then
+// records ledger events, broker records, lease takeovers, and database, broker,
+// and FoundationDB byte measurements. Each lease acquisition after the first is
+// a takeover. The TiDB audit table sizes are differences from the sizes that
 // startScalingRun read before the workload.
 func (run *scalingRun) measure(t *testing.T) {
 	t.Helper()
@@ -184,13 +183,13 @@ func (run *scalingRun) outboxEntries(t *testing.T) int {
 // waitForLedger polls the organization's ledger event count and row bytes until
 // two consecutive samples have the same positive event count. It returns those
 // measurements or fails the test when the deadline expires.
-func (run *scalingRun) waitForLedger(t *testing.T, admin *pgxpool.Pool) (int64, int64) {
+func (run *scalingRun) waitForLedger(t *testing.T, admin *sql.DB) (int64, int64) {
 	t.Helper()
 	query := readTestSQL(t, "runtime_audit_scaling_org_events.sql")
 	var previous, events, size int64
 	deadline := scalingDeadline()
 	for clock.Now().Before(deadline) {
-		if err := admin.QueryRow(t.Context(), query, run.server.orgID).Scan(
+		if err := admin.QueryRowContext(t.Context(), query, run.server.orgID[:]).Scan(
 			&events,
 			&size,
 		); err != nil {

@@ -24,7 +24,7 @@ func TestOperatorReadDLQSummary(t *testing.T) {
 	statement := readTestSQL(t, "legacy_audit/dead_letter_insert.sql")
 
 	for index, failure := range []string{first, first, second} {
-		if _, err := pool.Exec(
+		if _, err := pool.ExecContext(
 			t.Context(),
 			statement,
 			topic,
@@ -38,7 +38,7 @@ func TestOperatorReadDLQSummary(t *testing.T) {
 	}
 
 	t.Cleanup(func() {
-		if _, err := pool.Exec(
+		if _, err := pool.ExecContext(
 			context.WithoutCancel(t.Context()),
 			readTestSQL(t, "operator_read_dlq_cleanup.sql"),
 			topic,
@@ -46,7 +46,12 @@ func TestOperatorReadDLQSummary(t *testing.T) {
 			t.Errorf("delete synthetic summary input: %v", err)
 		}
 	})
-	cfg := &config.Config{DatabaseURL: testenv.Ledger(t), AuditReaderDSN: testenv.Ledger(t)}
+	tidbDSN := testenv.TiDB(t)
+	cfg := &config.Config{
+		SQLBackend:     config.SQLBackendTiDB,
+		DatabaseURL:    tidbDSN,
+		AuditReaderDSN: tidbDSN,
+	}
 	operatorID := uuid.Must(uuid.NewV7())
 	root, output := searchReadCommand(t, cfg, pool, operatorID, "ops", "audit", "dlq", "inspect")
 	if err := root.ExecuteContext(t.Context()); err != nil {

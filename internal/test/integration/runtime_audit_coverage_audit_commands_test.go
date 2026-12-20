@@ -6,21 +6,18 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"goodkind.io/tack/internal/adapters/postgres"
-	"goodkind.io/tack/internal/adapters/postgres/migration"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/migrations"
 )
 
 // addAuditCommandCases adds audit command cases with their expected audit verbs
 // and outcomes.
 func addAuditCommandCases(cases map[string]coverageCase) {
 	reader := func(t *testing.T, env *coverageEnv) func(*config.Config) {
-		ledger, brokers, topic := testenv.Ledger(t), testenv.Kafka(t), env.ledger.stack.topic
+		ledger, brokers, topic := testenv.TiDB(t), testenv.Kafka(t), env.ledger.stack.topic
 		return func(cfg *config.Config) {
 			cfg.AuditReaderDSN, cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = ledger, brokers, topic
 		}
@@ -82,55 +79,6 @@ func addAuditCommandCases(cases map[string]coverageCase) {
 			}
 		},
 	)
-	cases["command ops audit prove-schema-guard"] = commandCase(
-		audit.VerbOpsAuditSchemaGuardProof,
-		audit.OutcomeAttempted,
-		fixedCommand("ops", "audit", "prove-schema-guard"),
-	)
-	cases["command ops audit seed-roles"] = commandCase(
-		audit.VerbAuditRolesSeed,
-		audit.OutcomeAttempted,
-		seedRolesInput,
-	)
-}
-
-// seedRolesInput prepares a migrated YugabyteDB node and passwords for the
-// seed-roles command. The case checks that node's operator outbox.
-func seedRolesInput(t *testing.T, _ *coverageEnv) commandInput {
-	t.Helper()
-	node := testenv.StartEmptyLedger(t, "tack-test-coverage-roles-"+uuid.NewString()[:8])
-	if err := migration.Migrate(t.Context(), node.DSN, migrations.FS); err != nil {
-		t.Fatalf(
-			"Role-seeding setup failed to apply migrations; the test requires a migrated database: %v",
-			err,
-		)
-	}
-	pool, err := pgxpool.New(t.Context(), node.DSN)
-	if err != nil {
-		t.Fatalf(
-			"Role-seeding setup failed to create a connection pool; the test requires access to the operator outbox: %v",
-			err,
-		)
-	}
-	t.Cleanup(pool.Close)
-	return commandInput{
-		args:   []string{"ops", "audit", "seed-roles"},
-		outbox: pool,
-		configure: func(cfg *config.Config) {
-			cfg.DatabaseURL = node.DSN
-			cfg.AuditOperatorDSN = node.DSN
-			for _, password := range []*string{
-				&cfg.AuditWriterPassword,
-				&cfg.AuditReaderPassword,
-				&cfg.AuditRedactorPassword,
-				&cfg.AuditOperatorPassword,
-				&cfg.AppPassword,
-				&cfg.MigratorPassword,
-			} {
-				*password = "coverage-role-secret-" + uuid.NewString()
-			}
-		},
-	}
 }
 
 // addAuthCommandCases adds token creation, listing, and revocation cases with
@@ -187,7 +135,7 @@ func addAuthCommandCases(cases map[string]coverageCase) {
 		audit.VerbOpsAuthTokenList,
 		audit.OutcomeAttempted,
 		func(t *testing.T, env *coverageEnv) readExpectation {
-			tokens, err := postgres.NewTokenRepo(env.admin).List(t.Context(), env.server.userID)
+			tokens, err := tidb.NewTokenRepo(env.admin).List(t.Context(), env.server.userID)
 			if err != nil || len(tokens) == 0 {
 				t.Fatalf(
 					"Token lookup failed or returned an empty list; the test requires at least one token for user %s: %d %v",
@@ -232,7 +180,7 @@ func addAuthCommandCases(cases map[string]coverageCase) {
 					output,
 				)
 			}
-			tokens, err := postgres.NewTokenRepo(env.admin).List(t.Context(), env.server.userID)
+			tokens, err := tidb.NewTokenRepo(env.admin).List(t.Context(), env.server.userID)
 			if err != nil || len(tokens) == 0 {
 				t.Fatalf(
 					"Token lookup failed or returned an empty list; the test requires at least one token for user %s: %d %v",
@@ -250,10 +198,10 @@ func addAuthCommandCases(cases map[string]coverageCase) {
 	)
 }
 
-// userEmail reads the current test user's email address from YugabyteDB.
+// userEmail reads the current test user's email address from TiDB.
 func (env *coverageEnv) userEmail(t *testing.T) string {
 	t.Helper()
-	current, err := postgres.NewUserRepo(env.admin).GetByID(t.Context(), env.server.userID)
+	current, err := tidb.NewUserRepo(env.admin).GetByID(t.Context(), env.server.userID)
 	if err != nil {
 		t.Fatalf(
 			"User lookup failed; the command case requires the email address for user %s: %v",

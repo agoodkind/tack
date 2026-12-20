@@ -2,22 +2,26 @@ package integration_test
 
 import (
 	"context"
-	"encoding/json"
-	"errors"
-	"sync"
+	"database/sql"
+	_ "embed"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/testenv"
 )
 
-// errStopDelivery signals that the AfterProduce hook must stop relay delivery.
-var errStopDelivery = errors.New("test stops delivery after the broker acknowledged the record")
+var (
+	// eventRowsQuery counts ledger rows for one event ID.
+	//go:embed testdata/runtime_audit_event_rows.sql
+	eventRowsQuery string
+	// outboxRowsQuery counts TiDB pending_events rows for one event ID.
+	//go:embed testdata/runtime_audit_outbox_rows.sql
+	outboxRowsQuery string
+)
 
 // partsPipeline groups a test topic, consumer group, broker address,
 // ledger connection string, admin pool, and reader.
@@ -26,22 +30,18 @@ type partsPipeline struct {
 	group   string
 	brokers string
 	ledger  string
-	admin   *pgxpool.Pool
+	admin   *sql.DB
 	reader  *audit.Reader
 }
 
 // newPartsPipeline creates a unique topic and consumer group and opens
-// ledger connections with test cleanup.
+// TiDB ledger connections with test cleanup.
 func newPartsPipeline(t *testing.T) partsPipeline {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
-	admin, err := pgxpool.New(t.Context(), ledgerDSN)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
-	reader, err := audit.NewReader(t.Context(), ledgerDSN)
+	tidbDSN := testenv.TiDB(t)
+	admin := testenv.TiDBPool(t, tidbDSN)
+	readerPool := testenv.TiDBPool(t, tidbDSN)
+	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}
@@ -53,7 +53,7 @@ func newPartsPipeline(t *testing.T) partsPipeline {
 		topic:   "audit.parts-test-" + suffix,
 		group:   "tack-parts-test-" + suffix,
 		brokers: testenv.Kafka(t),
-		ledger:  ledgerDSN,
+		ledger:  tidbDSN,
 		admin:   admin,
 		reader:  reader,
 	}
@@ -64,11 +64,11 @@ func (p partsPipeline) stack() runtimeAuditStack {
 	return runtimeAuditStack{topic: p.topic, admin: p.admin, reader: p.reader, recorder: nil}
 }
 
-// startConsumer starts the production consumer for the test topic and group
-// and registers cleanup.
+// startConsumer starts the production TiDB consumer for the test topic and
+// group and registers cleanup.
 func (p partsPipeline) startConsumer(t *testing.T) *audit.Consumer {
 	t.Helper()
-	consumer, err := audit.NewConsumer(
+	consumer, err := audit.NewTiDBConsumer(
 		t.Context(),
 		audit.ConsumerConfig{
 			Brokers:      []string{p.brokers},
@@ -76,8 +76,8 @@ func (p partsPipeline) startConsumer(t *testing.T) *audit.Consumer {
 			GroupID:      p.group,
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  p.ledger,
 		},
+		p.admin,
 	)
 	if err != nil {
 		t.Fatalf("start the audit consumer: %v", err)
@@ -89,8 +89,8 @@ func (p partsPipeline) startConsumer(t *testing.T) *audit.Consumer {
 	return consumer
 }
 
-// startRelay starts the production relay for the YugabyteDB outbox with the
-// given AfterProduce hook and registers cleanup.
+// startRelay starts the production TiDB relay with the given AfterProduce hook
+// and registers cleanup.
 func (p partsPipeline) startRelay(
 	t *testing.T,
 	afterProduce func(context.Context, uuid.UUID) error,
@@ -108,14 +108,18 @@ func (p partsPipeline) startRelay(
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := audit.NewRelay(audit.RelayConfig{
-		Recorder:     recorder,
-		Yugabyte:     audit.NewPoolOutbox(p.admin),
-		FoundationDB: nil,
-		PollInterval: 100 * time.Millisecond,
-		BatchSize:    64,
-		AfterProduce: afterProduce,
-	})
+	relay, err := audit.NewTiDBRelay(
+		t.Context(),
+		audit.RelayConfig{
+			Recorder:     recorder,
+			Yugabyte:     nil,
+			FoundationDB: nil,
+			PollInterval: 100 * time.Millisecond,
+			BatchSize:    64,
+			AfterProduce: afterProduce,
+		},
+		p.admin,
+	)
 	if err != nil {
 		t.Fatalf("open the relay: %v", err)
 	}
@@ -124,47 +128,6 @@ func (p partsPipeline) startRelay(
 	t.Cleanup(func() { _ = relay.Close() })
 
 	return relay
-}
-
-// deliverUntilStopped runs a relay until the broker acknowledges the given
-// number of records for one event, then closes the relay.
-func (p partsPipeline) deliverUntilStopped(t *testing.T, eventID uuid.UUID, records int) {
-	t.Helper()
-	var mutex sync.Mutex
-	var once sync.Once
-	acknowledged := 0
-	stopped := make(chan struct{})
-	relay := p.startRelay(
-		t,
-		func(_ context.Context, produced uuid.UUID) error {
-			mutex.Lock()
-			defer mutex.Unlock()
-			if produced != eventID {
-				return nil
-			}
-
-			acknowledged++
-			if acknowledged < records {
-				return nil
-			}
-
-			once.Do(func() { close(stopped) })
-
-			return errStopDelivery
-		},
-	)
-	select {
-	case <-stopped:
-	case <-time.After(runtimeAuditDeadline):
-		t.Fatalf(
-			"relay did not produce %d records of event %s within %s",
-			records,
-			eventID,
-			runtimeAuditDeadline,
-		)
-	}
-
-	_ = relay.Close()
 }
 
 // waitForConsumed waits until the consumer group's committed offsets match
@@ -194,45 +157,17 @@ func waitFor(t *testing.T, what string, done func() bool) {
 	}
 }
 
-// requireActorPII requires row to reference an audit.pii row that stores the
-// email and name of actor.
-func (p partsPipeline) requireActorPII(t *testing.T, actor audit.Actor, row audit.Row) {
-	t.Helper()
-	if row.PIIRef == nil {
-		t.Fatalf("ledger row %s does not reference the actor's personal data", row.EventID)
-	}
-
-	stored := protectedValues(t, p.admin, []uuid.UUID{*row.PIIRef})[*row.PIIRef]
-	var personal struct {
-		Email string `json:"email"`
-		Name  string `json:"name"`
-	}
-	if err := json.Unmarshal(
-		stored.Value,
-		&personal,
-	); err != nil || personal.Email != actor.Email ||
-		personal.Name != actor.Name {
-		t.Fatalf(
-			"audit.pii row %s of event %s = %s, %v, want the actor's email and name",
-			*row.PIIRef,
-			row.EventID,
-			stored.Value,
-			err,
-		)
-	}
-}
-
 // count runs the count query for one event through the pipeline's admin pool.
 func (p partsPipeline) count(t *testing.T, query string, eventID uuid.UUID) int64 {
 	t.Helper()
 	return countRows(t, p.admin, query, eventID)
 }
 
-// countRows runs a count query with one event ID and returns the row count.
-func countRows(t *testing.T, pool *pgxpool.Pool, query string, eventID uuid.UUID) int64 {
+// countRows runs a count query with one event ID (as BINARY(16)) and returns the row count.
+func countRows(t *testing.T, pool *sql.DB, query string, eventID uuid.UUID) int64 {
 	t.Helper()
 	var total int64
-	if err := pool.QueryRow(t.Context(), query, eventID).Scan(&total); err != nil {
+	if err := pool.QueryRowContext(t.Context(), query, eventID[:]).Scan(&total); err != nil {
 		t.Fatalf("count with %q: %v", query, err)
 	}
 

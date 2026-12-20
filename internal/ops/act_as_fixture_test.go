@@ -3,14 +3,14 @@ package ops
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/domain/org"
@@ -30,7 +30,7 @@ const actAsMemberRole = 15
 // org.
 type actAsFixture struct {
 	deps            actAsDeps
-	pool            *pgxpool.Pool
+	pool            *sql.DB
 	stores          *fdbadapter.Stores
 	user            *user.User
 	orgID           uuid.UUID
@@ -40,7 +40,7 @@ type actAsFixture struct {
 
 func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 	t.Helper()
-	pool := testenv.LedgerPool(t, testenv.Ledger(t))
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
 	stores := actAsStores(t)
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
@@ -49,7 +49,7 @@ func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 		stores.PropertyDefs,
 		stores.Relationships,
 		stores.NodeDeleter,
-		postgres.NewOrgMemberRepo(pool),
+		tidb.NewOrgMemberRepo(pool),
 		stores.Relationships,
 	)
 	if err != nil {
@@ -60,13 +60,13 @@ func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 	outsideOrgID := writeActAsOrg(t, stores, "act-as-outside-org")
 	workspaceID := createActAsScope(t, nodes, "workspace", "Main", orgID)
 	projectID := createActAsScope(t, nodes, "project", "Board", workspaceID)
-	users := postgres.NewUserRepo(pool)
-	members := postgres.NewOrgMemberRepo(pool)
+	users := tidb.NewUserRepo(pool)
+	members := tidb.NewOrgMemberRepo(pool)
 	member := seedActAsMember(t, pool, users, members, orgID)
 
 	return actAsFixture{
 		deps: actAsDeps{
-			outbox:   audit.NewPoolOutbox(pool),
+			outbox:   audit.NewTiDBOutbox(pool),
 			identity: flagOperatorSource(t, operatorFlags),
 			users:    users,
 			members:  members,
@@ -87,9 +87,9 @@ func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 // membership when the test ends.
 func seedActAsMember(
 	t *testing.T,
-	pool *pgxpool.Pool,
-	users *postgres.UserRepo,
-	members *postgres.OrgMemberRepo,
+	pool *sql.DB,
+	users *tidb.UserRepo,
+	members *tidb.OrgMemberRepo,
 	orgID uuid.UUID,
 ) *user.User {
 	t.Helper()
@@ -107,10 +107,10 @@ func seedActAsMember(
 	}
 
 	t.Cleanup(func() {
-		_, _ = pool.Exec(
+		_, _ = pool.ExecContext(
 			context.WithoutCancel(t.Context()),
-			`DELETE FROM users WHERE id = $1`,
-			created.ID,
+			`DELETE FROM tack.users WHERE id = ?`,
+			created.ID[:],
 		)
 	})
 	membership := &org.Member{ID: uuid.Nil, OrgID: orgID, UserID: created.ID, Role: actAsMemberRole}

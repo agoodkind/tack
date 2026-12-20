@@ -1,2 +1,2 @@
-DELETE FROM public.ops_outbox
- WHERE event_id = $1
+DELETE FROM audit.pending_events
+ WHERE event_id = ?

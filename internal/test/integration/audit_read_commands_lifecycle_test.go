@@ -23,7 +23,7 @@ func TestOperatorReadCommandsRecordReadLifecycle(t *testing.T) {
 	operatorOptions := func() manifestRunOptions {
 		return manifestRunOptions{
 			readerDSN:  ledger.cfg.AuditReaderDSN,
-			lifecycle:  rolePool(t, testenv.Ledger(t), "audit_operator"),
+			outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
 			operatorID: uuid.Must(uuid.NewV7()),
 		}
 	}

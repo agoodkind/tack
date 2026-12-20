@@ -1,7 +1,6 @@
 package integration_test
 
 import (
-	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -186,34 +185,22 @@ func storeManifestRead(
 		ManifestSHA256: manifestDigest,
 		ManifestParts:  manifestParts,
 	}
-	encoded, err := audit.EncodeEvent(read, targets)
-	if err != nil {
-		t.Fatalf("encode event %s: %v", read.EventID, err)
+	if err := audit.WriteTiDBEvent(t.Context(), ledger.admin, read); err != nil {
+		t.Fatalf("write event %s to the TiDB outbox: %v", read.EventID, err)
 	}
 
-	transaction, err := ledger.admin.Begin(t.Context())
-	if err != nil {
-		t.Fatalf("begin the outbox write of event %s: %v", read.EventID, err)
-	}
-
-	defer func() { _ = transaction.Rollback(context.WithoutCancel(t.Context())) }()
-	if err := audit.WriteEncodedOutboxTx(t.Context(), transaction, encoded); err != nil {
-		t.Fatalf("write event %s to the outbox: %v", read.EventID, err)
-	}
-
-	if err := transaction.Commit(t.Context()); err != nil {
-		t.Fatalf("commit the outbox write of event %s: %v", read.EventID, err)
-	}
+	insertManifestParts(t, ledger.admin, orgID, read.EventID, targets)
 
 	deadline := clock.Now().Add(nodeAuditDeadline)
 
 	for {
+		_, getErr := ledger.reader.GetByID(t.Context(), read.EventID)
 		parts, err := ledger.reader.ManifestParts(t.Context(), orgID, read.EventID)
 		if err != nil {
 			t.Fatalf("read the manifest parts of event %s: %v", read.EventID, err)
 		}
 
-		if uint32(len(parts)) == manifestParts && manifestParts >= 2 {
+		if getErr == nil && uint32(len(parts)) == manifestParts && manifestParts >= 2 {
 			return read.EventID, parts
 		}
 

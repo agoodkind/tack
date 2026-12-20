@@ -1,6 +1,6 @@
 // Package integration tests the real FDB cluster, generic NodeService,
 // resolver, and seed. internal/testenv starts a single-node FoundationDB
-// cluster and migrated YugabyteDB ledger through the Docker SDK.
+// cluster and migrated TiDB database through the Docker SDK.
 // Tests skip only under go test -short.
 // Each test uses a separate FDB key prefix. A cleanup hook deletes keys
 // under that prefix after the test finishes.
@@ -17,7 +17,7 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/ops"
@@ -117,7 +117,7 @@ func clearPrefix(t *testing.T, clusterFile string, prefix []byte) {
 func SetupTestEnv(t *testing.T) *TestEnv {
 	t.Helper()
 	clusterFile := testenv.FoundationDB(t)
-	ledgerDSN := testenv.Ledger(t)
+	tidbDSN := testenv.TiDB(t)
 
 	prefix := uuid.New()
 	prefixBytes := append([]byte("tack-test:"), prefix[:]...)
@@ -130,14 +130,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 	}
 
 	ctx := WithTestOperation(t, context.Background())
-	pool, err := postgres.NewPool(ctx, ledgerDSN, nil)
-	if err != nil {
-		fdbadapter.SetTestPrefix(nil)
-		t.Fatalf("open postgres: %v", err)
-	}
-
-	// Close the pool even when setup fails to avoid exhausting connection limits.
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, tidbDSN)
 
 	// Use a stable org UUID within each test's separate FDB key prefix.
 	const seedSlug = "test-org"
@@ -167,7 +160,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 		stores.PropertyDefs,
 		stores.Relationships,
 		stores.NodeDeleter,
-		postgres.NewOrgMemberRepo(pool),
+		tidb.NewOrgMemberRepo(pool),
 		stores.Relationships,
 	)
 	if err != nil {
@@ -176,7 +169,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 
 	return &TestEnv{
 		Stores:  stores,
-		Ops:     &ops.Env{Cfg: nil, Pool: pool, TiDB: nil, Stores: stores, Log: slog.Default()},
+		Ops:     &ops.Env{Cfg: nil, Pool: nil, TiDB: pool, Stores: stores, Log: slog.Default()},
 		NodeSvc: svc,
 		Seeder:  seeder,
 		OrgID:   orgID,

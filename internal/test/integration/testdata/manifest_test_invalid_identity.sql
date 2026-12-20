@@ -1,2 +1,2 @@
-UPDATE audit.event_parts SET payload = $3, digest = $4
- WHERE org_id = $1 AND event_id = $2 AND part_index = 0
+UPDATE audit.event_parts SET payload = ?, digest = ?
+ WHERE org_id = ? AND event_id = ? AND part_index = 0

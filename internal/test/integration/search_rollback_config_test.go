@@ -48,7 +48,8 @@ func rolloutConfig(t *testing.T, engine testenv.OpenSearchFixture) *config.Confi
 		"OPENSEARCH_RESPONSE_MAX_BYTES":   "16384",
 		"AUTH_MEMBERSHIP_CACHE_LIFETIME":  "0s",
 		"AUTH_TOKEN_CACHE_LIFETIME":       "0s",
-		"DATABASE_URL":                    testenv.Ledger(t),
+		"TACK_SQL_BACKEND":                config.SQLBackendTiDB,
+		"DATABASE_URL":                    testenv.TiDB(t),
 		"FDB_CLUSTER_FILE":                testenv.FoundationDB(t),
 	}
 	for name, value := range settings {

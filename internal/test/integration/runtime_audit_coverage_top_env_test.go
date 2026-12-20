@@ -7,6 +7,7 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
+	"database/sql"
 	"encoding/pem"
 	"os"
 	"os/exec"
@@ -14,16 +15,17 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
 type topLevelEnv struct {
 	binary      string
 	environment []string
-	admin       *pgxpool.Pool
+	admin       *sql.DB
 	logText     string
 	orgID       uuid.UUID
 	actorID     uuid.UUID
@@ -32,12 +34,13 @@ type topLevelEnv struct {
 
 func startTopLevelEnv(t *testing.T) *topLevelEnv {
 	t.Helper()
-	ledger := testenv.Ledger(t)
+	ledger := testenv.TiDB(t)
 	cluster := testenv.FreshFoundationDB(t)
 	keyPath, keyID := writeCoverageSigningKey(t)
 	logs := t.TempDir()
 	environment := append(
 		os.Environ(),
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+ledger,
 		"FDB_CLUSTER_FILE="+cluster,
 		"ENV=development",
@@ -56,7 +59,7 @@ func startTopLevelEnv(t *testing.T) *topLevelEnv {
 	)
 	admin := ledgerAdminPool(t)
 	orgID, actorID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
-	eventID := recordCoverageActorEvent(t, ledger, orgID, actorID)
+	eventID := recordCoverageActorEvent(t, orgID, actorID)
 	return &topLevelEnv{
 		binary:      buildMigrateServer(t),
 		environment: environment,
@@ -113,19 +116,12 @@ func (env *topLevelEnv) run(t *testing.T, args ...string) (uuid.UUID, string, er
 	return operatorID, output.String(), err
 }
 
-func recordCoverageActorEvent(t *testing.T, ledger string, orgID, actorID uuid.UUID) uuid.UUID {
+func recordCoverageActorEvent(t *testing.T, orgID, actorID uuid.UUID) uuid.UUID {
 	t.Helper()
-	recorder, err := audit.NewYBRecorder(t.Context(), ledger)
-	if err != nil {
-		t.Fatalf(
-			"Audit recorder creation failed; the command cases require a recorder for the test event: %v",
-			err,
-		)
-	}
-	defer recorder.Close()
+	stack := startRuntimeAuditStack(t)
 	eventID := uuid.Must(uuid.NewV7())
-	err = recorder.Record(
-		t.Context(),
+	stack.record(
+		t,
 		audit.Event{
 			Verb:    string(audit.VerbNodeRead),
 			EventID: eventID,
@@ -135,17 +131,13 @@ func recordCoverageActorEvent(t *testing.T, ledger string, orgID, actorID uuid.U
 				Email: "coverage-actor@example.test",
 				Name:  "Coverage Actor",
 			},
-			Entity:  audit.Entity{Type: "node", ID: uuid.Must(uuid.NewV7())},
-			Context: audit.EventContext{OrgID: orgID, Source: audit.SourceMCP},
-			Outcome: audit.OutcomeOK,
+			Entity:     audit.Entity{Type: "node", ID: uuid.Must(uuid.NewV7())},
+			Context:    audit.EventContext{OrgID: orgID, Source: audit.SourceMCP},
+			Outcome:    audit.OutcomeOK,
+			OccurredAt: clock.Now().UTC(),
 		},
 	)
-	if err != nil {
-		t.Fatalf(
-			"Recording the test actor's event failed; the audit command cases require that ledger event: %v",
-			err,
-		)
-	}
+	stack.waitForRow(t, eventID)
 	return eventID
 }
 

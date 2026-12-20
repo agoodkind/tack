@@ -1,5 +1,5 @@
 SELECT event
-  FROM public.ops_outbox
- WHERE event->'entity'->>'id' = $1
-    OR event->'context'->>'operation_id' = $1
+  FROM audit.pending_events
+ WHERE JSON_UNQUOTE(JSON_EXTRACT(CONVERT(event USING utf8mb4), '$.entity.id')) = ?
+    OR JSON_UNQUOTE(JSON_EXTRACT(CONVERT(event USING utf8mb4), '$.context.operation_id')) = ?
  ORDER BY created_at, event_id

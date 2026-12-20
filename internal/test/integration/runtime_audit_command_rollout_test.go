@@ -1,11 +1,11 @@
 package integration_test
 
 import (
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
@@ -28,7 +28,8 @@ func testAccessRolloutOutcomes(t *testing.T) {
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}
@@ -106,7 +107,7 @@ func testAccessRolloutOutcomes(t *testing.T) {
 func requireRollbackInitiation(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 	authority uuid.UUID,
 ) {
 	t.Helper()
@@ -150,7 +151,7 @@ func requireRollbackInitiation(
 	)
 }
 
-func requireUnknownCandidateRefused(t *testing.T, cfg *config.Config, pool *pgxpool.Pool) {
+func requireUnknownCandidateRefused(t *testing.T, cfg *config.Config, pool *sql.DB) {
 	t.Helper()
 	operatorID := uuid.Must(uuid.NewV7())
 	output, err := runOpsCommand(

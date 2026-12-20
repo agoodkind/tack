@@ -3,9 +3,8 @@
 package integration_test
 
 import (
+	"database/sql"
 	"testing"
-
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
@@ -16,7 +15,7 @@ import (
 type commandInput struct {
 	args      []string
 	configure func(*config.Config)
-	outbox    *pgxpool.Pool
+	outbox    *sql.DB
 }
 
 // commandCase creates an executable command case with an expected audit verb
@@ -131,7 +130,6 @@ func addCommandCases(cases map[string]coverageCase) {
 	addInfrastructureCommandCases(cases)
 	addSearchControlCases(cases)
 	addBackupCommandCases(cases)
-	addLedgerCommandCases(cases)
 	addStoreCommandCases(cases)
 	addRepairBackfillCases(cases)
 }

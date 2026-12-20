@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/service"
@@ -129,7 +129,7 @@ func entryTypeKeys(t *testing.T, stores *fdbadapter.Stores, orgID uuid.UUID) []s
 func fixtureNodeService(t *testing.T, fixture queryFixture) *service.NodeService {
 	t.Helper()
 	stores := fixture.Stores
-	members := postgres.NewOrgMemberRepo(testenv.LedgerPool(t, fixture.Config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.Config.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
@@ -55,7 +54,8 @@ func runBackfillCommand[Result any](
 ) error {
 	t.Helper()
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,
 		RepairDir:             repairDirectory(t),
@@ -63,13 +63,8 @@ func runBackfillCommand[Result any](
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	pool, err := pgxpool.New(t.Context(), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("open audit ledger pool: %v", err)
-	}
-	defer pool.Close()
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	root.SetArgs(
 		append(

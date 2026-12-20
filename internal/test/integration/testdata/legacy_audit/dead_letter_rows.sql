@@ -1,3 +1,3 @@
-SELECT count(*)
+SELECT COUNT(*)
   FROM audit.events_dlq
- WHERE position(convert_to($1::uuid::text, 'UTF8') IN payload) > 0
+ WHERE LOCATE(?, CONVERT(payload USING utf8mb4)) > 0

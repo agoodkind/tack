@@ -14,9 +14,9 @@ import (
 	"goodkind.io/tack/internal/testenv"
 )
 
-// lastChangeAppRole is the base role of the application login. Migration 013
-// grants it nothing on the audit schema.
-const lastChangeAppRole = "app_auth"
+// lastChangeAppRole is the base role of the application login. TiDB role
+// grants do not allow it to read audit.events.
+const lastChangeAppRole = "tack_app"
 
 // TestAuditLastChangeIgnoresUpdateRefusedForNonMember creates and renames an
 // issue as a member of its organization. A user of another organization then
@@ -81,11 +81,11 @@ func TestAuditLastChangeRefusesWithoutAuditReaderRole(t *testing.T) {
 		readerDSN string
 		refusal   string
 	}{
-		{name: "without AUDIT_READER_DSN", readerDSN: "", refusal: "AUDIT_READER_DSN required"},
+		{name: "without AUDIT_READER_DSN", readerDSN: "", refusal: "set a TiDB connection string"},
 		{
 			name:      "with the application role",
 			readerDSN: ledgerLoginDSN(t, ledger, lastChangeAppRole),
-			refusal:   "permission denied",
+			refusal:   "server code 1142",
 		},
 		{name: "with audit_reader", readerDSN: ledger.cfg.AuditReaderDSN, refusal: ""},
 		{

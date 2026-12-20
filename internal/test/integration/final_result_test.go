@@ -21,24 +21,23 @@ func requirePermanentSearchResults(
 ) runtimeAuditStack {
 	t.Helper()
 	stack := startRuntimeAuditStack(t)
-	opened, err := auditrelay.Open(
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{testenv.Kafka(t)},
 			Topic:                 stack.topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        testenv.FoundationDB(t),
 			FDBTransactionTimeout: integration.StoreTransactionTimeout,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		stack.admin,
 	)
 	if err != nil {
 		t.Fatalf("open command-result audit relay: %v", err)
 	}
 
 	opened.Relay.Start(t.Context())
-	t.Cleanup(opened.Pool.Close)
 	t.Cleanup(func() {
 		if err := opened.Relay.Close(); err != nil {
 			t.Errorf("close command-result audit relay: %v", err)

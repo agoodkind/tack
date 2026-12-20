@@ -3,13 +3,13 @@ package integration
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -49,26 +49,23 @@ type consumerOffsetsOutput struct {
 // fails.
 func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 	ctx := t.Context()
-	adminDSN := testenv.Ledger(t)
+	adminDSN := testenv.TiDB(t)
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
-	admin, err := pgxpool.New(ctx, adminDSN)
-	if err != nil {
-		t.Fatalf("admin pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
+	admin := testenv.TiDBPool(t, adminDSN)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
 
+	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditReaderDSN = readerLoginDSN(t, admin, adminDSN)
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.offsets-test-" + uuid.NewString()[:8]
 	group := "tack-offsets-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewConsumer(
+	consumer, err := audit.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers:      []string{brokers},
@@ -76,8 +73,8 @@ func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 			GroupID:      group,
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  adminDSN,
 		},
+		admin,
 	)
 	if err != nil {
 		t.Fatalf("start the audit consumer: %v", err)
@@ -114,15 +111,15 @@ func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 		)
 	}
 
-	revoke := `REVOKE SELECT (event_id, created_at) ON public.ops_outbox FROM audit_reader`
-	if _, err := admin.Exec(ctx, revoke); err != nil {
-		t.Fatalf("revoke the migration 016 grant: %v", err)
+	revoke := `REVOKE SELECT (created_at) ON audit.pending_events FROM 'tack_audit_reader'`
+	if _, err := admin.ExecContext(ctx, revoke); err != nil {
+		t.Fatalf("revoke the pending_events grant: %v", err)
 	}
 
 	t.Cleanup(func() {
-		_, _ = admin.Exec(
-			context.Background(),
-			`GRANT SELECT (event_id, created_at) ON public.ops_outbox TO audit_reader`,
+		_, _ = admin.ExecContext(
+			context.WithoutCancel(ctx),
+			`GRANT SELECT (created_at) ON audit.pending_events TO 'tack_audit_reader'`,
 		)
 	})
 	if _, err := run(); err == nil || !strings.Contains(err.Error(), "operator outbox remainder") {
@@ -138,14 +135,13 @@ func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 func consumerOffsetsCommand(
 	t *testing.T,
 	cfg *config.Config,
-	pool *pgxpool.Pool,
+	pool *sql.DB,
 ) func() (consumerOffsetsOutput, error) {
 	t.Helper()
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(pool))
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 
 	return func() (consumerOffsetsOutput, error) {

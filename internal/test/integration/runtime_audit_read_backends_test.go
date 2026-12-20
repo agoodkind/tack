@@ -8,7 +8,6 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
@@ -35,10 +34,10 @@ type readBackend struct {
 	clusterFile string
 }
 
-// readBackends returns the FoundationDB and YugabyteDB read stores.
+// readBackends returns the FoundationDB read store.
 func readBackends(t *testing.T) []*readBackend {
 	t.Helper()
-	return []*readBackend{foundationDBReadBackend(t), yugabyteReadBackend(t)}
+	return []*readBackend{foundationDBReadBackend(t)}
 }
 
 // foundationDBReadBackend opens the product read store with a new test prefix and the wall clock.
@@ -114,71 +113,4 @@ func clearReadPrefix(t *testing.T, clusterFile string, prefix []byte) {
 	}); err != nil {
 		t.Logf("cleanup: clear the test prefix: %v", err)
 	}
-}
-
-// yugabyteReadBackend opens the operator read store as the application role.
-func yugabyteReadBackend(t *testing.T) *readBackend {
-	t.Helper()
-	dsn := testenv.Ledger(t)
-	admin, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatalf("open the administrator pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
-	application := applicationRolePool(t, dsn)
-
-	return &readBackend{
-		name:  "yugabytedb",
-		store: audit.NewPoolReadLifecycle(application),
-		expire: func(t *testing.T, eventIDs ...uuid.UUID) {
-			t.Helper()
-			if _, err := admin.Exec(
-				t.Context(),
-				readTestSQL(t, "runtime_audit_read_expire_lease.sql"),
-				eventIDs,
-			); err != nil {
-				t.Fatalf("expire the read leases: %v", err)
-			}
-		},
-		agePublished: func(t *testing.T, _ uuid.UUID) {
-			t.Helper()
-			if _, err := admin.Exec(
-				t.Context(),
-				readTestSQL(t, "runtime_audit_read_age_published.sql"),
-			); err != nil {
-				t.Fatalf("age the published receipts: %v", err)
-			}
-		},
-		terminal: func(t *testing.T, eventID uuid.UUID) []audit.Event {
-			t.Helper()
-			return outboxEvents(t, yugabyteOutboxRecords(t, admin, eventID), eventID)
-		},
-		childEnv: func() []string {
-			return []string{
-				readChildBackendVariable + "=yugabytedb",
-				readChildDSNVariable + "=" + dsn,
-			}
-		},
-		clusterFile: "",
-	}
-}
-
-// applicationRolePool opens a pool that runs every statement as app_auth.
-func applicationRolePool(t *testing.T, dsn string) *pgxpool.Pool {
-	t.Helper()
-	config, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatalf("parse the ledger address: %v", err)
-	}
-
-	config.ConnConfig.RuntimeParams["role"] = "app_auth"
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	if err != nil {
-		t.Fatalf("open the application role pool: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
-
-	return pool
 }

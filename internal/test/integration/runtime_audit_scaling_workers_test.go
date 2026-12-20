@@ -4,13 +4,13 @@ package integration_test
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
@@ -66,10 +66,10 @@ func (run *scalingRun) startWorkers(t *testing.T, topic string) string {
 // every record of topic. The relay can publish more records while an outbox has
 // entries. A pause in the consumer leaves the ledger count unchanged while
 // records remain in the topic.
-func (run *scalingRun) waitForConsumed(t *testing.T, admin *pgxpool.Pool, topic, group string) {
+func (run *scalingRun) waitForConsumed(t *testing.T, admin *sql.DB, topic, group string) {
 	t.Helper()
-	ledgerDSN := testenv.Ledger(t)
-	reader, err := audit.NewReader(t.Context(), ledgerDSN)
+	readerPool := testenv.TiDBPool(t, testenv.TiDB(t))
+	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf(
 			"Opening the audit reader failed; the scaling run requires committed consumer offsets: %v",
@@ -122,7 +122,8 @@ func (run *scalingRun) startCrashingRelay(t *testing.T, topic string) {
 // registers cleanup to close it.
 func startScalingConsumer(t *testing.T, topic, group string) {
 	t.Helper()
-	consumer, err := audit.NewConsumer(
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	consumer, err := audit.NewTiDBConsumer(
 		t.Context(),
 		audit.ConsumerConfig{
 			Brokers:      []string{testenv.Kafka(t)},
@@ -130,8 +131,8 @@ func startScalingConsumer(t *testing.T, topic, group string) {
 			GroupID:      group,
 			BatchSize:    32,
 			PollInterval: 100 * time.Millisecond,
-			YugabyteDSN:  testenv.Ledger(t),
 		},
+		pool,
 	)
 	if err != nil {
 		t.Fatalf(
@@ -145,22 +146,22 @@ func startScalingConsumer(t *testing.T, topic, group string) {
 
 // openRelay opens a relay with the run's lease duration and optional
 // afterProduce callback. The relay adds one to the run's lease acquisitions
-// each time it acquires the lease. Test cleanup closes the relay and its
-// YugabyteDB pool.
+// each time it acquires the lease. Test cleanup closes the relay and its TiDB
+// pool.
 func (run *scalingRun) openRelay(
 	t *testing.T,
 	topic string,
 	afterProduce func(context.Context, uuid.UUID) error,
 ) *audit.Relay {
 	t.Helper()
-	opened, err := auditrelay.Open(
+	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers: []string{
 				testenv.Kafka(t),
 			},
 			Topic:                 topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        run.server.clusterFile,
 			FDBTransactionTimeout: 5 * time.Second,
 			PollInterval:          100 * time.Millisecond,
@@ -169,6 +170,7 @@ func (run *scalingRun) openRelay(
 			AfterProduce:          afterProduce,
 			AfterLeaseAcquired:    func(context.Context) { run.leaseAcquisitions.Add(1) },
 		},
+		pool,
 	)
 	if err != nil {
 		t.Fatalf(
@@ -176,14 +178,13 @@ func (run *scalingRun) openRelay(
 			err,
 		)
 	}
-	t.Cleanup(opened.Pool.Close)
 	t.Cleanup(func() { _ = opened.Relay.Close() })
 	return opened.Relay
 }
 
 // requireFlatBroker checks broker record counts against both outbox backlogs
 // and broker bytes against the one-instance run. It allows one relay batch for
-// each lease takeover in the run and rollbackRecords YugabyteDB records that a
+// each lease takeover in the run and rollbackRecords TiDB records that a
 // crashed relay's rolled-back claim republishes.
 func requireFlatBroker(t *testing.T, baseline, result scalingResult, rollbackRecords int64) {
 	t.Helper()
@@ -191,7 +192,7 @@ func requireFlatBroker(t *testing.T, baseline, result scalingResult, rollbackRec
 	published := int64(result.backlog) + result.yugabyteBacklog
 	if result.brokerRecords < published || result.brokerRecords > published+extraRecords {
 		t.Errorf(
-			"The broker record count is outside the expected range for run %s: %d records for %d FoundationDB and %d YugabyteDB outbox entries; %d lease takeovers; allowed extra %d",
+			"The broker record count is outside the expected range for run %s: %d records for %d FoundationDB and %d TiDB outbox entries; %d lease takeovers; allowed extra %d",
 			result.label,
 			result.brokerRecords,
 			result.backlog,

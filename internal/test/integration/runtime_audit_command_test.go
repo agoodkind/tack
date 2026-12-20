@@ -1,6 +1,7 @@
 package integration_test
 
 import (
+	"database/sql"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -8,7 +9,6 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
@@ -213,15 +213,9 @@ func operationIDs(events []audit.Event) []uuid.UUID {
 	return identifiers
 }
 
-// ledgerAdminPool opens an administrator pool on the test ledger.
-func ledgerAdminPool(t *testing.T) *pgxpool.Pool {
+// ledgerAdminPool opens an administrator pool on the test TiDB database.
+func ledgerAdminPool(t *testing.T) *sql.DB {
 	t.Helper()
-	pool, err := pgxpool.New(t.Context(), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("opening the test ledger pool failed: %v", err)
-	}
 
-	t.Cleanup(pool.Close)
-
-	return pool
+	return testenv.TiDBPool(t, testenv.TiDB(t))
 }

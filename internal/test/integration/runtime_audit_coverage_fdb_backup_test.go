@@ -3,10 +3,8 @@
 package integration_test
 
 import (
-	"path/filepath"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -16,21 +14,10 @@ const (
 	// continuous backups in the coverage cases. A short interval makes the
 	// first snapshot finish, and the backup restorable, within seconds.
 	coverageSnapshotIntervalSeconds = 5
-	// coverageRestoreKey is the key the restore-drill case writes to its
-	// source cluster. The drill requires a restored keyspace that is not
-	// empty.
+	// coverageRestoreKey is the key the FoundationDB backup case writes to its
+	// source cluster so the keyspace is not empty.
 	coverageRestoreKey = "tack-coverage-restore-drill"
 )
-
-// skippedLegDrillCase runs restore-drill with continuous FoundationDB backup
-// disabled. The drill skips the FoundationDB leg.
-func skippedLegDrillCase() coverageCase {
-	return commandCase(
-		audit.VerbOpsBackupRestoreDrill,
-		audit.OutcomeAttempted,
-		backupCommand("ops", "backup", "restore-drill"),
-	)
-}
 
 // fdbBackupSource starts a FoundationDB cluster with one key and a backup
 // agent. It returns the cluster file and a directory with a copy of the
@@ -101,31 +88,5 @@ func continuousInitInput(t *testing.T, env *coverageEnv) commandInput {
 		},
 	)
 	env.startContinuousBackup(t, input.configure)
-	return input
-}
-
-// restoreDrillInput starts a continuous backup of a separate cluster into the
-// backup ledger's bucket and waits until the backup is restorable. The case
-// then runs restore-drill with both legs.
-func restoreDrillInput(t *testing.T, env *coverageEnv) commandInput {
-	clusterFile, directory := fdbBackupSource(t)
-	overlay, err := filepath.Abs(filepath.Join("..", "..", "..", "fdb-overlay", "fdb.bash"))
-	if err != nil {
-		t.Fatalf(
-			"Resolving the FoundationDB overlay failed; the drill requires its absolute path: %v",
-			err,
-		)
-	}
-	input := backupCommand("ops", "backup", "restore-drill")(t, env)
-	base := input.configure
-	input.configure = continuousBackup(
-		directory,
-		func(cfg *config.Config) {
-			base(cfg)
-			cfg.BackupFDBOverlayPath = overlay
-		},
-	)
-	env.startContinuousBackup(t, input.configure)
-	testenv.WaitForRestorableFoundationDBBackup(t, clusterFile)
 	return input
 }

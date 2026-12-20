@@ -3,13 +3,14 @@ package integration_test
 import (
 	"bytes"
 	"context"
+	"database/sql"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestRuntimeAuditCancelledProductRead checks the response after cancellation.
@@ -46,21 +47,10 @@ func TestRuntimeAuditCancelledProductRead(t *testing.T) {
 	}
 }
 
-// rolePool opens a pool that runs every statement as role.
-func rolePool(t *testing.T, dsn, role string) *pgxpool.Pool {
+// rolePool opens a TiDB pool authenticated as a disposable user granted role.
+func rolePool(t *testing.T, dsn, role string) *sql.DB {
 	t.Helper()
-	config, err := pgxpool.ParseConfig(dsn)
-	if err != nil {
-		t.Fatalf("pgxpool.ParseConfig failed for the ledger address: %v", err)
-	}
+	admin := testenv.TiDBPool(t, dsn)
 
-	config.ConnConfig.RuntimeParams["role"] = role
-	pool, err := pgxpool.NewWithConfig(t.Context(), config)
-	if err != nil {
-		t.Fatalf("pgxpool.NewWithConfig failed for the %s pool: %v", role, err)
-	}
-
-	t.Cleanup(pool.Close)
-
-	return pool
+	return testenv.TiDBPool(t, roleLoginDSN(t, admin, dsn, role))
 }

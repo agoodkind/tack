@@ -1,25 +1,40 @@
 package integration
 
 import (
+	"database/sql"
 	"encoding/json"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"goodkind.io/tack/internal/audit"
 )
 
-func requirePreparationAudit(t *testing.T, pool *pgxpool.Pool) {
+func requirePreparationAudit(t *testing.T, pool *sql.DB) {
 	t.Helper()
-	rows, err := audit.NewPoolOutbox(pool).ReadBatch(t.Context(), 100)
+	rows, err := pool.QueryContext(
+		t.Context(),
+		"SELECT event_id, event FROM audit.pending_events WHERE JSON_UNQUOTE(JSON_EXTRACT(CONVERT(event USING utf8mb4), '$.verb')) = ? ORDER BY created_at, event_id LIMIT 100",
+		string(audit.VerbOpsDatagenSearch),
+	)
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer func() { _ = rows.Close() }()
 
 	operations := make(map[uuid.UUID]bool)
 	eventIDs := make(map[uuid.UUID]bool)
-	for _, row := range rows {
-		event := row.Event
+	for rows.Next() {
+		var rowEventID uuid.UUID
+		var body []byte
+		if scanErr := rows.Scan(&rowEventID, &body); scanErr != nil {
+			t.Fatal(scanErr)
+		}
+
+		var event audit.Event
+		if unmarshalErr := json.Unmarshal(body, &event); unmarshalErr != nil {
+			t.Fatal(unmarshalErr)
+		}
+
 		if event.Verb != string(audit.VerbOpsDatagenSearch) {
 			continue
 		}
@@ -30,11 +45,11 @@ func requirePreparationAudit(t *testing.T, pool *pgxpool.Pool) {
 			t.Fatalf("preparation audit has an unexpected operator or resource: %+v", event)
 		}
 
-		if row.EventID == uuid.Nil || eventIDs[row.EventID] || row.EventID != event.EventID {
-			t.Fatalf("preparation audit repeats or changes event identity %s", row.EventID)
+		if rowEventID == uuid.Nil || eventIDs[rowEventID] || rowEventID != event.EventID {
+			t.Fatalf("preparation audit repeats or changes event identity %s", rowEventID)
 		}
 
-		eventIDs[row.EventID] = true
+		eventIDs[rowEventID] = true
 
 		var extra struct {
 			OperationID uuid.UUID `json:"op_id"`
@@ -57,6 +72,10 @@ func requirePreparationAudit(t *testing.T, pool *pgxpool.Pool) {
 		}
 
 		operations[extra.OperationID] = true
+	}
+
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
 	}
 
 	if len(operations) != 6 || len(eventIDs) != 6 {

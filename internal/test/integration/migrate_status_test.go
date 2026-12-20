@@ -10,18 +10,19 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/migrations"
+	"goodkind.io/tack/internal/testenv"
 )
 
 const (
-	// migrateOutboxVersion is the migration that creates public.ops_outbox.
+	// migrateOutboxVersion is the migration that creates audit.pending_events.
 	// An --execute run writes its audit intent there before it migrates.
-	migrateOutboxVersion = 5
+	migrateOutboxVersion = 3
 	// migratePartialVersion is the --to target of the partial run.
-	migratePartialVersion = 10
+	migratePartialVersion = 4
 	// migrateFutureVersion numbers a migration above every embedded one.
 	migrateFutureVersion = 9999
 )
@@ -44,11 +45,16 @@ func TestMigrateReportsStateAndRefusesGuardedRuns(t *testing.T) {
 	command := migrateCommand{
 		binary:   buildMigrateServer(t),
 		logDir:   t.TempDir(),
-		dsn:      emptyLedgerDatabase(t),
-		auditDSN: ledgerLoginDSN(t, ledger, "audit_operator"),
+		dsn:      testenv.StartEmptyTiDB(t),
+		auditDSN: roleLoginDSN(t, ledger.admin, ledger.adminDSN, "tack_audit_operator"),
 		service:  "tack-migrate-acceptance-" + uuid.NewString()[:8],
 	}
-	embedded, err := fs.Glob(migrations.FS, "*.sql")
+	embeddedFS, err := tidbmigration.Migrations()
+	if err != nil {
+		t.Fatalf("open the embedded migrations: %v", err)
+	}
+
+	embedded, err := fs.Glob(embeddedFS, "*.sql")
 	if err != nil {
 		t.Fatalf("list the embedded migrations: %v", err)
 	}
@@ -81,7 +87,9 @@ func TestMigrateReportsStateAndRefusesGuardedRuns(t *testing.T) {
 		t.Fatalf("migration status attempt = %+v", row)
 	}
 
-	migrateLedgerTo(t, command.dsn, migrateOutboxVersion)
+	if err := tidbmigration.MigrateTo(t.Context(), command.dsn, migrateOutboxVersion); err != nil {
+		t.Fatalf("migrate test database to version %d: %v", migrateOutboxVersion, err)
+	}
 
 	refusals := [][]string{
 		{"--expect-from", strconv.Itoa(migrateOutboxVersion - 1)},

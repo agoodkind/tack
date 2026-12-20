@@ -25,8 +25,8 @@ import (
 // scalingRun stores the app handlers, shared test state, and measurements for
 // one scaling run. Its mutex protects request counts and latency samples during
 // concurrent tool calls. leaseAcquisitions counts each time a relay of the run
-// acquires the FoundationDB relay lease. storageBefore stores the YugabyteDB
-// audit table sizes before the workload.
+// acquires the FoundationDB relay lease. storageBefore stores the TiDB audit
+// table sizes before the workload.
 type scalingRun struct {
 	server            *publicServer
 	handlers          []http.Handler
@@ -59,11 +59,10 @@ func runScalingWorkload(t *testing.T, label string, instances, crashAfter int) s
 	return result
 }
 
-// startScalingRun drains the YugabyteDB outbox records of earlier tests,
-// builds the requested number of runtime graphs on one FoundationDB prefix and
-// one ledger, then creates test identities. It reads the YugabyteDB audit table
-// sizes last. It leaves audit relays and consumers stopped until measurement
-// begins.
+// startScalingRun drains the TiDB outbox records of earlier tests, builds the
+// requested number of runtime graphs on one FoundationDB prefix and one ledger,
+// then creates test identities. It reads the TiDB audit table sizes last. It
+// leaves audit relays and consumers stopped until measurement begins.
 func startScalingRun(t *testing.T, instances int) *scalingRun {
 	t.Helper()
 	ctx := integration.WithTestOperation(t, t.Context())
@@ -73,7 +72,8 @@ func startScalingRun(t *testing.T, instances int) *scalingRun {
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	drained := drainEarlierOutbox(t, clusterFile)
-	t.Setenv("DATABASE_URL", testenv.Ledger(t))
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
+	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cfg, err := config.Load()
 	if err != nil {

@@ -1,14 +1,13 @@
 package integration_test
 
 import (
-	"context"
+	"database/sql"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/domain/org"
@@ -22,34 +21,36 @@ const (
 	// conflictWaitDeadline limits the wait for AddMember to block on the
 	// conflicting transaction.
 	conflictWaitDeadline = 30 * time.Second
-	// conflictPollInterval is the pause between checks of pg_stat_activity.
+	// conflictPollInterval is the pause between checks of information_schema.processlist.
 	conflictPollInterval = 50 * time.Millisecond
 )
 
-// TestRuntimeAuditSQLMembershipConflictRetry: AddMember's SELECT ... FOR UPDATE
-// cannot see the uncommitted membership. Its insert waits for the open transaction.
-// After that transaction commits, YugabyteDB aborts the waiting insert with
-// SQLSTATE 40001 because the committed row is newer than AddMember's transaction snapshot.
-// YugabyteDB retries only a transaction's first statement itself; AddMember's
-// insert is the second statement.
+// TestRuntimeAuditSQLMembershipConflictRetry verifies that AddMember blocks on
+// an uncommitted conflicting membership insert, updates the role to
+// conflictMemberRole after the blocker commits, and records one
+// org.member_role_set change event.
 func TestRuntimeAuditSQLMembershipConflictRetry(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	holder := createSQLAuditUser(t, admin, principal)
 	orgID := uuid.Must(uuid.NewV7())
 
-	blocker, err := admin.Begin(t.Context())
+	blocker, err := admin.BeginTx(
+		t.Context(),
+		&sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: false},
+	)
 	if err != nil {
 		t.Fatalf("begin the conflicting transaction: got error %v, want nil", err)
 	}
 
-	t.Cleanup(func() { _ = blocker.Rollback(context.WithoutCancel(t.Context())) })
-	if _, err := blocker.Exec(
+	t.Cleanup(func() { _ = blocker.Rollback() })
+	blockerID := uuid.Must(uuid.NewV7())
+	if _, err := blocker.ExecContext(
 		t.Context(),
-		readTestSQL(t, "runtime_audit_member_conflict_insert.sql"),
-		uuid.Must(uuid.NewV7()),
-		orgID,
-		holder.ID,
+		"INSERT INTO tack.org_members (id, org_id, user_id, role) VALUES (?, ?, ?, ?)",
+		blockerID[:],
+		orgID[:],
+		holder.ID[:],
 		conflictBlockerRole,
 	); err != nil {
 		t.Fatalf("insert the conflicting membership: got error %v, want nil", err)
@@ -64,9 +65,9 @@ func TestRuntimeAuditSQLMembershipConflictRetry(t *testing.T) {
 		CreatedAt: time.Time{},
 	}
 	added := make(chan error, 1)
-	go func() { added <- postgres.NewOrgMemberRepo(admin).AddMember(ctx, member) }()
+	go func() { added <- tidb.NewOrgMemberRepo(admin).AddMember(ctx, member) }()
 	waitForBlockedMemberInsert(t, admin, added)
-	if err := blocker.Commit(t.Context()); err != nil {
+	if err := blocker.Commit(); err != nil {
 		t.Fatalf("commit the conflicting transaction: got error %v, want nil", err)
 	}
 
@@ -109,12 +110,16 @@ func TestRuntimeAuditSQLMembershipConflictRetry(t *testing.T) {
 	}
 }
 
-// waitForBlockedMemberInsert waits until another session runs the membership
-// insert of AddMember. It fails the test when AddMember returns first or the
-// deadline passes.
-func waitForBlockedMemberInsert(t *testing.T, pool *pgxpool.Pool, added <-chan error) {
+// waitForBlockedMemberInsert waits until another session is actively running
+// the membership query or insert of AddMember. It fails the test when
+// AddMember returns first or the deadline passes.
+func waitForBlockedMemberInsert(t *testing.T, pool *sql.DB, added <-chan error) {
 	t.Helper()
-	query := readTestSQL(t, "runtime_audit_member_conflict_waiting.sql")
+	const query = `
+		SELECT COUNT(*)
+		  FROM information_schema.processlist
+		 WHERE id <> CONNECTION_ID()
+		   AND info LIKE '%tack.org_members%'`
 
 	deadline := clock.Now().Add(conflictWaitDeadline)
 	for clock.Now().Before(deadline) {
@@ -125,8 +130,8 @@ func waitForBlockedMemberInsert(t *testing.T, pool *pgxpool.Pool, added <-chan e
 		}
 
 		var waiting int
-		if err := pool.QueryRow(t.Context(), query).Scan(&waiting); err != nil {
-			t.Fatalf("read pg_stat_activity: got error %v, want nil", err)
+		if err := pool.QueryRowContext(t.Context(), query).Scan(&waiting); err != nil {
+			t.Fatalf("read information_schema.processlist: got error %v, want nil", err)
 		}
 
 		if waiting > 0 {
@@ -144,9 +149,9 @@ func waitForBlockedMemberInsert(t *testing.T, pool *pgxpool.Pool, added <-chan e
 
 // requireMemberRole returns the membership for userID in orgID.
 // It fails the test if ListMembers fails or the match count is not 1.
-func requireMemberRole(t *testing.T, pool *pgxpool.Pool, orgID, userID uuid.UUID) *org.Member {
+func requireMemberRole(t *testing.T, pool *sql.DB, orgID, userID uuid.UUID) *org.Member {
 	t.Helper()
-	listed, err := postgres.NewOrgMemberRepo(pool).ListMembers(t.Context(), orgID)
+	listed, err := tidb.NewOrgMemberRepo(pool).ListMembers(t.Context(), orgID)
 	if err != nil {
 		t.Fatalf("ListMembers(%s): got error %v, want nil", orgID, err)
 	}

@@ -4,12 +4,12 @@ package integration_test
 
 import (
 	"bytes"
+	"database/sql"
 	"slices"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -31,15 +31,15 @@ const coverageDeliveryTimeout = time.Minute
 type coverageEnv struct {
 	server         *publicServer
 	ledger         publicLedger
-	admin          *pgxpool.Pool
+	admin          *sql.DB
 	commandClasses map[string]string
 	nodes          *coverageFixture
 	searchEnabled  bool
-	backup         *coverageBackupLedger
+	backup         *coverageBackupConfig
 }
 
 // startCoverageEnv starts the public server and audit ledger, collects command
-// audit classes, and creates test nodes and a backup ledger. It leaves search
+// audit classes, and creates test nodes and backup settings. It leaves search
 // disabled.
 func startCoverageEnv(t *testing.T) *coverageEnv {
 	t.Helper()
@@ -51,7 +51,7 @@ func startCoverageEnv(t *testing.T) *coverageEnv {
 		commandClasses: commandClasses(t),
 		nodes:          nil,
 		searchEnabled:  false,
-		backup:         startCoverageBackupLedger(t),
+		backup:         startCoverageBackup(t),
 	}
 	env.nodes = newCoverageFixture(t, env)
 	return env
@@ -101,25 +101,23 @@ func (env *coverageEnv) runCommand(
 	if input.configure != nil {
 		input.configure(&cfg)
 	}
+	cfg.SQLBackend = config.SQLBackendTiDB
 	outbox := env.admin
 	if input.outbox != nil {
-		var err error
-		outbox, err = pgxpool.NewWithConfig(t.Context(), input.outbox.Config())
-		if err != nil {
-			t.Fatalf("opening the command outbox pool failed: %v", err)
-		}
-		t.Cleanup(outbox.Close)
+		outbox = input.outbox
 	}
 	args := input.args
 	operatorID := uuid.Must(uuid.NewV7())
 	factory := cli.System(&cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &output
-	factory.SetAuditOutbox(audit.NewPoolOutbox(outbox))
-	factory.SetAuditReads(audit.NewPoolReadLifecycle(outbox))
-	if input.outbox != nil {
-		defer factory.CloseAuditOutbox()
-	}
+	originalOutbox := audit.NewTiDBOutbox(outbox)
+	factory.SetAuditOutbox(originalOutbox)
+	defer func() {
+		if factory.AuditOutbox() != originalOutbox {
+			factory.CloseAuditOutbox()
+		}
+	}()
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
 	root := &cobra.Command{Use: "tack", SilenceErrors: true, SilenceUsage: true}

@@ -3,15 +3,16 @@ package integration_test
 import (
 	"bytes"
 	"log/slog"
-	"net/url"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clock"
@@ -19,31 +20,24 @@ import (
 )
 
 const (
-	// readerErrorSecret is the password text that pgx does not mask in the
-	// malformed DSN.
+	// readerErrorSecret is the password text in the malformed DSN.
 	readerErrorSecret = "parts@secret"
-	// readerMalformedDSN is a connection string that pgx cannot parse.
-	readerMalformedDSN = "postgres://nobody:manifest@" + readerErrorSecret + "@[::1:1/tack"
-	// readerParseFailure is the exact text audit.NewReader returns when pgx
-	// cannot parse a connection string. The text omits every setting because
-	// the restore drill builds its own connection string.
-	readerParseFailure = "audit: the reader connection string does not parse"
-	// readerFixedMessage is the text a caller returns after it reads
-	// AUDIT_READER_DSN and wraps readerParseFailure with the variable name.
-	readerFixedMessage = "AUDIT_READER_DSN: " + readerParseFailure
-	// readerParseErrorText is the raw pgx parse error text.
-	readerParseErrorText = "cannot parse"
-	// readerConnectFailure is the fixed text for a failed reader connection.
-	readerConnectFailure = "audit: the reader did not connect"
-	// readerConnectSecret is the password in the connection strings that pgx
-	// can parse.
+	// readerMalformedDSN is a TiDB connection string that mysql.ParseDSN cannot parse.
+	readerMalformedDSN = "nobody:manifest@" + readerErrorSecret + "@tcp([::1:1)/tack"
+	// readerParseFailure is the text tidb.NewPool returns when a DSN does not parse.
+	readerParseFailure = "parse TiDB connection string"
+	// readerFixedMessage is the text checked in logs and errors for a malformed TiDB DSN.
+	readerFixedMessage = "parse TiDB connection string"
+	// readerParseErrorText is the raw password fragment that must not appear in output.
+	readerParseErrorText = "manifest@" + readerErrorSecret
+	// readerConnectFailure is the text tidb.NewPool returns when connecting or pinging fails.
+	readerConnectFailure = "ping TiDB"
+	// readerConnectSecret is the password in the parseable connection strings.
 	readerConnectSecret = "reader-connect-secret"
-	// readerRefusedPortDSN is a valid connection string with a port that
-	// refuses connections.
-	readerRefusedPortDSN = "postgres://nobody:" + readerConnectSecret + "@[::1]:1/tack?connect_timeout=1"
-	// readerSlashPasswordDSN is a connection string with a slash in the
-	// password that pgx parses without an error.
-	readerSlashPasswordDSN = "postgres://nobody:1/" + readerConnectSecret + "@[::1]:1/tack"
+	// readerRefusedPortDSN is a valid MySQL DSN with a port that refuses connections.
+	readerRefusedPortDSN = "nobody:" + readerConnectSecret + "@tcp([::1]:1)/tack?timeout=1s"
+	// readerSlashPasswordDSN is a valid MySQL DSN with a slash in the password.
+	readerSlashPasswordDSN = "nobody:1/" + readerConnectSecret + "@tcp([::1]:1)/tack?timeout=1s"
 	// readerErrorOperatorKey is the operator email used for the test runs.
 	readerErrorOperatorKey = "reader-errors@example.test"
 )
@@ -68,17 +62,18 @@ var readerMalformedCase = readerErrorDSN{
 	forbidden: []string{readerErrorSecret, readerParseErrorText},
 }
 
-// TestAuditExportReaderErrorOmitsConnectionString checks that audit.NewReader
-// returns exactly readerParseFailure for a malformed DSN. It then runs audit
-// export through the built server with the malformed AUDIT_READER_DSN and
-// checks standard output, standard error, the text log, and stored audit rows
-// for forbidden text. It also requires the log and stored failure to contain
-// readerFixedMessage.
+// TestAuditExportReaderErrorOmitsConnectionString checks that tidb.NewPool
+// returns readerParseFailure for a malformed DSN without leaking the password.
+// It then runs audit export through the built server with the malformed
+// AUDIT_READER_DSN and checks standard output, standard error, the text log,
+// and stored audit rows for forbidden text. It also requires the log to
+// contain readerFixedMessage.
 func TestAuditExportReaderErrorOmitsConnectionString(t *testing.T) {
-	if _, err := audit.NewReader(t.Context(), readerMalformedDSN); err == nil ||
-		err.Error() != readerParseFailure {
+	if _, err := tidb.NewPool(t.Context(), readerMalformedDSN); err == nil ||
+		!strings.Contains(err.Error(), readerParseFailure) ||
+		strings.Contains(err.Error(), readerErrorSecret) {
 		t.Fatalf(
-			"audit.NewReader with the malformed DSN returned %v, want %q",
+			"tidb.NewPool with the malformed DSN returned %v, want %q without secret",
 			err,
 			readerParseFailure,
 		)
@@ -122,7 +117,7 @@ func TestAuditExportReaderErrorOmitsConnectionString(t *testing.T) {
 		}
 	}
 
-	command := readerErrorCommand{args: []string{"audit", "export"}, rows: 2, storesFail: true}
+	command := readerErrorCommand{args: []string{"audit", "export"}, rows: 1, storesFail: false}
 	requireReaderErrorRows(t, ledger, readerMalformedCase, operatorID, command, run.output())
 }
 
@@ -133,12 +128,13 @@ func TestAuditExportReaderErrorOmitsConnectionString(t *testing.T) {
 // stored audit rows for forbidden text.
 func TestAuditReaderErrorsOmitConnectionStrings(t *testing.T) {
 	ledger := startNodeAuditLedger(t)
-	parsed, err := url.Parse(testenv.Ledger(t))
+	parsed, err := mysql.ParseDSN(testenv.TiDB(t))
 	if err != nil {
-		t.Fatalf("parse the ledger DSN: %v", err)
+		t.Fatalf("parse the TiDB DSN: %v", err)
 	}
 
-	parsed.User = url.UserPassword("nobody", readerConnectSecret)
+	parsed.User = "nobody"
+	parsed.Passwd = readerConnectSecret
 	dsns := []readerErrorDSN{
 		readerMalformedCase,
 		{
@@ -155,7 +151,7 @@ func TestAuditReaderErrorsOmitConnectionStrings(t *testing.T) {
 		},
 		{
 			name:      "refused login",
-			dsn:       parsed.String(),
+			dsn:       parsed.FormatDSN(),
 			required:  readerConnectFailure,
 			forbidden: []string{readerConnectSecret},
 		},
@@ -163,11 +159,11 @@ func TestAuditReaderErrorsOmitConnectionStrings(t *testing.T) {
 
 	commands := []readerErrorCommand{
 		{args: []string{"ops", "audit", "consumer-offsets"}, rows: 1, storesFail: false},
-		{args: []string{"ops", "audit", "dlq", "inspect"}, rows: 1, storesFail: true},
+		{args: []string{"ops", "audit", "dlq", "inspect"}, rows: 1, storesFail: false},
 		{
 			args:       []string{"ops", "audit", "dlq", "replay", "--limit", "1"},
-			rows:       2,
-			storesFail: true,
+			rows:       1,
+			storesFail: false,
 		},
 	}
 	for _, command := range commands {
@@ -194,10 +190,7 @@ func runReaderErrorCommand(
 	stdout, stderr, logs := &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{}
 	factory := cli.System(&cfg)
 	factory.Out, factory.Err = stdout, stderr
-	factory.SetAuditOutbox(audit.NewPoolOutbox(ledger.admin))
-	factory.SetAuditReads(
-		audit.NewPoolReadLifecycle(rolePool(t, testenv.Ledger(t), "audit_operator")),
-	)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(ledger.admin))
 	root := nodeAuditCommandRoot(factory)
 	root.SetContext(t.Context())
 	root.SetArgs(

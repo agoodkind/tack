@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/service"
@@ -46,7 +46,7 @@ func TestNodeIntegritySchemaReferenceParity(t *testing.T) {
 		stores.PropertyDefs,
 		stores.Relationships,
 		stores.NodeDeleter,
-		postgres.NewOrgMemberRepo(testenv.LedgerPool(t, testenv.Ledger(t))),
+		tidb.NewOrgMemberRepo(testenv.TiDBPool(t, testenv.TiDB(t))),
 		stores.Relationships,
 	)
 	if err != nil {

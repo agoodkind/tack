@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/service"
@@ -66,7 +66,7 @@ func TestSearchExcludedPropertyRepairClearsWarning(t *testing.T) {
 	}
 
 	stores := fixture.Stores
-	members := postgres.NewOrgMemberRepo(testenv.LedgerPool(t, fixture.Config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.Config.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

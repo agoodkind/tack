@@ -8,8 +8,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
@@ -77,24 +75,23 @@ func outboxEvents(t *testing.T, records [][]byte, eventID uuid.UUID) []audit.Eve
 func deliverReadThroughRelay(t *testing.T, backend *readBackend, eventID uuid.UUID) {
 	t.Helper()
 	stack := startRuntimeAuditStack(t)
-	opened, err := auditrelay.Open(
+	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{
 			Brokers:               []string{testenv.Kafka(t)},
 			Topic:                 stack.topic,
-			YugabyteDSN:           testenv.Ledger(t),
 			FDBClusterFile:        backend.clusterFile,
 			FDBTransactionTimeout: 5 * time.Second,
 			PollInterval:          100 * time.Millisecond,
 			BatchSize:             64,
 		},
+		stack.admin,
 	)
 	if err != nil {
 		t.Fatalf("open the relay: %v", err)
 	}
 
 	opened.Relay.Start(t.Context())
-	defer opened.Pool.Close()
 	defer func() { _ = opened.Relay.Close() }()
 	deadline := clock.Now().Add(runtimeAuditDeadline)
 
@@ -109,27 +106,4 @@ func deliverReadThroughRelay(t *testing.T, backend *readBackend, eventID uuid.UU
 
 		time.Sleep(200 * time.Millisecond)
 	}
-}
-
-// yugabyteOutboxRecords returns the part messages and then the outbox record
-// of eventID from public.ops_outbox_parts and public.ops_outbox. One statement
-// reads both tables from one snapshot. The result contains every record of a
-// committed write or none of them.
-func yugabyteOutboxRecords(t *testing.T, admin *pgxpool.Pool, eventID uuid.UUID) [][]byte {
-	t.Helper()
-	rows, err := admin.Query(
-		t.Context(),
-		readTestSQL(t, "runtime_audit_read_outbox_records.sql"),
-		eventID,
-	)
-	if err != nil {
-		t.Fatalf("read the YugabyteDB outbox records of event %s: %v", eventID, err)
-	}
-
-	records, err := pgx.CollectRows(rows, pgx.RowTo[[]byte])
-	if err != nil {
-		t.Fatalf("scan the YugabyteDB outbox records of event %s: %v", eventID, err)
-	}
-
-	return records
 }

@@ -28,21 +28,23 @@ const backfillTransactionTimeout = 5 * time.Second
 func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 	env := integration.SetupTestEnv(t)
 	userID := uuid.New()
-	if _, err := env.Ops.Pool.Exec(
+	if _, err := env.Ops.TiDB.ExecContext(
 		env.Ctx,
-		"INSERT INTO users (id, email, display_name) VALUES ($1, $2, $3)",
-		userID,
+		"INSERT INTO tack.users (id, email, display_name) VALUES (?, ?, ?)",
+		userID[:],
 		"ops-test-"+userID.String()+"@example.test",
 		"Ops test",
 	); err != nil {
 		t.Fatalf("insert ops test user %s: %v", userID, err)
 	}
 
-	if _, err := env.Ops.Pool.Exec(
+	memberID := uuid.New()
+	if _, err := env.Ops.TiDB.ExecContext(
 		env.Ctx,
-		"INSERT INTO org_members (org_id, user_id) VALUES ($1, $2)",
-		env.OrgID,
-		userID,
+		"INSERT INTO tack.org_members (id, org_id, user_id) VALUES (?, ?, ?)",
+		memberID[:],
+		env.OrgID[:],
+		userID[:],
 	); err != nil {
 		t.Fatalf("insert ops test member for org %s: %v", env.OrgID, err)
 	}
@@ -95,7 +97,8 @@ func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 	}
 
 	cfg := &config.Config{
-		DatabaseURL:           testenv.Ledger(t),
+		SQLBackend:            config.SQLBackendTiDB,
+		DatabaseURL:           testenv.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: backfillTransactionTimeout,
 	}

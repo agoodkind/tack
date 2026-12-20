@@ -3,13 +3,13 @@
 package integration_test
 
 import (
+	"database/sql"
 	"maps"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
 	"goodkind.io/tack/internal/audit"
 )
@@ -26,7 +26,7 @@ type coverageEvidence struct {
 	requestID string
 	actorID   uuid.UUID
 	outcome   audit.Outcome
-	outbox    *pgxpool.Pool
+	outbox    *sql.DB
 	// body is the response payload of a read case.
 	body []byte
 	// targetID is the node that the case acted on. One format 2 event of the

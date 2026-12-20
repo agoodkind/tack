@@ -8,7 +8,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/internal/audit"
@@ -19,6 +18,7 @@ import (
 	"goodkind.io/tack/internal/ops"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/internal/testenv"
 )
 
 type searchMixedOutput struct {
@@ -257,19 +257,16 @@ func runSearchMixedCommandAs(
 	flags ...string,
 ) ([]byte, error) {
 	t.Helper()
-	var output bytes.Buffer
-	factory := cli.System(cfg)
-	factory.Out = &output
-	pool, err := pgxpool.New(integration.WithTestOperation(t, t.Context()), cfg.DatabaseURL)
-	if err != nil {
-		t.Fatalf(
-			"qa datagen search-mixed: the test could not create the audit database connection pool: %v",
-			err,
-		)
+	cfgCopy := *cfg
+	if cfgCopy.SQLBackend == "" {
+		cfgCopy.SQLBackend = config.SQLBackendTiDB
 	}
 
-	t.Cleanup(pool.Close)
-	factory.SetAuditOutbox(audit.NewPoolOutbox(pool))
+	var output bytes.Buffer
+	factory := cli.System(&cfgCopy)
+	factory.Out = &output
+	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)
@@ -301,7 +298,7 @@ func runSearchMixedCommandAs(
 			flags...,
 		),
 	)
-	err = root.ExecuteContext(t.Context())
+	err := root.ExecuteContext(t.Context())
 
 	return output.Bytes(), err
 }

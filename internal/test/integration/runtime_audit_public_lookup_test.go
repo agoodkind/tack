@@ -2,10 +2,11 @@ package integration_test
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"testing"
 
-	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
@@ -17,41 +18,41 @@ const (
 	organizationUnavailableResponse = `{"error":"organization unavailable"}`
 	// hideMembershipsStatement renames the membership table. Membership reads
 	// then fail with a database error.
-	hideMembershipsStatement = "ALTER TABLE public.org_members RENAME TO org_members_lookup_test"
+	hideMembershipsStatement = "RENAME TABLE tack.org_members TO tack.org_members_lookup_test"
 	// restoreMembershipsStatement restores the membership table name.
-	restoreMembershipsStatement = "ALTER TABLE IF EXISTS public.org_members_lookup_test RENAME TO org_members"
+	restoreMembershipsStatement = "RENAME TABLE tack.org_members_lookup_test TO tack.org_members"
+	// mysqlTableNotFoundError is the MySQL/TiDB server code when a table does not exist.
+	mysqlTableNotFoundError = 1146
 )
 
-// hideLedgerTable runs the hide statement on the ledger and returns a
-// function that runs the restore statement. Cleanup also runs the restore
-// statement unless that function succeeded. It marks the table hidden before
-// running the hide statement because the statement can apply and still report
-// a connection error. The restore statements use IF EXISTS for that case.
+// hideLedgerTable runs the hide statement on TiDB and returns a function that
+// runs the restore statement. Cleanup also runs the restore statement unless
+// that function succeeded.
 func hideLedgerTable(t *testing.T, hide, restore string) func() {
 	t.Helper()
-	admin, err := pgxpool.New(t.Context(), testenv.Ledger(t))
-	if err != nil {
-		t.Fatalf("pgxpool.New failed for the administrator pool: %v", err)
-	}
-
-	t.Cleanup(admin.Close)
+	admin := testenv.TiDBPool(t, testenv.TiDB(t))
 	hidden := true
 	t.Cleanup(func() {
 		if !hidden {
 			return
 		}
 
-		if _, err := admin.Exec(context.WithoutCancel(t.Context()), restore); err != nil {
+		if _, err := admin.ExecContext(context.WithoutCancel(t.Context()), restore); err != nil {
+			var mysqlErr *mysql.MySQLError
+			if errors.As(err, &mysqlErr) && mysqlErr.Number == mysqlTableNotFoundError {
+				return
+			}
+
 			t.Errorf("run %q: %v", restore, err)
 		}
 	})
-	if _, err := admin.Exec(t.Context(), hide); err != nil {
+	if _, err := admin.ExecContext(t.Context(), hide); err != nil {
 		t.Fatalf("run %q: %v", hide, err)
 	}
 
 	return func() {
 		t.Helper()
-		if _, err := admin.Exec(t.Context(), restore); err != nil {
+		if _, err := admin.ExecContext(t.Context(), restore); err != nil {
 			t.Fatalf("run %q: %v", restore, err)
 		}
 

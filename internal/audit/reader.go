@@ -214,7 +214,7 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 			return nil, fmt.Errorf("audit get %s: %w", eventID, err)
 		}
 
-		return nil, pgx.ErrNoRows
+		return nil, errors.Join(sql.ErrNoRows, pgx.ErrNoRows)
 	}
 
 	row, err := readAuditRow(rows)

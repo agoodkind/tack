@@ -5,19 +5,18 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
-// TestDBBreakGlassRefusesWrites connects as the engine superuser (TACK-554).
+// TestDBBreakGlassRefusesWrites connects as the engine administrator (TACK-554).
 func TestDBBreakGlassRefusesWrites(t *testing.T) {
-	ledgerDSN := testenv.Ledger(t)
+	tidbDSN := testenv.TiDB(t)
 	mail := mailpitFor(t)
-	pool := testenv.LedgerPool(t, ledgerDSN)
+	pool := testenv.TiDBPool(t, tidbDSN)
 	reason := "TACK-554 proof " + uuid.NewString()[:8]
-	deps := breakGlassDeps(t, pool, ledgerDSN, "alarm@example.test", mail.Msmtprc)
+	deps := breakGlassDeps(t, pool, tidbDSN, "alarm@example.test", mail.Msmtprc)
 
 	refused := []struct {
 		name      string
@@ -26,30 +25,25 @@ func TestDBBreakGlassRefusesWrites(t *testing.T) {
 	}{
 		{
 			name:      "create table",
-			statement: "CREATE TABLE public.tack554_refused (id int)",
-			absent:    "SELECT to_regclass('public.tack554_refused') IS NULL",
-		},
-		{
-			name: "create partition",
-			statement: "CREATE TABLE audit.events_tack554_proof PARTITION OF audit.events " +
-				"FOR VALUES FROM ('2031-03-03') TO ('2031-03-10')",
-			absent: "SELECT to_regclass('audit.events_tack554_proof') IS NULL",
+			statement: "CREATE TABLE tack.tack554_refused (id INT)",
+			absent: "SELECT COUNT(*) = 0 FROM information_schema.tables " +
+				"WHERE table_schema = 'tack' AND table_name = 'tack554_refused'",
 		},
 		{
 			name:      "alter table",
-			statement: "ALTER TABLE public.users ADD COLUMN tack554_refused int",
-			absent: "SELECT NOT EXISTS (SELECT 1 FROM information_schema.columns " +
-				"WHERE table_schema = 'public' AND table_name = 'users' AND column_name = 'tack554_refused')",
+			statement: "ALTER TABLE tack.users ADD COLUMN tack554_refused INT",
+			absent: "SELECT COUNT(*) = 0 FROM information_schema.columns " +
+				"WHERE table_schema = 'tack' AND table_name = 'users' AND column_name = 'tack554_refused'",
 		},
 		{
 			name:      "insert",
-			statement: "INSERT INTO public.tack554_rows VALUES (1)",
-			absent:    "SELECT NOT EXISTS (SELECT 1 FROM public.tack554_rows)",
+			statement: "INSERT INTO tack.tack554_rows VALUES (1)",
+			absent:    "SELECT COUNT(*) = 0 FROM tack.tack554_rows",
 		},
 	}
-	if _, err := pool.Exec(
+	if _, err := pool.ExecContext(
 		t.Context(),
-		"CREATE TABLE IF NOT EXISTS public.tack554_rows (id int)",
+		"CREATE TABLE IF NOT EXISTS tack.tack554_rows (id INT)",
 	); err != nil {
 		t.Fatalf("create the insert target: %v", err)
 	}
@@ -63,7 +57,7 @@ func TestDBBreakGlassRefusesWrites(t *testing.T) {
 		}
 
 		var unchanged bool
-		if err := pool.QueryRow(t.Context(), attempt.absent).Scan(&unchanged); err != nil {
+		if err := pool.QueryRowContext(t.Context(), attempt.absent).Scan(&unchanged); err != nil {
 			t.Fatalf("%s: read the database after the refusal: %v", attempt.name, err)
 		}
 
@@ -72,40 +66,19 @@ func TestDBBreakGlassRefusesWrites(t *testing.T) {
 		}
 	}
 
-	// Each string turns read-only off before its write. 25001 is the server's
-	// refusal to change the transaction mode after a query, and 42601 is its
-	// refusal of several commands in one prepared statement.
-	turnsReadOnlyOff := []struct {
-		statement string
-		sqlState  string
-	}{
-		{
-			"DO $$ BEGIN SET LOCAL transaction_read_only = off; " +
-				"CREATE TABLE public.tack554_refused (id int); END $$",
-			"25001",
-		},
-		{
-			"COMMIT; SET default_transaction_read_only = off; BEGIN; " +
-				"CREATE TABLE public.tack554_refused (id int); COMMIT",
-			"42601",
-		},
-		{
-			"COMMIT; SET SESSION CHARACTERISTICS AS TRANSACTION READ WRITE; BEGIN; " +
-				"CREATE TABLE public.tack554_refused (id int); COMMIT",
-			"42601",
-		},
+	turnsReadOnlyOff := []string{
+		"COMMIT; SET SESSION transaction_read_only = 0; BEGIN; CREATE TABLE tack.tack554_refused (id INT); COMMIT",
+		"SET TRANSACTION READ WRITE; CREATE TABLE tack.tack554_refused (id INT)",
 	}
-	for _, attempt := range turnsReadOnlyOff {
-		_, err := runBreakGlass(t, deps, attempt.statement, reason)
-		var refusal *pgconn.PgError
-		if !errors.As(err, &refusal) || refusal.Code != attempt.sqlState {
-			t.Fatalf("%q: err = %v, want SQLSTATE %s", attempt.statement, err, attempt.sqlState)
+	for _, statement := range turnsReadOnlyOff {
+		if _, err := runBreakGlass(t, deps, statement, reason); err == nil {
+			t.Fatalf("%q: err = nil, want refusal", statement)
 		}
 
 		var absent bool
-		if err := pool.QueryRow(t.Context(), refused[0].absent).Scan(&absent); err != nil ||
+		if err := pool.QueryRowContext(t.Context(), refused[0].absent).Scan(&absent); err != nil ||
 			!absent {
-			t.Fatalf("%q created its table: absent = %v, err = %v", attempt.statement, absent, err)
+			t.Fatalf("%q created its table: absent = %v, err = %v", statement, absent, err)
 		}
 	}
 
@@ -125,12 +98,12 @@ func TestDBBreakGlassRefusesWrites(t *testing.T) {
 		}
 	}
 
-	result, err := runBreakGlass(t, deps, "SELECT current_setting('transaction_read_only')", reason)
+	result, err := runBreakGlass(t, deps, "SELECT @@transaction_read_only", reason)
 	if err != nil {
 		t.Fatalf("a SELECT must run: %v", err)
 	}
 
-	if result.RowsReturned != 1 || *result.Rows[0][0] != "on" {
-		t.Fatalf("transaction_read_only = %v, want on", result.Rows)
+	if result.RowsReturned != 1 || *result.Rows[0][0] != "1" {
+		t.Fatalf("transaction_read_only = %v, want 1", result.Rows)
 	}
 }

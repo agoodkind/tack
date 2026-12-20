@@ -1,2 +1,3 @@
-UPDATE audit.events SET context = jsonb_set(context, '{read,manifest_sha256}', to_jsonb(repeat('0', 64)))
- WHERE org_id = $1 AND event_id = $2
+UPDATE audit.events
+   SET context = CAST(JSON_SET(CONVERT(context USING utf8mb4), '$.read.manifest_sha256', REPEAT('0', 64)) AS BINARY)
+ WHERE org_id = ? AND event_id = ?

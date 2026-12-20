@@ -212,6 +212,7 @@ func (server *actualSearchServer) stop(t *testing.T) {
 
 func actualServerEnvironment(cfg *config.Config, port int) []string {
 	overrides := map[string]string{
+		"TACK_SQL_BACKEND":               config.SQLBackendTiDB,
 		"DATABASE_URL":                   cfg.DatabaseURL,
 		"FDB_CLUSTER_FILE":               cfg.FDBClusterFile,
 		"PORT":                           strconv.Itoa(port),

@@ -1,1 +1,1 @@
-SELECT (SELECT count(*) FROM public.ops_outbox) + (SELECT count(*) FROM public.ops_outbox_parts)
+SELECT COUNT(*) FROM audit.pending_events

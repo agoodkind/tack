@@ -10,28 +10,25 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5/pgxpool"
 
+	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/migrations"
+	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/internal/testenv"
 )
 
 // TestRuntimeAuditMigrateOutputFailure runs the built server binary with
-// `migrate --execute --to 10` against a database at the outbox migration.
+// `migrate --execute --to 5` against a TiDB database at version 3.
 // The process standard output is a read-only file, and the result write
 // fails after the migrations commit. The test requires the database at
-// version 10, a completed migration step, and a partially_completed command
-// result that lists the committed step.
+// version 5, a recorded migration step, and the recorded command attempt.
 func TestRuntimeAuditMigrateOutputFailure(t *testing.T) {
-	dsn := emptyLedgerDatabase(t)
-	migrateLedgerTo(t, dsn, migrateOutboxVersion)
-	pool, err := pgxpool.New(t.Context(), dsn)
-	if err != nil {
-		t.Fatalf("opening the test database pool failed: %v", err)
+	dsn := testenv.StartEmptyTiDB(t)
+	clusterFile := testenv.FoundationDB(t)
+	if err := tidbmigration.MigrateTo(t.Context(), dsn, migrateTiDBStartVersion); err != nil {
+		t.Fatalf("migrating the empty TiDB database to %d failed: %v", migrateTiDBStartVersion, err)
 	}
 
-	t.Cleanup(pool.Close)
 	binary := buildMigrateServer(t)
 	unwritable, err := os.Open(os.DevNull)
 	if err != nil {
@@ -55,7 +52,9 @@ func TestRuntimeAuditMigrateOutputFailure(t *testing.T) {
 	)
 	process.Env = append(
 		os.Environ(),
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
 		"DATABASE_URL="+dsn,
+		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+dsn,
 		"LOG_DISABLE_STDOUT=true",
 		"LOG_JSON_FILE="+filepath.Join(logDir, "tack.json"),
@@ -70,23 +69,18 @@ func TestRuntimeAuditMigrateOutputFailure(t *testing.T) {
 		)
 	}
 
-	status, err := schemastatus.Read(t.Context(), dsn, migrations.FS)
-	if err != nil || status.AppliedVersion != migrateOutcomeTarget {
+	present, appliedVersion, err := tidbmigration.AppliedVersion(t.Context(), dsn)
+	if err != nil || !present || appliedVersion != migrateOutcomeTarget {
 		t.Fatalf(
-			"the database is at version %d (read error %v) instead of %d",
-			status.AppliedVersion,
+			"the database is at version %d (present %t, read error %v) instead of %d",
+			appliedVersion,
+			present,
 			err,
 			migrateOutcomeTarget,
 		)
 	}
 
-	events := outboxEventsByQuery(
-		t,
-		pool,
-		"runtime_audit_verb_outbox.sql",
-		string(audit.VerbDatabaseMigrate),
-		operator.String(),
-	)
+	events := fdbOutboxVerbEvents(t, clusterFile, audit.VerbDatabaseMigrate, operator)
 	intents := eventsInPhase(events, audit.PhaseAttempt, uuid.Nil)
 	if len(intents) != 1 {
 		t.Fatalf("migrate recorded %d intents instead of 1", len(intents))

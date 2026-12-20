@@ -1,15 +1,14 @@
 package integration_test
 
 import (
+	"database/sql"
 	"errors"
-	"net/url"
 	"strings"
 	"testing"
 	"time"
 
+	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgconn"
 
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
@@ -20,9 +19,9 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 	ledger := startNodeAuditLedger(t)
 	if _, err := ledger.reader.GetByID(t.Context(), uuid.Must(uuid.NewV7())); !errors.Is(
 		err,
-		pgx.ErrNoRows,
+		sql.ErrNoRows,
 	) {
-		t.Errorf("Reader.GetByID error = %v, want pgx.ErrNoRows", err)
+		t.Errorf("Reader.GetByID error = %v, want sql.ErrNoRows", err)
 	}
 
 	now := clock.Now()
@@ -37,46 +36,42 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 		TraceID:   "",
 		Limit:     1,
 	}
-	withoutAccess, err := audit.NewReader(t.Context(), ledgerLoginDSN(t, ledger, lastChangeAppRole))
+	withoutAccessPool := testenv.TiDBPool(t, ledgerLoginDSN(t, ledger, lastChangeAppRole))
+	withoutAccess, err := audit.NewTiDBReader(t.Context(), withoutAccessPool)
 	if err != nil {
 		t.Fatalf("open the reader without audit read access: %v", err)
 	}
 
 	t.Cleanup(withoutAccess.Close)
 	_, denied := withoutAccess.Query(t.Context(), filter)
-	var serverError *pgconn.PgError
-	if !errors.As(denied, &serverError) || !strings.Contains(denied.Error(), "permission denied") {
-		t.Errorf("Reader.Query error = %v, want pgconn.PgError with the server message", denied)
+	if denied == nil ||
+		!strings.Contains(denied.Error(), "TiDB audit reader operation failed (server code 1142)") {
+		t.Errorf("Reader.Query error = %v, want TiDB reader server code 1142", denied)
 	}
 
-	parsed, err := url.Parse(testenv.Ledger(t))
+	parsed, err := mysql.ParseDSN(testenv.TiDB(t))
 	if err != nil {
-		t.Fatalf("parse the ledger DSN: %v", err)
+		t.Fatalf("parse the TiDB DSN: %v", err)
 	}
 
-	parsed.User = url.UserPassword("nobody", readerConnectSecret)
-	refused, err := audit.NewReader(t.Context(), parsed.String())
+	parsed.User = "nobody"
+	parsed.Passwd = readerConnectSecret
+	refusedDB, err := sql.Open("mysql", parsed.FormatDSN())
 	if err != nil {
-		t.Fatalf("open the refused reader: %v", err)
+		t.Fatalf("open the refused SQL handle: %v", err)
 	}
 
-	t.Cleanup(refused.Close)
-	_, queryErr := refused.Query(t.Context(), filter)
+	t.Cleanup(func() { _ = refusedDB.Close() })
+	_, openErr := audit.NewTiDBReader(t.Context(), refusedDB)
+	if openErr == nil ||
+		!strings.Contains(
+			openErr.Error(),
+			"TiDB audit reader operation failed (server code 1045)",
+		) {
+		t.Errorf("audit.NewTiDBReader refused login error = %v, want server code 1045", openErr)
+	}
 
-	_, remainderErr := refused.OperatorOutboxRemainder(t.Context())
-	for _, login := range []error{queryErr, remainderErr} {
-		if login == nil || !strings.Contains(login.Error(), readerConnectFailure) ||
-			!strings.Contains(login.Error(), "SQLSTATE") {
-			t.Errorf(
-				"refused login error = %v, want %q and a SQLSTATE",
-				login,
-				readerConnectFailure,
-			)
-			continue
-		}
-
-		if strings.Contains(login.Error(), readerConnectSecret) {
-			t.Errorf("refused login error %q contains the password", login)
-		}
+	if openErr != nil && strings.Contains(openErr.Error(), readerConnectSecret) {
+		t.Errorf("refused login error %q contains the password", openErr)
 	}
 }

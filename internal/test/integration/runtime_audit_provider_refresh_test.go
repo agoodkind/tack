@@ -13,8 +13,10 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -27,11 +29,12 @@ import (
 // member in compact form and one returned identity per embedded migration.
 func TestRuntimeAuditProviderRefresh(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
-	ledgerDSN := testenv.Ledger(t)
-	operatorDSN := roleLoginDSN(t, stack.admin, ledgerDSN, "audit_operator")
+	tidbDSN := testenv.TiDB(t)
+	clusterFile := testenv.FoundationDB(t)
+	operatorDSN := roleLoginDSN(t, stack.admin, tidbDSN, "tack_audit_operator")
 	service := "tack-provider-" + uuid.NewString()[:8]
 	started := clock.Now().UTC().Add(-time.Minute)
-	stdout := runProviderStatusRead(t, ledgerDSN, operatorDSN, service)
+	stdout := runProviderStatusRead(t, tidbDSN, clusterFile, operatorDSN, service)
 	var envelope struct {
 		Result json.RawMessage `json:"result"`
 	}
@@ -39,7 +42,24 @@ func TestRuntimeAuditProviderRefresh(t *testing.T) {
 		t.Fatalf("decoding the status document failed: %v\n%s", err, stdout)
 	}
 
-	startOutboxRelay(t, stack)
+	opened, err := auditrelay.OpenTiDB(
+		t.Context(),
+		auditrelay.Config{
+			Brokers:               []string{testenv.Kafka(t)},
+			Topic:                 stack.topic,
+			FDBClusterFile:        clusterFile,
+			FDBTransactionTimeout: 5 * time.Second,
+			PollInterval:          sqlAuditRelayInterval,
+			BatchSize:             sqlAuditRelayBatch,
+		},
+		stack.admin,
+	)
+	if err != nil {
+		t.Fatalf("opening the TiDB relay failed: %v", err)
+	}
+
+	opened.Relay.Start(t.Context())
+	t.Cleanup(func() { _ = opened.Relay.Close() })
 	row := waitForActorRow(
 		t,
 		stack,
@@ -59,7 +79,7 @@ func TestRuntimeAuditProviderRefresh(t *testing.T) {
 	}
 }
 
-func runProviderStatusRead(t *testing.T, ledgerDSN, operatorDSN, service string) []byte {
+func runProviderStatusRead(t *testing.T, tidbDSN, clusterFile, operatorDSN, service string) []byte {
 	t.Helper()
 	logDir := t.TempDir()
 	arguments := []string{
@@ -82,7 +102,9 @@ func runProviderStatusRead(t *testing.T, ledgerDSN, operatorDSN, service string)
 	)
 	process.Env = append(
 		os.Environ(),
-		"DATABASE_URL="+ledgerDSN,
+		"TACK_SQL_BACKEND="+config.SQLBackendTiDB,
+		"DATABASE_URL="+tidbDSN,
+		"FDB_CLUSTER_FILE="+clusterFile,
 		"AUDIT_OPERATOR_DSN="+operatorDSN,
 		"LOG_DISABLE_STDOUT=true",
 		"LOG_JSON_FILE="+filepath.Join(logDir, "tack.json"),

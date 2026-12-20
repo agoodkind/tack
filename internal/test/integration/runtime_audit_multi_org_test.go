@@ -6,12 +6,13 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/postgres"
+	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/domain/org"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -83,15 +84,10 @@ func addSecondOrganization(t *testing.T, server *publicServer) uuid.UUID {
 		t.Fatalf("datagen.BootstrapIdentities failed for the second organization: %v", err)
 	}
 
-	pool, err := postgres.NewPool(t.Context(), server.config.DatabaseURL, nil)
-	if err != nil {
-		t.Fatalf("postgres.NewPool failed: %v", err)
-	}
-
-	t.Cleanup(pool.Close)
+	pool := testenv.TiDBPool(t, server.config.DatabaseURL)
 	secondOrg := identities.Workspaces[0].OrgID
 	member := &org.Member{ID: uuid.Nil, OrgID: secondOrg, UserID: server.userID, Role: memberRole}
-	if err := postgres.NewOrgMemberRepo(pool).AddMember(ctx, member); err != nil {
+	if err := tidb.NewOrgMemberRepo(pool).AddMember(ctx, member); err != nil {
 		t.Fatalf(
 			"the test could not add user %s to organization %s: %v",
 			server.userID,

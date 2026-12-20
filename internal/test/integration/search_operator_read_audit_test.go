@@ -82,7 +82,7 @@ func TestSearchOperatorReadsFinalizeBeforeOutput(t *testing.T) {
 			t.Fatalf("ledger event differs from attempt %s: %+v", event.EventID, row)
 		}
 
-		pipeline.requireActorPII(t, event.Actor, row)
+		requireSearchReadActorPII(t, pipeline.admin, event.Actor, row)
 		t.Logf(
 			"ledger event=%s operation=%s verb=%s outcome=%s",
 			row.EventID,

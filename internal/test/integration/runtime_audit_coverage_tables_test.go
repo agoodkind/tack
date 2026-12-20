@@ -28,8 +28,9 @@ type coverageExclusion struct {
 }
 
 const (
-	staticHelpReason     = "prints static help text without contacting any service, reading system state, or changing anything"
-	firstTimeSetupReason = "The command creates the audit infrastructure during first-time setup."
+	staticHelpReason      = "prints static help text without contacting any service, reading system state, or changing anything"
+	firstTimeSetupReason  = "The command creates the audit infrastructure during first-time setup."
+	retiredYugabyteReason = "Retires with YugabyteDB removal (TACK-660 PR 3C)."
 )
 
 var helpGroupPaths = []string{
@@ -55,9 +56,62 @@ var helpGroupPaths = []string{
 
 func excludedCoverage() map[string]coverageExclusion {
 	excluded := map[string]coverageExclusion{
-		"command ops provision":              {reason: firstTimeSetupReason, helpOnly: false},
-		"command ops ledger audit-bootstrap": {reason: firstTimeSetupReason, helpOnly: false},
-		"command ops backup help":            {reason: staticHelpReason, helpOnly: true},
+		"command ops provision": {
+			reason:   firstTimeSetupReason,
+			helpOnly: false,
+		},
+		"command ops ledger audit-bootstrap": {
+			reason:   firstTimeSetupReason,
+			helpOnly: false,
+		},
+		"command ops backup help": {
+			reason:   staticHelpReason,
+			helpOnly: true,
+		},
+		"command ops audit seed-roles": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops audit prove-schema-guard": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops backup yb-pitr-init": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops backup yb-snapshot-export": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops backup yb-archive-node": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops backup restore-drill": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops ledger node-prepare": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops ledger node-wait": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops ledger bootstrap-wait": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops qa datagen legacy-ledger-row": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
+		"command ops backfill once-audit-partition-names": {
+			reason:   retiredYugabyteReason,
+			helpOnly: false,
+		},
 	}
 	for _, path := range helpGroupPaths {
 		excluded["command "+path] = coverageExclusion{reason: staticHelpReason, helpOnly: true}

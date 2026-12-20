@@ -79,12 +79,14 @@ func TestDatagenSoakDiscoveryKeepsExistingNames(t *testing.T) {
 
 func soakDiscoveryConfig(t *testing.T) *config.Config {
 	t.Helper()
-	t.Setenv("DATABASE_URL", testenv.Ledger(t))
+	t.Setenv("TACK_SQL_BACKEND", config.SQLBackendTiDB)
+	t.Setenv("DATABASE_URL", testenv.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
 	}
+	cfg.SQLBackend = config.SQLBackendTiDB
 	cfg.AuditKafkaBrokers = ""
 	cfg.AuditWriterDSN = cfg.DatabaseURL
 	cfg.AuditAllowUnrecorded = false
