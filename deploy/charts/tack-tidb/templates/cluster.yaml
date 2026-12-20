@@ -24,6 +24,10 @@ spec:
       {{- with .Values.pd.requests }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
+    {{- with .Values.pd.limits }}
+    limits:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     config: |
       [replication]
       max-replicas = 3
@@ -38,12 +42,26 @@ spec:
       {{- with .Values.tikv.requests }}
       {{- toYaml . | nindent 6 }}
       {{- end }}
-    config: ""
+    {{- with .Values.tikv.limits }}
+    limits:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
+    config: |
+      [storage.block-cache]
+      capacity = {{ .Values.tikv.blockCacheCapacity | quote }}
   tidb:
     baseImage: pingcap/tidb
     replicas: {{ .Values.tidb.replicas }}
+    {{- if .Values.tidb.requests }}
     requests:
       {{- toYaml .Values.tidb.requests | nindent 6 }}
+    {{- else }}
+    requests: {}
+    {{- end }}
+    {{- with .Values.tidb.limits }}
+    limits:
+      {{- toYaml . | nindent 6 }}
+    {{- end }}
     config: ""
     initializer:
       createPassword: true
