@@ -56,6 +56,28 @@
       ],
       "depNameTemplate": "docker.io/opensearchproject/opensearch",
       "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^internal/ops/search_verify\\.go$/"
+      ],
+      "matchStrings": [
+        "(?m)^const expectedOpenSearchVersion = \"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\"$"
+      ],
+      "depNameTemplate": "docker.io/opensearchproject/opensearch",
+      "datasourceTemplate": "docker"
+    },
+    {
+      "customType": "regex",
+      "managerFilePatterns": [
+        "/^internal/testenv/opensearch\\.go$/"
+      ],
+      "matchStrings": [
+        "(?m)^const openSearchImage = \"opensearchproject/opensearch:(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\"$"
+      ],
+      "depNameTemplate": "docker.io/opensearchproject/opensearch",
+      "datasourceTemplate": "docker"
     }
   ],
   "platformCommit": "enabled",
