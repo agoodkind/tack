@@ -95,24 +95,31 @@ func writeTargetPage(
 
 	defer func() { _ = transaction.Rollback() }()
 
-	arguments := make([]any, 0, len(page)*len(table.columns))
-	for _, sourceRow := range page {
-		for _, field := range sourceRow {
-			arguments = append(arguments, field)
-		}
-	}
-
-	if _, err := transaction.ExecContext(
-		ctx,
-		table.targetInsertBatch(len(page)),
-		arguments...,
-	); err != nil {
-		return databaseFailure("copy row into "+table.target, err)
-	}
-
 	targetRows, err := queryTargetRows(ctx, transaction, table, page)
 	if err != nil {
 		return err
+	}
+
+	if len(targetRows) < len(page) {
+		arguments := make([]any, 0, len(page)*len(table.columns))
+		for _, sourceRow := range page {
+			for _, field := range sourceRow {
+				arguments = append(arguments, field)
+			}
+		}
+
+		if _, err := transaction.ExecContext(
+			ctx,
+			table.targetInsertBatch(len(page)),
+			arguments...,
+		); err != nil {
+			return databaseFailure("copy row into "+table.target, err)
+		}
+
+		targetRows, err = queryTargetRows(ctx, transaction, table, page)
+		if err != nil {
+			return err
+		}
 	}
 
 	if err := verifyPageRows(ctx, table, page, targetRows); err != nil {

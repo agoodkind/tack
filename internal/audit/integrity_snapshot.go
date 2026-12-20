@@ -34,26 +34,46 @@ func VerifyTiDBChains(ctx context.Context, pool *sql.DB) error {
 		return err
 	}
 
-	rows, err := transaction.QueryContext(
-		ctx,
-		`
-		SELECT org_id, event_time, event_id, seq, shard, actor_id, actor_kind, action, outcome,
-		       entity_kind, entity_id, context, delta, error, extra, pii_ref,
-		       prev_hash, row_hash, hash_version, idempotency_key
-		  FROM audit.events ORDER BY org_id, shard, seq
-	`,
-	)
-	if err != nil {
+	var totalEvents int64
+	if err := transaction.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.events").Scan(
+		&totalEvents,
+	); err != nil {
 		return logAuditStorageFailure(
 			ctx,
-			fmt.Errorf("query TiDB audit events for verification: %w", err),
+			fmt.Errorf("count TiDB audit events for verification: %w", err),
 		)
 	}
 
-	defer func() { _ = rows.Close() }()
+	sortedKeys := sortedTiDBChainKeys(heads)
 
-	if err := verifyTiDBChainRows(ctx, rows, heads); err != nil {
-		return err
+	var verifiedEvents int64
+
+	for _, key := range sortedKeys {
+		chainEvents, err := verifyTiDBChain(ctx, transaction, heads, key)
+		if err != nil {
+			return err
+		}
+
+		verifiedEvents += chainEvents
+	}
+
+	if len(heads) != 0 {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf("%w: %d chain heads lack events", errTiDBChainVerification, len(heads)),
+		)
+	}
+
+	if verifiedEvents != totalEvents {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"%w: verified %d events across chain heads, found %d stored events",
+				errTiDBChainVerification,
+				verifiedEvents,
+				totalEvents,
+			),
+		)
 	}
 
 	if err := transaction.Commit(); err != nil {
@@ -66,36 +86,60 @@ func VerifyTiDBChains(ctx context.Context, pool *sql.DB) error {
 	return nil
 }
 
+func verifyTiDBChain(
+	ctx context.Context,
+	transaction *sql.Tx,
+	heads map[auditChainKey]chainHead,
+	key auditChainKey,
+) (int64, error) {
+	rows, err := transaction.QueryContext(
+		ctx,
+		`
+		SELECT org_id, event_time, event_id, seq, shard, actor_id, actor_kind, action, outcome,
+		       entity_kind, entity_id, context, delta, error, extra, pii_ref,
+		       prev_hash, row_hash, hash_version, idempotency_key
+		  FROM audit.events
+		 WHERE org_id = ? AND shard = ?
+		 ORDER BY seq
+	`,
+		key.organization[:],
+		key.shard,
+	)
+	if err != nil {
+		return 0, logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"query TiDB audit events for org %s shard %d verification: %w",
+				key.organization,
+				key.shard,
+				err,
+			),
+		)
+	}
+
+	defer func() { _ = rows.Close() }()
+
+	return verifyTiDBChainRows(ctx, rows, heads, key)
+}
+
 func verifyTiDBChainRows(
 	ctx context.Context,
 	rows *sql.Rows,
 	heads map[auditChainKey]chainHead,
-) error {
-	var current auditChainKey
-	var last chainHead
-	haveCurrent := false
+	key auditChainKey,
+) (int64, error) {
+	last := chainHead{shard: key.shard, seq: 0, hash: nil}
+	var verifiedEvents int64
 
 	for rows.Next() {
 		row, err := readAuditRow(rows)
 		if err != nil {
-			return err
+			return verifiedEvents, err
 		}
 
-		key := auditChainKey{organization: row.OrgID, shard: row.Shard}
-		if !haveCurrent || key != current {
-			if haveCurrent {
-				if err := compareTiDBHead(ctx, heads, current, last); err != nil {
-					return err
-				}
-			}
-
-			current = key
-			last = chainHead{shard: row.Shard, seq: 0, hash: nil}
-			haveCurrent = true
-		}
-
-		if row.Seq != last.seq+1 || !bytes.Equal(row.PrevHash, last.hash) {
-			return logAuditStorageFailure(
+		if row.OrgID != key.organization || row.Shard != key.shard ||
+			row.Seq != last.seq+1 || !bytes.Equal(row.PrevHash, last.hash) {
+			return verifiedEvents, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf(
 					"%w: event %s breaks the chain for org %s shard %d at sequence %d",
@@ -110,35 +154,32 @@ func verifyTiDBChainRows(
 
 		valid, reason, err := checkRowHash(row)
 		if err != nil {
-			return err
+			return verifiedEvents, err
 		}
 
 		if !valid {
-			return logAuditStorageFailure(
+			return verifiedEvents, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf("%w: event %s: %s", errTiDBChainVerification, row.EventID, reason),
 			)
 		}
 
 		last = chainHead{shard: row.Shard, seq: row.Seq, hash: row.RowHash}
+		verifiedEvents++
 	}
 
 	if err := rows.Err(); err != nil {
-		return logAuditStorageFailure(ctx, fmt.Errorf("iterate TiDB audit events: %w", err))
-	}
-
-	if haveCurrent {
-		if err := compareTiDBHead(ctx, heads, current, last); err != nil {
-			return err
-		}
-	}
-
-	if len(heads) != 0 {
-		return logAuditStorageFailure(
+		return verifiedEvents, logAuditStorageFailure(
 			ctx,
-			fmt.Errorf("%w: %d chain heads lack events", errTiDBChainVerification, len(heads)),
+			fmt.Errorf("iterate TiDB audit events: %w", err),
 		)
 	}
 
-	return nil
+	if verifiedEvents > 0 {
+		if err := compareTiDBHead(ctx, heads, key, last); err != nil {
+			return verifiedEvents, err
+		}
+	}
+
+	return verifiedEvents, nil
 }
