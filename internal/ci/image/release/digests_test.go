@@ -30,6 +30,7 @@ func setDigestEnv(
 	outputPath string,
 	serverImage string,
 	consumerImage string,
+	openSearchImage string,
 ) {
 	t.Helper()
 	t.Setenv(release.GitHubRepositoryEnv, testSourceRepository)
@@ -39,6 +40,7 @@ func setDigestEnv(
 	t.Setenv(release.GitHubAuthEnv, testToken)
 	t.Setenv(release.ServerImageEnv, serverImage)
 	t.Setenv(release.AuditConsumerImageEnv, consumerImage)
+	t.Setenv(release.OpenSearchImageEnv, openSearchImage)
 }
 
 func TestIsCommitSHA(t *testing.T) {
@@ -81,6 +83,13 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		testCommitSHA,
 		types.DockerManifestList,
 	)
+	openSearchDigest := pushMultiArchIndex(
+		t,
+		registryHost,
+		"agoodkind/tack-opensearch",
+		testCommitSHA,
+		types.OCIImageIndex,
+	)
 
 	outputPath := filepath.Join(t.TempDir(), "github-output")
 	if err := os.WriteFile(outputPath, []byte("prior=value\n"), 0o600); err != nil {
@@ -93,6 +102,7 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		outputPath,
 		registryHost+"/agoodkind/tack-server",
 		registryHost+"/agoodkind/tack-audit-consumer",
+		registryHost+"/agoodkind/tack-opensearch",
 	)
 
 	var stdout bytes.Buffer
@@ -120,6 +130,10 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		t.Fatalf("consumer_digest = %q, want %q", outputs["consumer_digest"], consumerDigest)
 	}
 
+	if outputs["opensearch_digest"] != openSearchDigest {
+		t.Fatalf("opensearch_digest = %q, want %q", outputs["opensearch_digest"], openSearchDigest)
+	}
+
 	var dispatchInputs map[string]string
 	if err := json.Unmarshal([]byte(outputs["dispatch_inputs"]), &dispatchInputs); err != nil {
 		t.Fatalf("unmarshal dispatch_inputs: %v", err)
@@ -142,8 +156,16 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		t.Fatalf("unmarshal digests: %v", err)
 	}
 
-	if digests["server_digest"] != serverDigest || digests["consumer_digest"] != consumerDigest {
-		t.Fatalf("digests = %v, want server=%q consumer=%q", digests, serverDigest, consumerDigest)
+	if digests["server_digest"] != serverDigest ||
+		digests["consumer_digest"] != consumerDigest ||
+		digests["opensearch_digest"] != openSearchDigest {
+		t.Fatalf(
+			"digests = %v, want server=%q consumer=%q opensearch=%q",
+			digests,
+			serverDigest,
+			consumerDigest,
+			openSearchDigest,
+		)
 	}
 }
 
@@ -175,6 +197,7 @@ func TestWriteDigestsRejectsInvalidInputs(t *testing.T) {
 				outputPath,
 				"ghcr.io/agoodkind/tack-server",
 				"ghcr.io/agoodkind/tack-audit-consumer",
+				"ghcr.io/agoodkind/tack-opensearch",
 			)
 
 			var stdout bytes.Buffer
@@ -199,6 +222,7 @@ func TestWriteDigestsRejectsInvalidInputs(t *testing.T) {
 				outputPath,
 				"ghcr.io/agoodkind/tack-server",
 				"ghcr.io/agoodkind/tack-audit-consumer",
+				"ghcr.io/agoodkind/tack-opensearch",
 			)
 			t.Setenv(release.GitHubRepositoryEnv, "not-a-repo")
 
@@ -220,6 +244,7 @@ func TestWriteDigestsRejectsMissingEnvironmentVariable(t *testing.T) {
 		release.GitHubAuthEnv,
 		release.ServerImageEnv,
 		release.AuditConsumerImageEnv,
+		release.OpenSearchImageEnv,
 	}
 
 	for _, missing := range keys {
@@ -232,6 +257,7 @@ func TestWriteDigestsRejectsMissingEnvironmentVariable(t *testing.T) {
 					filepath.Join(t.TempDir(), "github-output"),
 					"ghcr.io/agoodkind/tack-server",
 					"ghcr.io/agoodkind/tack-audit-consumer",
+					"ghcr.io/agoodkind/tack-opensearch",
 				)
 
 				if err := os.Unsetenv(missing); err != nil {
@@ -261,6 +287,13 @@ func TestWriteDigestsStdoutFailureSkipsOutputFile(t *testing.T) {
 		testCommitSHA,
 		types.OCIImageIndex,
 	)
+	pushMultiArchIndex(
+		t,
+		registryHost,
+		"agoodkind/tack-opensearch",
+		testCommitSHA,
+		types.OCIImageIndex,
+	)
 
 	outputPath := filepath.Join(t.TempDir(), "github-output")
 	setDigestEnv(
@@ -269,6 +302,7 @@ func TestWriteDigestsStdoutFailureSkipsOutputFile(t *testing.T) {
 		outputPath,
 		registryHost+"/agoodkind/tack-server",
 		registryHost+"/agoodkind/tack-audit-consumer",
+		registryHost+"/agoodkind/tack-opensearch",
 	)
 
 	if err := release.WriteDigests(failingWriter{}); err == nil {

@@ -37,7 +37,7 @@ jobs:
       group: tack-image-latest
       queue: max
     outputs:
-      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' }}
+      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' && steps.opensearch.outcome == 'success' }}
     steps:
       - name: Read protected main
         id: main
@@ -64,6 +64,15 @@ jobs:
         with:
           registry: ${{ env.REGISTRY }}
           repository: ${{ github.repository_owner }}/tack-audit-consumer
+          target: ${{ github.sha }}
+          tags: latest
+      - name: Publish tack-opensearch latest
+        id: opensearch
+        if: steps.server.outcome == 'success'
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-opensearch
           target: ${{ github.sha }}
           tags: latest
 
@@ -139,6 +148,7 @@ jobs:
           RELEASE_TAG: ${{ needs.provider.outputs.tag }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
         run: go run ./cmd/ci/charts annotate-release
 
@@ -172,6 +182,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
         run: go run ./cmd/ci/image release-digests
 
       - name: Authorize Configs release dispatch

@@ -35,7 +35,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        image: [tack-server, tack-audit-consumer]
+        image: [tack-server, tack-audit-consumer, tack-opensearch]
         arch: [amd64, arm64]
         include:
           - arch: amd64
@@ -47,6 +47,9 @@ jobs:
             extra_build_args: "FDB_VERSION=7.4.6"
           - image: tack-audit-consumer
             dockerfile: Dockerfile.audit-consumer
+            extra_build_args: ""
+          - image: tack-opensearch
+            dockerfile: Dockerfile.opensearch
             extra_build_args: ""
     steps:
       - name: checkout
@@ -126,6 +129,9 @@ jobs:
             extra_build_args: "FDB_VERSION=7.4.6"
           - image: tack-audit-consumer
             dockerfile: Dockerfile.audit-consumer
+            extra_build_args: ""
+          - image: tack-opensearch
+            dockerfile: Dockerfile.opensearch
             extra_build_args: ""
     steps:
       - name: checkout

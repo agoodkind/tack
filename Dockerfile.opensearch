@@ -1,0 +1,30 @@
+# OpenSearch image with pre-seeded DJL native PyTorch and tokenizers caches
+# so IPv6-only pods deploy ML models without runtime IPv4 access to djl.ai.
+
+FROM opensearchproject/opensearch:3.10.1
+
+COPY scripts/opensearch/SeedDJLCache.java /tmp/djl-seed/SeedDJLCache.java
+
+USER root
+RUN set -eux \
+    && mkdir -p /usr/share/opensearch/djl-cache \
+    && chown -R opensearch:opensearch /usr/share/opensearch/djl-cache /tmp/djl-seed
+
+USER opensearch
+RUN set -eux \
+    && /usr/share/opensearch/jdk/bin/javac \
+        -cp "/usr/share/opensearch/plugins/opensearch-ml/*" \
+        -d /tmp/djl-seed \
+        /tmp/djl-seed/SeedDJLCache.java \
+    && /usr/share/opensearch/jdk/bin/java \
+        -cp "/tmp/djl-seed:/usr/share/opensearch/plugins/opensearch-ml/*:/usr/share/opensearch/lib/*" \
+        SeedDJLCache /usr/share/opensearch/djl-cache
+
+USER root
+RUN set -eux \
+    && rm -rf /tmp/djl-seed \
+    && mv /usr/share/opensearch/opensearch-docker-entrypoint.sh /usr/share/opensearch/opensearch-docker-entrypoint.upstream.sh
+
+COPY --chmod=0755 scripts/opensearch/entrypoint.sh /usr/share/opensearch/opensearch-docker-entrypoint.sh
+
+USER opensearch

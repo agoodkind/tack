@@ -130,7 +130,7 @@ func ParseChartReferences(raw string) ([]ChartReference, error) {
 //
 // Example:
 //
-//	updated, changed := charts.FormatReleaseNotes(body, sha, serverRef, auditRef, refs)
+//	updated, changed := charts.FormatReleaseNotes(body, sha, serverRef, auditRef, openSearchRef, refs)
 //	if changed {
 //		fmt.Println(updated)
 //	}
@@ -139,6 +139,7 @@ func FormatReleaseNotes(
 	commitSHA string,
 	serverRef string,
 	auditRef string,
+	openSearchRef string,
 	charts []ChartReference,
 ) (string, bool) {
 	markerParts := make([]string, 0, len(charts))
@@ -147,11 +148,12 @@ func FormatReleaseNotes(
 	}
 
 	marker := fmt.Sprintf(
-		"%s%s:%s:%s:%s%s",
+		"%s%s:%s:%s:%s:%s%s",
 		markerPrefix,
 		commitSHA,
 		serverRef,
 		auditRef,
+		openSearchRef,
 		strings.Join(markerParts, ","),
 		markerSuffix,
 	)
@@ -170,6 +172,9 @@ func FormatReleaseNotes(
 	builder.WriteString(" |\n")
 	builder.WriteString("| tack-audit-consumer | ")
 	builder.WriteString(auditRef)
+	builder.WriteString(" |\n")
+	builder.WriteString("| tack-opensearch | ")
+	builder.WriteString(openSearchRef)
 	builder.WriteString(" |\n\n")
 	builder.WriteString("## Helm charts\n\n")
 	builder.WriteString("| Chart | Reference |\n")
