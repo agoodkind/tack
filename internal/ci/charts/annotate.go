@@ -46,11 +46,11 @@ type annotateInputs struct {
 // appends image and OCI Helm chart references to the GitHub release notes for
 // RELEASE_TAG when those references are not yet recorded.
 //
-// Example:
+// Example environment inputs:
 //
-//	if err := charts.AnnotateRelease(ctx); err != nil {
-//		return err
-//	}
+//	GITHUB_REPOSITORY=agoodkind/tack
+//	RELEASE_TAG=v0.1.0
+//	TACK_OPENSEARCH_IMAGE=ghcr.io/agoodkind/tack-opensearch
 func AnnotateRelease(ctx context.Context) error {
 	inputs, err := readAnnotateInputs()
 	if err != nil {
