@@ -13,6 +13,7 @@ require (
 	github.com/aws/smithy-go v1.31.2
 	github.com/brianvoe/gofakeit/v7 v7.19.1
 	github.com/caarlos0/env/v11 v11.4.2
+	github.com/cenkalti/backoff/v7 v7.0.3
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/go-git/go-billy/v6 v6.0.0-beta.1
@@ -51,6 +52,7 @@ require (
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	helm.sh/helm/v4 v4.3.3
+	oras.land/oras-go/v2 v2.6.2
 )
 
 require (
@@ -76,7 +78,6 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.1 // indirect
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/blang/semver/v4 v4.0.0 // indirect
-	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/chai2010/gettext-go v1.0.2 // indirect
 	github.com/cloudflare/circl v1.6.3 // indirect
@@ -207,7 +208,6 @@ require (
 	k8s.io/kube-openapi v0.0.0-20260721132016-d427ff9ee9ad // indirect
 	k8s.io/kubectl v0.37.2 // indirect
 	k8s.io/utils v0.0.0-20260626114624-be93311217bd // indirect
-	oras.land/oras-go/v2 v2.6.2 // indirect
 	sigs.k8s.io/controller-runtime v0.25.2 // indirect
 	sigs.k8s.io/json v0.0.0-20250730193827-2d320260d730 // indirect
 	sigs.k8s.io/kustomize/api v0.21.1 // indirect
