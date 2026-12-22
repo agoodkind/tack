@@ -2,8 +2,6 @@ package charts
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
@@ -20,17 +18,14 @@ import (
 )
 
 const (
-	actorEnvVar         = "GITHUB_ACTOR"
-	ghcrAuthEnvVar      = "GHCR_TOKEN"
-	ociSchemePrefix     = "oci://"
-	expectedChecksumLen = 1
+	actorEnvVar     = "GITHUB_ACTOR"
+	ghcrAuthEnvVar  = "GHCR_TOKEN"
+	ociSchemePrefix = "oci://"
 )
 
 var (
 	errMissingArtifactDir = errors.New("artifact directory is required")
 	errInvalidRegistryURL = errors.New("registry URL must start with oci:// and include a host")
-	errArchiveChecksum    = errors.New("packaged chart archive SHA-256 mismatch")
-	errChecksumCount      = errors.New("chart checksum file must contain exactly one entry")
 	errPushDigest         = errors.New("OCI registry push did not return a valid SHA-256 digest")
 )
 
@@ -38,12 +33,10 @@ var (
 // .sha256 file, pushes each archive to registryURL, writes the digest-pinned
 // references to stdout, and appends them to GITHUB_OUTPUT when set.
 //
-// Example:
+// Example output:
 //
-//	if err := charts.Push(ctx, dir, "oci://ghcr.io/agoodkind", os.Stdout); err != nil {
-//		return err
-//	}
-func Push(_ context.Context, artifactDir, registryURL string, stdout io.Writer) error {
+//	tack=oci://ghcr.io/agoodkind/tack@sha256:0123456789abcdef...
+func Push(ctx context.Context, artifactDir, registryURL string, stdout io.Writer) error {
 	if artifactDir == "" {
 		return errMissingArtifactDir
 	}
@@ -89,6 +82,7 @@ func Push(_ context.Context, artifactDir, registryURL string, stdout io.Writer) 
 
 	for _, chartName := range publishedCharts {
 		chartRef, err := pushChartArchive(
+			ctx,
 			root,
 			artifactDir,
 			client,
@@ -139,68 +133,8 @@ func parseOCIRegistry(registryURL string) (string, string, error) {
 	return host, trimmed, nil
 }
 
-func readVerifiedArchive(root *os.Root, chartName string) (string, []byte, error) {
-	checksumBytes, err := root.ReadFile(chartName + shaFileExtension)
-	if err != nil {
-		slog.Error(
-			"charts.checksum_read_failed",
-			slog.String("chart", chartName),
-			slog.Any("error", err),
-		)
-
-		return "", nil, fmt.Errorf("read checksum for %s: %w", chartName, err)
-	}
-
-	entries, err := ParseChecksums(string(checksumBytes))
-	if err != nil {
-		return "", nil, err
-	}
-
-	if len(entries) != expectedChecksumLen {
-		countErr := fmt.Errorf("%w: %s had %d entries", errChecksumCount, chartName, len(entries))
-		slog.Error(
-			"charts.checksum_count_invalid",
-			slog.String("chart", chartName),
-			slog.Any("error", countErr),
-		)
-
-		return "", nil, countErr
-	}
-
-	entry := entries[0]
-	archiveBytes, err := root.ReadFile(entry.FileName)
-	if err != nil {
-		slog.Error(
-			"charts.archive_read_failed",
-			slog.String("archive", entry.FileName),
-			slog.Any("error", err),
-		)
-
-		return "", nil, fmt.Errorf("read archive %s: %w", entry.FileName, err)
-	}
-
-	sum := sha256.Sum256(archiveBytes)
-	if actual := hex.EncodeToString(sum[:]); actual != entry.Digest {
-		digestErr := fmt.Errorf(
-			"%w: %s got %s, expected %s",
-			errArchiveChecksum,
-			entry.FileName,
-			actual,
-			entry.Digest,
-		)
-		slog.Error(
-			"charts.archive_checksum_mismatch",
-			slog.String("archive", entry.FileName),
-			slog.Any("error", digestErr),
-		)
-
-		return "", nil, digestErr
-	}
-
-	return entry.FileName, archiveBytes, nil
-}
-
 func pushChartArchive(
+	ctx context.Context,
 	root *os.Root,
 	artifactDir string,
 	client *registry.Client,
@@ -230,19 +164,13 @@ func pushChartArchive(
 	}
 
 	targetRef := fmt.Sprintf("%s:%s", path.Join(registryPath, chartName), chartVersion)
-	result, err := client.Push(
-		archiveBytes,
-		targetRef,
-		registry.PushOptCreationTime(stat.ModTime().UTC().Format(time.RFC3339)),
-	)
+	created := registry.PushOptCreationTime(stat.ModTime().UTC().Format(time.RFC3339))
+	push := func() (*registry.PushResult, error) {
+		return client.Push(archiveBytes, targetRef, created)
+	}
+	result, err := retryChartPush(ctx, targetRef, push)
 	if err != nil {
-		slog.Error(
-			"charts.push_failed",
-			slog.String("reference", targetRef),
-			slog.Any("error", err),
-		)
-
-		return "", fmt.Errorf("push %s to %s: %w", archiveName, targetRef, err)
+		return "", err
 	}
 
 	if result.Manifest == nil || !reference.IsDigest(result.Manifest.Digest) {
