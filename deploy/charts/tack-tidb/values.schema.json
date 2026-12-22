@@ -34,7 +34,7 @@
       "additionalProperties": false,
       "required": ["replicas"],
       "properties": {
-        "replicas": { "type": "integer", "minimum": 2 },
+        "replicas": { "type": "integer", "minimum": 1 },
         "requests": { "type": "object" },
         "limits": { "type": "object" }
       }
