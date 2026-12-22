@@ -3,7 +3,6 @@ name: Release
 on:
   push:
     branches: [main]
-  workflow_dispatch:
 
 concurrency:
   group: release-main
@@ -33,24 +32,8 @@ jobs:
     permissions:
       contents: read
       packages: write
-    concurrency:
-      group: tack-image-latest
-      queue: max
-    outputs:
-      published: ${{ steps.server.outcome == 'success' && steps.audit.outcome == 'success' && steps.opensearch.outcome == 'success' }}
     steps:
-      - name: Read protected main
-        id: main
-        uses: octokit/request-action@v3.0.0
-        with:
-          route: GET /repos/${{ github.repository }}/branches/main
-        env:
-          GITHUB_TOKEN: ${{ github.token }}
       - name: Publish tack-server latest
-        id: server
-        if: >-
-          fromJSON(steps.main.outputs.data).protected == true &&
-          fromJSON(steps.main.outputs.data).commit.sha == github.sha
         uses: shrink/actions-docker-registry-tag@v5
         with:
           registry: ${{ env.REGISTRY }}
@@ -58,8 +41,6 @@ jobs:
           target: ${{ github.sha }}
           tags: latest
       - name: Publish tack-audit-consumer latest
-        id: audit
-        if: steps.server.outcome == 'success'
         uses: shrink/actions-docker-registry-tag@v5
         with:
           registry: ${{ env.REGISTRY }}
@@ -67,8 +48,6 @@ jobs:
           target: ${{ github.sha }}
           tags: latest
       - name: Publish tack-opensearch latest
-        id: opensearch
-        if: steps.server.outcome == 'success'
         uses: shrink/actions-docker-registry-tag@v5
         with:
           registry: ${{ env.REGISTRY }}
@@ -128,6 +107,8 @@ jobs:
 
   image-references:
     name: Annotate digests
+    outputs:
+      digests: ${{ fromJSON(steps.digests.outputs.dispatch_inputs).digests }}
     needs: [provider, charts-publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -152,28 +133,6 @@ jobs:
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
         run: go run ./cmd/ci/charts annotate-release
 
-  request-deployments:
-    name: Request Configs update
-    needs: [publish-latest, image-references]
-    environment: image-updates
-    if: needs.publish-latest.outputs.published == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    permissions:
-      contents: read
-      packages: read
-    env:
-      CONFIGS_REPOSITORY: configs
-    steps:
-      - name: checkout
-        uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: actions/setup-go@v7
-        with:
-          go-version-file: go.mod
-
       - name: Resolve immutable image digests
         id: digests
         env:
@@ -185,21 +144,17 @@ jobs:
           TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
         run: go run ./cmd/ci/image release-digests
 
-      - name: Authorize Configs release dispatch
-        id: dispatch
-        uses: actions/create-github-app-token@v3
+  update-configs:
+    name: Publish Tack release to Configs
+    needs: [publish-latest, image-references]
+    environment: image-updates
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - uses: agoodkind/tofu-workflows/actions/terrakube-publish@main
         with:
+          repository: configs
           app-id: ${{ vars.CONFIGS_IMAGE_UPDATER_APP_ID }}
           private-key: ${{ secrets.CONFIGS_IMAGE_UPDATER_PRIVATE_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: ${{ env.CONFIGS_REPOSITORY }}
-          permission-contents: write
-
-      - name: Dispatch Configs release update
-        uses: octokit/request-action@v3.0.0
-        with:
-          route: POST /repos/${{ github.repository_owner }}/${{ env.CONFIGS_REPOSITORY }}/dispatches
-          event_type: terrakube-release
-          client_payload: ${{ steps.digests.outputs.dispatch_inputs }}
-        env:
-          GITHUB_TOKEN: ${{ steps.dispatch.outputs.token }}
+          digests: ${{ needs.image-references.outputs.digests }}
