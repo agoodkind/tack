@@ -19,6 +19,7 @@ const (
 	releaseTagEnvVar       = "RELEASE_TAG"
 	serverImageEnvVar      = "TACK_SERVER_IMAGE"
 	auditConsumerEnvVar    = "TACK_AUDIT_CONSUMER_IMAGE"
+	openSearchImageEnvVar  = "TACK_OPENSEARCH_IMAGE"
 	chartReferencesEnvVar  = "HELM_CHART_REFERENCES"
 	repositorySlugSegments = 2
 )
@@ -37,6 +38,7 @@ type annotateInputs struct {
 	actor           string
 	serverImage     string
 	auditImage      string
+	openSearchImage string
 	chartReferences []ChartReference
 }
 
@@ -44,11 +46,11 @@ type annotateInputs struct {
 // appends image and OCI Helm chart references to the GitHub release notes for
 // RELEASE_TAG when those references are not yet recorded.
 //
-// Example:
+// Example environment inputs:
 //
-//	if err := charts.AnnotateRelease(ctx); err != nil {
-//		return err
-//	}
+//	GITHUB_REPOSITORY=agoodkind/tack
+//	RELEASE_TAG=v0.1.0
+//	TACK_OPENSEARCH_IMAGE=ghcr.io/agoodkind/tack-opensearch
 func AnnotateRelease(ctx context.Context) error {
 	inputs, err := readAnnotateInputs()
 	if err != nil {
@@ -98,29 +100,17 @@ func AnnotateRelease(ctx context.Context) error {
 		return commitErr
 	}
 
-	registryClient := release.NewClient(nil, inputs.actor, inputs.token)
-
-	serverDigest, err := registryClient.ResolveDigest(ctx, inputs.serverImage, inputs.commitSHA)
+	refs, err := resolveReleaseImageRefs(ctx, inputs)
 	if err != nil {
-		slog.Error("charts.server_digest_failed", slog.Any("error", err))
-
-		return fmt.Errorf("resolve server image digest: %w", err)
+		return err
 	}
 
-	auditDigest, err := registryClient.ResolveDigest(ctx, inputs.auditImage, inputs.commitSHA)
-	if err != nil {
-		slog.Error("charts.audit_digest_failed", slog.Any("error", err))
-
-		return fmt.Errorf("resolve audit consumer image digest: %w", err)
-	}
-
-	serverRef := inputs.serverImage + "@" + serverDigest
-	auditRef := inputs.auditImage + "@" + auditDigest
 	updatedBody, changed := FormatReleaseNotes(
 		rel.GetBody(),
 		inputs.commitSHA,
-		serverRef,
-		auditRef,
+		refs.server,
+		refs.audit,
+		refs.openSearch,
 		inputs.chartReferences,
 	)
 
@@ -152,6 +142,57 @@ func AnnotateRelease(ctx context.Context) error {
 	return nil
 }
 
+type releaseImageRefs struct {
+	server     string
+	audit      string
+	openSearch string
+}
+
+func resolveReleaseImageRefs(
+	ctx context.Context,
+	inputs annotateInputs,
+) (releaseImageRefs, error) {
+	registryClient := release.NewClient(nil, inputs.actor, inputs.token)
+	var refs releaseImageRefs
+
+	for _, target := range []struct {
+		label  string
+		logKey string
+		image  string
+		dest   *string
+	}{
+		{
+			label:  "server",
+			logKey: "charts.server_digest_failed",
+			image:  inputs.serverImage,
+			dest:   &refs.server,
+		},
+		{
+			label:  "audit consumer",
+			logKey: "charts.audit_digest_failed",
+			image:  inputs.auditImage,
+			dest:   &refs.audit,
+		},
+		{
+			label:  "opensearch",
+			logKey: "charts.opensearch_digest_failed",
+			image:  inputs.openSearchImage,
+			dest:   &refs.openSearch,
+		},
+	} {
+		digest, err := registryClient.ResolveDigest(ctx, target.image, inputs.commitSHA)
+		if err != nil {
+			slog.Error(target.logKey, slog.Any("error", err))
+
+			return releaseImageRefs{}, fmt.Errorf("resolve %s image digest: %w", target.label, err)
+		}
+
+		*target.dest = target.image + "@" + digest
+	}
+
+	return refs, nil
+}
+
 func readAnnotateInputs() (annotateInputs, error) {
 	var inputs annotateInputs
 	var repoSlug, rawCharts string
@@ -167,6 +208,7 @@ func readAnnotateInputs() (annotateInputs, error) {
 		{actorEnvVar, &inputs.actor},
 		{serverImageEnvVar, &inputs.serverImage},
 		{auditConsumerEnvVar, &inputs.auditImage},
+		{openSearchImageEnvVar, &inputs.openSearchImage},
 		{chartReferencesEnvVar, &rawCharts},
 	} {
 		value, err := readRequiredEnv(binding.name)

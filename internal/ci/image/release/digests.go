@@ -32,6 +32,9 @@ const (
 	// AuditConsumerImageEnv is the environment variable key for the
 	// tack-audit-consumer image repository.
 	AuditConsumerImageEnv = "TACK_AUDIT_CONSUMER_IMAGE"
+	// OpenSearchImageEnv is the environment variable key for the
+	// tack-opensearch image repository.
+	OpenSearchImageEnv = "TACK_OPENSEARCH_IMAGE"
 )
 
 var (
@@ -51,6 +54,7 @@ type digestInputs struct {
 	token              string
 	serverImage        string
 	auditConsumerImage string
+	openSearchImage    string
 }
 
 // IsCommitSHA reports whether value is a 40-character lowercase hexadecimal
@@ -67,10 +71,10 @@ func IsCommitSHA(value string) bool {
 }
 
 // WriteDigests resolves the multi-architecture manifest list digests for
-// TACK_SERVER_IMAGE and TACK_AUDIT_CONSUMER_IMAGE at GITHUB_SHA, prints
-// the outputs to stdout, and appends them to GITHUB_OUTPUT.
+// TACK_SERVER_IMAGE, TACK_AUDIT_CONSUMER_IMAGE, and TACK_OPENSEARCH_IMAGE at
+// GITHUB_SHA, prints the outputs to stdout, and appends them to GITHUB_OUTPUT.
 //
-// WriteDigests validates GITHUB_REPOSITORY, GITHUB_SHA, and both registry
+// WriteDigests validates GITHUB_REPOSITORY, GITHUB_SHA, and all registry
 // digests before writing output. It returns an error without writing
 // GITHUB_OUTPUT if validation, registry inspection, or stdout writing
 // fails.
@@ -79,6 +83,7 @@ func IsCommitSHA(value string) bool {
 //
 //	server_digest=sha256:<64 lowercase hex characters>
 //	consumer_digest=sha256:<64 lowercase hex characters>
+//	opensearch_digest=sha256:<64 lowercase hex characters>
 //	dispatch_inputs=<JSON object string for workflow_dispatch inputs>
 func WriteDigests(stdout io.Writer) error {
 	inputs, err := readDigestInputs()
@@ -103,11 +108,17 @@ func WriteDigests(stdout io.Writer) error {
 		return err
 	}
 
+	openSearchDigest, err := client.ResolveDigest(ctx, inputs.openSearchImage, inputs.commitSHA)
+	if err != nil {
+		return err
+	}
+
 	dispatchInputsJSON, err := encodeDispatchInputs(
 		inputs.sourceRepository,
 		inputs.commitSHA,
 		serverDigest,
 		consumerDigest,
+		openSearchDigest,
 	)
 	if err != nil {
 		return err
@@ -115,6 +126,7 @@ func WriteDigests(stdout io.Writer) error {
 
 	content := "server_digest=" + serverDigest +
 		"\nconsumer_digest=" + consumerDigest +
+		"\nopensearch_digest=" + openSearchDigest +
 		"\ndispatch_inputs=" + dispatchInputsJSON + "\n"
 
 	_, err = io.WriteString(stdout, content)
@@ -163,6 +175,7 @@ func readDigestInputs() (digestInputs, error) {
 		{GitHubAuthEnv, &inputs.token},
 		{ServerImageEnv, &inputs.serverImage},
 		{AuditConsumerImageEnv, &inputs.auditConsumerImage},
+		{OpenSearchImageEnv, &inputs.openSearchImage},
 	} {
 		value, err := environment.Required(item.key)
 		if err != nil {

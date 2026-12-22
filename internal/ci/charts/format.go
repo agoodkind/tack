@@ -42,13 +42,9 @@ type ChartReference struct {
 // ParseChecksums parses sha256sum lines and rejects malformed digests or
 // non-local paths.
 //
-// Example:
+// Example input:
 //
-//	entries, err := charts.ParseChecksums(digest + "  operator.yaml\n")
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(len(entries))
+//	0123456789abcdef...  operator.yaml
 func ParseChecksums(raw string) ([]ChecksumEntry, error) {
 	lines := strings.Split(raw, "\n")
 	entries := make([]ChecksumEntry, 0, len(lines))
@@ -88,13 +84,9 @@ func ParseChecksums(raw string) ([]ChecksumEntry, error) {
 // ParseChartReferences parses newline-separated OCI chart references in
 // chart=oci://...@sha256:... format.
 //
-// Example:
+// Example input:
 //
-//	refs, err := charts.ParseChartReferences("tack=oci://ghcr.io/agoodkind/tack@sha256:" + digest)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(refs[0].Name)
+//	tack=oci://ghcr.io/agoodkind/tack@sha256:0123456789abcdef...
 func ParseChartReferences(raw string) ([]ChartReference, error) {
 	lines := strings.Split(raw, "\n")
 	refs := make([]ChartReference, 0, len(lines))
@@ -128,17 +120,18 @@ func ParseChartReferences(raw string) ([]ChartReference, error) {
 // idempotency marker to existingBody, returning changed=false when the marker
 // already exists.
 //
-// Example:
+// Example appended output:
 //
-//	updated, changed := charts.FormatReleaseNotes(body, sha, serverRef, auditRef, refs)
-//	if changed {
-//		fmt.Println(updated)
-//	}
+//	### Container Images
+//	| Component | Reference |
+//	| --- | --- |
+//	| tack-opensearch | `ghcr.io/agoodkind/tack-opensearch@sha256:...` |
 func FormatReleaseNotes(
 	existingBody string,
 	commitSHA string,
 	serverRef string,
 	auditRef string,
+	openSearchRef string,
 	charts []ChartReference,
 ) (string, bool) {
 	markerParts := make([]string, 0, len(charts))
@@ -147,11 +140,12 @@ func FormatReleaseNotes(
 	}
 
 	marker := fmt.Sprintf(
-		"%s%s:%s:%s:%s%s",
+		"%s%s:%s:%s:%s:%s%s",
 		markerPrefix,
 		commitSHA,
 		serverRef,
 		auditRef,
+		openSearchRef,
 		strings.Join(markerParts, ","),
 		markerSuffix,
 	)
@@ -170,6 +164,9 @@ func FormatReleaseNotes(
 	builder.WriteString(" |\n")
 	builder.WriteString("| tack-audit-consumer | ")
 	builder.WriteString(auditRef)
+	builder.WriteString(" |\n")
+	builder.WriteString("| tack-opensearch | ")
+	builder.WriteString(openSearchRef)
 	builder.WriteString(" |\n\n")
 	builder.WriteString("## Helm charts\n\n")
 	builder.WriteString("| Chart | Reference |\n")

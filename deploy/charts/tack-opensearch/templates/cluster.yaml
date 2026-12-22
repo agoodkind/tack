@@ -5,6 +5,9 @@ metadata:
 spec:
   general:
     serviceName: {{ .Values.clusterName }}
+    {{- if .Values.image }}
+    image: {{ .Values.image | quote }}
+    {{- end }}
     version: {{ .Values.version | quote }}
     httpPort: 9200
     setVMMaxMapCount: true

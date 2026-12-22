@@ -10,8 +10,9 @@ import (
 const outputFilePermBits = 0o666
 
 type digestPayload struct {
-	ServerDigest   string `json:"server_digest"`
-	ConsumerDigest string `json:"consumer_digest"`
+	ServerDigest     string `json:"server_digest"`
+	ConsumerDigest   string `json:"consumer_digest"`
+	OpenSearchDigest string `json:"opensearch_digest"`
 }
 
 type dispatchInputsPayload struct {
@@ -25,10 +26,12 @@ func encodeDispatchInputs(
 	commitSHA string,
 	serverDigest string,
 	consumerDigest string,
+	openSearchDigest string,
 ) (string, error) {
 	digestsJSON, err := json.Marshal(digestPayload{
-		ServerDigest:   serverDigest,
-		ConsumerDigest: consumerDigest,
+		ServerDigest:     serverDigest,
+		ConsumerDigest:   consumerDigest,
+		OpenSearchDigest: openSearchDigest,
 	})
 	if err != nil {
 		slog.Error("release.digests_marshal_failed", slog.Any("error", err))
