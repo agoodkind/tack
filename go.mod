@@ -52,7 +52,7 @@ require (
 	google.golang.org/grpc v1.86.0
 	google.golang.org/protobuf v1.36.12
 	helm.sh/helm/v4 v4.3.3
-	oras.land/oras-go/v2 v2.6.2
+	oras.land/oras-go/v2 v2.7.1
 )
 
 require (
