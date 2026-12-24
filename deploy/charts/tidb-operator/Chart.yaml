@@ -2,9 +2,9 @@ apiVersion: v2
 name: tidb-operator
 description: TiDB Operator deployment and PingCAP resource definitions from the upstream release
 type: application
-version: 1.6.6
-appVersion: v1.6.6
+version: 1.7.0-alpha.14
+appVersion: v1.7.0-alpha.14
 dependencies:
   - name: tidb-operator
     repository: https://charts.pingcap.com
-    version: v1.6.6
+    version: v1.7.0-alpha.14
