@@ -17,8 +17,8 @@ const (
 	checksumFileName   = "upstream.sha256"
 	downloadTimeout    = time.Minute
 	maxAssetBytes      = 32 << 20
-	tidbChartURL       = "https://charts.pingcap.com/tidb-operator-v1.6.6.tgz"
-	tidbCRDURL         = "https://raw.githubusercontent.com/pingcap/tidb-operator/v1.6.6/manifests/crd.yaml"
+	tidbChartURL       = "https://charts.pingcap.com/tidb-operator-v1.7.0-alpha.14.tgz"
+	tidbCRDURL         = "https://raw.githubusercontent.com/pingcap/tidb-operator/v1.7.0-alpha.14/manifests/crd.yaml"
 	fdbOperatorBaseURL = "https://raw.githubusercontent.com/FoundationDB/fdb-kubernetes-operator/v2.36.0/config"
 	fdbClustersCRDURL  = fdbOperatorBaseURL + "/crd/bases/apps.foundationdb.org_foundationdbclusters.yaml"
 	fdbBackupsCRDURL   = fdbOperatorBaseURL + "/crd/bases/apps.foundationdb.org_foundationdbbackups.yaml"
@@ -28,8 +28,8 @@ const (
 var (
 	upstreamURLs = map[string]map[string]string{
 		"tidb-operator": {
-			"charts/tidb-operator-v1.6.6.tgz": tidbChartURL,
-			"crds/pingcap.yaml":               tidbCRDURL,
+			"charts/tidb-operator-v1.7.0-alpha.14.tgz": tidbChartURL,
+			"crds/pingcap.yaml":                        tidbCRDURL,
 		},
 		"foundationdb-operator": {
 			"crds/clusters.yaml": fdbClustersCRDURL,
