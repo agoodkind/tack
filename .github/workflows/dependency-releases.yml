@@ -1,4 +1,4 @@
-# This workflow checks container image, Go toolchain, and pinned binary releases with Renovate and opens auto-merging pull requests.
+# This workflow checks container image, Go module, Go toolchain, and pinned binary releases with Renovate and opens auto-merging pull requests.
 name: Dependency updates
 
 on:
