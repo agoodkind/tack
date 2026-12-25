@@ -2,6 +2,7 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "enabledManagers": [
     "dockerfile",
+    "gomod",
     "custom.regex"
   ],
   "dependencyDashboard": {
@@ -83,7 +84,42 @@
   "platformCommit": "enabled",
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
+  "postUpdateOptions": [
+    "gomodTidy"
+  ],
   "packageRules": [
+    {
+      "description": "Prevent Renovate from updating Go versions twice because customManagers already updates them.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchDepTypes": [
+        "golang",
+        "toolchain"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Prevent Renovate from updating modules in provider/go.mod because we update them by hand.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchFileNames": [
+        "provider/go.mod"
+      ],
+      "enabled": false
+    },
+    {
+      "description": "Prevent Renovate from updating Go modules to major versions or new commits because they can contain breaking changes.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "major",
+        "digest"
+      ],
+      "enabled": false
+    },
     {
       "matchUpdateTypes": [
         "major"
@@ -110,6 +146,16 @@
         "patch",
         "pin",
         "digest"
+      ]
+    },
+    {
+      "groupName": "go-modules",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
       ]
     },
     {
