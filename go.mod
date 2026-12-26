@@ -13,7 +13,7 @@ require (
 	github.com/aws/smithy-go v1.32.1
 	github.com/brianvoe/gofakeit/v7 v7.20.3
 	github.com/caarlos0/env/v11 v11.4.2
-	github.com/cenkalti/backoff/v7 v7.1.1
+	github.com/cenkalti/backoff/v7 v7.1.3
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/go-git/go-billy/v6 v6.0.0-beta.1
