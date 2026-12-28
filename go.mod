@@ -10,10 +10,10 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.2
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.3
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.3
-	github.com/aws/smithy-go v1.32.1
-	github.com/brianvoe/gofakeit/v7 v7.20.4
+	github.com/aws/smithy-go v1.33.0
+	github.com/brianvoe/gofakeit/v7 v7.20.5
 	github.com/caarlos0/env/v11 v11.4.2
-	github.com/cenkalti/backoff/v7 v7.1.4
+	github.com/cenkalti/backoff/v7 v7.1.5
 	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
 	github.com/go-git/go-billy/v6 v6.0.0-beta.1
