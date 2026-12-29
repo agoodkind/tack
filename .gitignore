@@ -45,3 +45,10 @@ trace.*.xml
 /postgresql-overlay/go.work.sum
 /postgresql-overlay/dist/
 /postgresql-overlay/.make/
+go.work
+go.work.sum
+!.golangci-lint-baseline.txt
+!.gocyclo-baseline.txt
+!.deadcode-baseline.txt
+!.staticcheck-extra-baseline.txt
+!.go-mk-applied-notices
