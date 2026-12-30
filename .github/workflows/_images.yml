@@ -18,7 +18,7 @@ env:
 jobs:
   # Overlay drift blocks every native image build.
   overlay-drift:
-    name: Verify container overlays
+    name: Verify overlays
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -31,29 +31,18 @@ jobs:
         run: go run -C ci ./cmd/image overlay
 
   build-native:
-    name: Build ${{ matrix.image }} (${{ matrix.arch }})
+    name: Build (${{ matrix.arch }})
     needs: overlay-drift
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
-        image: [tack-server, tack-audit-consumer, tack-opensearch]
-        arch: [amd64, arm64]
         include:
           - arch: amd64
             runner: ubuntu-24.04
           - arch: arm64
             runner: ubuntu-24.04-arm
-          - image: tack-server
-            dockerfile: Dockerfile
-            extra_build_args: "FDB_VERSION=7.4.6"
-          - image: tack-audit-consumer
-            dockerfile: Dockerfile.audit-consumer
-            extra_build_args: ""
-          - image: tack-opensearch
-            dockerfile: Dockerfile.opensearch
-            extra_build_args: ""
     steps:
       - name: checkout
         uses: actions/checkout@v7
@@ -83,59 +72,86 @@ jobs:
       - name: set up buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: build native image
-        id: image
+      - name: build tack-server
+        id: tack-server
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: ${{ matrix.dockerfile }}
+          file: Dockerfile
           platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/${{ matrix.image }},push-by-digest=true,name-canonical=true,push=true
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server,push-by-digest=true,name-canonical=true,push=true
           labels: |
             org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
           build-args: |
-            ${{ matrix.extra_build_args }}
+            FDB_VERSION=7.4.6
             COMMIT=${{ steps.meta.outputs.commit }}
             BUILD_TIME=${{ steps.meta.outputs.build_time }}
             TAG=${{ steps.meta.outputs.tag }}
             DIRTY=false
-          cache-from: type=gha,scope=${{ matrix.image }}-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.image }}-${{ matrix.arch }}
+          cache-from: type=gha,scope=tack-server-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=tack-server-${{ matrix.arch }}
 
-      - name: export immutable digest
+      - name: build tack-audit-consumer
+        id: tack-audit-consumer
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.audit-consumer
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer,push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_TIME=${{ steps.meta.outputs.build_time }}
+            TAG=${{ steps.meta.outputs.tag }}
+            DIRTY=false
+          cache-from: type=gha,scope=tack-audit-consumer-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=tack-audit-consumer-${{ matrix.arch }}
+
+      - name: build tack-opensearch
+        id: tack-opensearch
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: Dockerfile.opensearch
+          platforms: linux/${{ matrix.arch }}
+          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch,push-by-digest=true,name-canonical=true,push=true
+          labels: |
+            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
+          build-args: |
+            COMMIT=${{ steps.meta.outputs.commit }}
+            BUILD_TIME=${{ steps.meta.outputs.build_time }}
+            TAG=${{ steps.meta.outputs.tag }}
+            DIRTY=false
+          cache-from: type=gha,scope=tack-opensearch-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=tack-opensearch-${{ matrix.arch }}
+
+      - name: export immutable digests
         env:
           IMAGE_ARCH: ${{ matrix.arch }}
-          IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
-          DIGEST_DIRECTORY: ${{ runner.temp }}/digests
-        run: go run -C ci ./cmd/image digest
+          TACK_SERVER_DIGEST: ${{ steps.tack-server.outputs.digest }}
+          TACK_AUDIT_CONSUMER_DIGEST: ${{ steps.tack-audit-consumer.outputs.digest }}
+          TACK_OPENSEARCH_DIGEST: ${{ steps.tack-opensearch.outputs.digest }}
+        run: |
+          IMAGE_DIGEST="$TACK_SERVER_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-server" go run -C ci ./cmd/image digest
+          IMAGE_DIGEST="$TACK_AUDIT_CONSUMER_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-audit-consumer" go run -C ci ./cmd/image digest
+          IMAGE_DIGEST="$TACK_OPENSEARCH_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-opensearch" go run -C ci ./cmd/image digest
 
-      - name: upload immutable digest
+      - name: upload immutable digests
         uses: actions/upload-artifact@v7
         with:
-          name: image-digests-${{ matrix.image }}-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digests/${{ matrix.arch }}.digest
+          name: image-digests-${{ matrix.arch }}
+          path: ${{ runner.temp }}/digests
           if-no-files-found: error
           retention-days: 1
 
   # Publish the candidate tags and indexes that QA deployment consumes.
   build:
-    name: Publish ${{ matrix.image }}
+    name: Publish
     needs: [overlay-drift, build-native]
     runs-on: ubuntu-24.04
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - image: tack-server
-            dockerfile: Dockerfile
-            extra_build_args: "FDB_VERSION=7.4.6"
-          - image: tack-audit-consumer
-            dockerfile: Dockerfile.audit-consumer
-            extra_build_args: ""
-          - image: tack-opensearch
-            dockerfile: Dockerfile.opensearch
-            extra_build_args: ""
     steps:
       - name: checkout
         uses: actions/checkout@v7
@@ -150,19 +166,10 @@ jobs:
           BRANCH_NAME: ${{ inputs.branch_name }}
         run: go run -C ci ./cmd/image metadata
 
-      - name: docker tags
-        env:
-          BRANCH_NAME: ${{ github.ref_name }}
-          IMAGE_OWNER: ${{ github.repository_owner }}
-          IMAGE_NAME: ${{ matrix.image }}
-          COMMIT_SHORT: ${{ steps.meta.outputs.short }}
-          IMAGE_TAG_FILE: ${{ runner.temp }}/image-tags
-        run: go run -C ci ./cmd/image tags
-
       - name: download immutable digests
         uses: actions/download-artifact@v8
         with:
-          pattern: image-digests-${{ matrix.image }}-*
+          pattern: image-digests-*
           path: ${{ runner.temp }}/digests
           merge-multiple: true
 
@@ -175,10 +182,13 @@ jobs:
 
       - name: publish native platform manifests
         env:
+          BRANCH_NAME: ${{ github.ref_name }}
+          COMMIT_SHORT: ${{ steps.meta.outputs.short }}
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_OWNER: ${{ github.repository_owner }}
-          IMAGE_NAME: ${{ matrix.image }}
-          IMAGE_TAG_FILE: ${{ runner.temp }}/image-tags
-          DIGEST_DIRECTORY: ${{ runner.temp }}/digests
-        run: go run -C ci ./cmd/image manifest
+        run: |
+          for image in tack-server tack-audit-consumer tack-opensearch; do
+            IMAGE_NAME="$image" IMAGE_TAG_FILE="$RUNNER_TEMP/image-tags-$image" go run -C ci ./cmd/image tags
+            IMAGE_NAME="$image" IMAGE_TAG_FILE="$RUNNER_TEMP/image-tags-$image" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/$image" go run -C ci ./cmd/image manifest
+          done
