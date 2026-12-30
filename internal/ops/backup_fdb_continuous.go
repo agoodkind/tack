@@ -10,8 +10,8 @@ import (
 
 	"github.com/moby/moby/client"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 var errFDBBackupDestinationMismatch = errors.New(

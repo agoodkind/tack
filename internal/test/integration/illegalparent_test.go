@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/test/integration"
 )
 

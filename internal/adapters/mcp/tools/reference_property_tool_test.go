@@ -3,7 +3,7 @@ package tools
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func TestReferencePropertyToolUsesMetadataNames(t *testing.T) {

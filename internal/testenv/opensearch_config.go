@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"golang.org/x/crypto/bcrypt"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // openSearchConfig enables REST and transport TLS with the fixture's own CA.

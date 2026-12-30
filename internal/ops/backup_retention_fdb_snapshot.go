@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // retentionFDBExpireVersion preserves a native snapshot that can restore the

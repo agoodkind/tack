@@ -9,11 +9,11 @@ import (
 
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
+	"goodkind.io/tack/core/domain"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
-	"goodkind.io/tack/internal/service"
 )
 
 // searchCursorParam is the optional continuation argument.

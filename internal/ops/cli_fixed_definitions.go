@@ -6,11 +6,11 @@ import (
 	"log/slog"
 	"time"
 
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // fixedDefinitionsCommand is the command name that the correction audit

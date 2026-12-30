@@ -8,9 +8,9 @@ import (
 
 	"github.com/moby/moby/client"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/schemastatus"
 )
 

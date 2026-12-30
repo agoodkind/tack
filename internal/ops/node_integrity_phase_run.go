@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 // RepairCheckpointWriter reads repair checkpoints and updates their phases.

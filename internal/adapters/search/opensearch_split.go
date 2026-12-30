@@ -11,8 +11,8 @@ import (
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 var _ searchdomain.IndexReplacer = (*Adapter)(nil)

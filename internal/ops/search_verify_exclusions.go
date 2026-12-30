@@ -7,10 +7,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // searchVerifyExpiredBound limits the expired sessions counted by ops search

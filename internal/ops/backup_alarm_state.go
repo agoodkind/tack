@@ -18,8 +18,8 @@ import (
 	"syscall"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // backupAlarmStateFile identifies the local fault acceptance record.

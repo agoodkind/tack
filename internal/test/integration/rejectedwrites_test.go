@@ -7,7 +7,7 @@ import (
 	"reflect"
 	"testing"
 
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/test/integration"
 )
 

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // getToolPrefix precedes the node type key in each public get tool name.

@@ -9,8 +9,8 @@ import (
 	"net/http"
 	"strings"
 
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // wiredRecorder returns recorder, or the unwired recorder when the caller

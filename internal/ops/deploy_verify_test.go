@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // TestDeployVerifyTargetsFollowTheRenderedTag checks image references for both

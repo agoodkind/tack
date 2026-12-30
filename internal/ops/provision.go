@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/moby/moby/client"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // Provisioning initializes a fresh environment and permits repeated runs

@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/service"
 )
 
 // RepairFixture records the organization, project, epic, project Done state,

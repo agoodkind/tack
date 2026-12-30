@@ -4,10 +4,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auditintent"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
 )
 
 // cascadeBudgetComments sizes a subtree that needs more delete steps than

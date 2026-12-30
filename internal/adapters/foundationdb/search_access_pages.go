@@ -9,9 +9,9 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // hasIssuedDocuments reports whether the node has an issued page document,

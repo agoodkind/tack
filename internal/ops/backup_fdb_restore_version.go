@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // RunBackupFDBRestoreVersion prints the selected version and observation time

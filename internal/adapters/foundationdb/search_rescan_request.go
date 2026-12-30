@@ -8,8 +8,8 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/core/domain/node"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // These constants identify the rescan phases. Each pass first indexes the

@@ -11,7 +11,7 @@ import (
 	"regexp"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 var errIntegrityManifestEmpty = errors.New("manifest does not contain any entries")

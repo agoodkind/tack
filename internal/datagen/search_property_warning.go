@@ -9,8 +9,8 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 )
 
 // warningSearchOrder places the warning property after the included and excluded properties.

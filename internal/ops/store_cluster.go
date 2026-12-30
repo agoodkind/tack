@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/moby/moby/client"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // Cluster commands run fdbcli in one-shot containers with this guest's cluster

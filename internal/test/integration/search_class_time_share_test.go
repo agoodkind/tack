@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/core/config"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/test/integration"
 )
 

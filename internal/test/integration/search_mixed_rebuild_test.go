@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
 )

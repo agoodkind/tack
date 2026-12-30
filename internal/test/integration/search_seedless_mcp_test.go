@@ -10,8 +10,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/telemetry"
 	"goodkind.io/tack/internal/test/integration"
 )
 

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 // RepairClassInfo identifies a supported repair class and explains its action.

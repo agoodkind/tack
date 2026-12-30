@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // outboxAppendFailure specifies the log event, failure stages, and error text

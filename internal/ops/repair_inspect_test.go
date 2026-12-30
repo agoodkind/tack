@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 func TestSelectNodeFallsBackToViewAndWarnsOnMissingRows(t *testing.T) {

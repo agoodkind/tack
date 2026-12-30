@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/token"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/token"
 )
 
 type tokenRevision struct {

@@ -9,11 +9,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/token"
+	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/token"
-	"goodkind.io/tack/internal/domain/user"
 )
 
 var (

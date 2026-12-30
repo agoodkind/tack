@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 func TestUniqueMatchReportsSortedCandidates(t *testing.T) {

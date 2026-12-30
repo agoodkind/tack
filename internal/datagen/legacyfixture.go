@@ -6,8 +6,8 @@ import (
 	"maps"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func (b *repairFixtureBuilder) addChildOf(ctx context.Context, sourceID, targetID uuid.UUID) {

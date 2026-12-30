@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // repairParentChange returns the resulting parent when the result sets

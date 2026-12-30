@@ -5,7 +5,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // maxConfirmationNameBytes limits confirmation names, including comment bodies.

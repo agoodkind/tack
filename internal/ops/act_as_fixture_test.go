@@ -9,13 +9,13 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/service"
 	"goodkind.io/tack/internal/testenv"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
 )

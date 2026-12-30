@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/searchaccess"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Stores bundles the generic FDB adapters.

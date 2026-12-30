@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // verifySearchModelLocal requires the serving model to run inside the engine.

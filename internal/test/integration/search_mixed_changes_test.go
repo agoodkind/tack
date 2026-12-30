@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // searchMixedChangesPlanned is the number of metadata changes and the number of moves that

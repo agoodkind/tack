@@ -4,7 +4,7 @@ import (
 	"errors"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 // storageTimeoutError represents a read that ended with FoundationDB error

@@ -8,8 +8,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/response"
 )
 
 // Result constrains the typed values an operation emits as JSON. Embedding

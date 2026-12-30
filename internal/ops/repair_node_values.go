@@ -5,7 +5,7 @@ import (
 	"maps"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func rawUUIDProp(props map[string]json.RawMessage, key string) uuid.UUID {

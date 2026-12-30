@@ -7,7 +7,7 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // searchWorkFamily is the FoundationDB key family for pending search work records.

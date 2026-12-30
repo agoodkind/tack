@@ -8,8 +8,8 @@ import (
 	"log/slog"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Replace decodes and re-encodes the stored definition before comparing it with before.

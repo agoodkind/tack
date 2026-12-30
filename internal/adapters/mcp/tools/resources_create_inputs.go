@@ -3,7 +3,7 @@ package tools
 import (
 	"strings"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 type createInputTemplateRow struct {

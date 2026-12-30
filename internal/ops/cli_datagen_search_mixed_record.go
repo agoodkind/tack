@@ -5,7 +5,7 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // searchMixedResultRecord is the name of the log record that repeats the search-mixed result

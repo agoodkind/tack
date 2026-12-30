@@ -8,10 +8,10 @@ import (
 	"testing"
 	"time"
 
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/datagen"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/test/integration"
 )
 

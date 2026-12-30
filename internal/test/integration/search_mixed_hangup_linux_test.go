@@ -12,8 +12,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/testenv"
 )
 

@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func checkFrozenSource(ctx context.Context, entry NodeIntegrityEntry) error {

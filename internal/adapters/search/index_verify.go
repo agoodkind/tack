@@ -10,7 +10,7 @@ import (
 	"slices"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // generatedSemanticField is the nested chunk field OpenSearch adds for page_text.

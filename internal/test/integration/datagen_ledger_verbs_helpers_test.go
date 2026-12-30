@@ -8,8 +8,8 @@ import (
 
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
 )
 
 // recordLedgerVerbEvents records one system-organization operator event per

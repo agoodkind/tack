@@ -4,9 +4,9 @@ import (
 	"strings"
 
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/service"
 )
 
 // NodeTypeBinding supplies dependencies for the per-type CRUD tools.

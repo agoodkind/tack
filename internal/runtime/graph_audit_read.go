@@ -5,8 +5,8 @@ import (
 	"log/slog"
 	"sync"
 
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // auditReadRecovery manages one recovery loop for each read lifecycle store.

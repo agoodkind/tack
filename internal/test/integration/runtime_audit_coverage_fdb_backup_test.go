@@ -5,7 +5,7 @@ package integration_test
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/testenv"
 )
 

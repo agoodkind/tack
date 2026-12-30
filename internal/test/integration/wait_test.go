@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 const waitForInterval = 200 * time.Millisecond

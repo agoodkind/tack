@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/audit"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 	"goodkind.io/tack/internal/testenv"
 )
 

@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/token"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/token"
 )
 
 // CachedTokenValidator caches accepted tokens for a limited lifetime to

@@ -13,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // searchPage is one parsed public tack_search response.

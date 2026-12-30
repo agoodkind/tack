@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // recordServingSearchIndex stores the provisioned physical index in

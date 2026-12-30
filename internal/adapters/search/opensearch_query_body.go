@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // nameBoost weights lexical name matches above page text matches.

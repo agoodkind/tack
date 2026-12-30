@@ -9,8 +9,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
 )
 
 // AppendChanges writes one event per change. After activation, it stores both

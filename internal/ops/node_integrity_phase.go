@@ -3,7 +3,7 @@ package ops
 import (
 	"slices"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // repairPhases returns an entry's phases in execution order.

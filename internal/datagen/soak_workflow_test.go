@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 func TestWorkflowVisitsEveryIssueInEveryProject(t *testing.T) {

@@ -11,7 +11,7 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // backupStatusPrefix is the object-store folder for backup success markers.

@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // readCreateIdempotency reads the idempotency record for plan inside tr. It

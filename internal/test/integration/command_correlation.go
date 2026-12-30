@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
+	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/response"
 )
 
 // RequireCommandCorrelation requires each event to store the request ID and

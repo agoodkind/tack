@@ -7,9 +7,9 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/org"
 )
 
 type envSQLRepos struct {

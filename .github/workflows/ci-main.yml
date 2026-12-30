@@ -40,6 +40,16 @@ jobs:
       cgo: false
       timeout_minutes: 10
 
+  core:
+    name: Core
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: core
+      go_version_file: core/go.mod
+      cgo: false
+      timeout_minutes: 10
+
   ci:
     name: CI tools
     uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main

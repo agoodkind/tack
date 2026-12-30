@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 const searchTransactionTimeout = 5 * time.Second

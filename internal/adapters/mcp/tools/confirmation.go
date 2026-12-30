@@ -5,9 +5,9 @@ import (
 	"encoding/json"
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
 )
 
 const auditEntityNode = "node"

@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // actorRedactorFor returns the host redaction path for the configured reader
