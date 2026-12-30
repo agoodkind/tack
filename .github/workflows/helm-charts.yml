@@ -1,4 +1,4 @@
-name: Package Helm charts
+name: Helm
 
 on:
   pull_request:
@@ -13,22 +13,11 @@ permissions:
   contents: read
 
 jobs:
-  package:
-    name: ${{ matrix.chart }}
+  lint:
+    name: Lint
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
-    strategy:
-      fail-fast: false
-      matrix:
-        chart:
-          - tack
-          - tack-tidb
-          - tidb-operator
-          - tack-kafka
-          - tack-foundationdb
-          - foundationdb-operator
-          - tack-opensearch
-          - tack-seaweedfs-backup
     steps:
       - uses: actions/checkout@v7
         with:
@@ -36,14 +25,33 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
-      - name: Package ${{ matrix.chart }} Helm chart
-        env:
-          CHART_NAME: ${{ matrix.chart }}
-        run: go run -C ci ./cmd/charts package --chart "$CHART_NAME" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP"
+      - name: Lint Helm charts
+        run: |
+          for chart in tack tack-tidb tidb-operator tack-kafka tack-foundationdb foundationdb-operator tack-opensearch tack-seaweedfs-backup; do
+            go run -C ci ./cmd/charts lint --chart "$chart"
+          done
+
+  package:
+    name: Package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ci/go.mod
+      - name: Package Helm charts
+        run: |
+          mkdir -p "$RUNNER_TEMP/charts"
+          for chart in tack tack-tidb tidb-operator tack-kafka tack-foundationdb foundationdb-operator tack-opensearch tack-seaweedfs-backup; do
+            go run -C ci ./cmd/charts package --chart "$chart" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP/charts"
+          done
       - uses: actions/upload-artifact@v7
         with:
-          name: helm-chart-${{ matrix.chart }}
+          name: helm-chart-bundle
           path: |
-            ${{ runner.temp }}/${{ matrix.chart }}-*.tgz
-            ${{ runner.temp }}/${{ matrix.chart }}.sha256
+            ${{ runner.temp }}/charts/*.tgz
+            ${{ runner.temp }}/charts/*.sha256
           if-no-files-found: error

@@ -33,12 +33,13 @@ jobs:
       id-token: write
 
   provider:
-    name: Tofu provider
+    name: Provider
     uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
     secrets: inherit
     with:
       working_directory: provider
       go_version_file: provider/go.mod
+      job_layout: single
       timeout_minutes: 10
 
   proto:
@@ -48,6 +49,7 @@ jobs:
     with:
       working_directory: proto
       go_version_file: proto/go.mod
+      job_layout: single
       cgo: false
       timeout_minutes: 10
 
@@ -58,5 +60,6 @@ jobs:
     with:
       working_directory: ci
       go_version_file: ci/go.mod
+      job_layout: single
       cgo: false
       timeout_minutes: 10
