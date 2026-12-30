@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 // rebuildDeadline bounds one complete index replacement in a test. Each

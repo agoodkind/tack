@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"time"
 
+	searchadapter "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/core/telemetry"
-	searchadapter "goodkind.io/tack/internal/adapters/search"
 )
 
 func buildSearchWorkers(

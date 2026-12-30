@@ -20,8 +20,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	search "goodkind.io/tack/adapters/opensearch"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/testenv"
 )
 

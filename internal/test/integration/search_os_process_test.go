@@ -6,9 +6,9 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/testenv"

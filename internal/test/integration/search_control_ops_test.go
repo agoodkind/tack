@@ -7,7 +7,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	"github.com/spf13/cobra"
 
-	"goodkind.io/tack/internal/adapters/search"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"

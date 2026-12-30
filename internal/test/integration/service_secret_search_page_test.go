@@ -5,9 +5,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 func verifySecretSearchPageOperations(t *testing.T, runtime *search.Adapter, index string) {
