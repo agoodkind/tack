@@ -10,8 +10,8 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
-	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	tidbmigration "goodkind.io/tack/adapters/tidb/migration"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 )
 
 const testAccountDatabase = "tack"

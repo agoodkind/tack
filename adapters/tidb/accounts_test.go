@@ -7,12 +7,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 func TestTiDBAccountChangesQueueDigests(t *testing.T) {

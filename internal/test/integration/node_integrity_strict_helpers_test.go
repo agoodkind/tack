@@ -5,10 +5,10 @@ import (
 	"encoding/json"
 	"testing"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/testenv"
@@ -60,7 +60,7 @@ func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]b
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	args := []string{
 		"--output",

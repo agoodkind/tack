@@ -4,8 +4,8 @@ import (
 	"context"
 	"database/sql"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // cancellationOutbox cancels the command context immediately after the outbox
@@ -26,7 +26,7 @@ func (observer cancellationOutbox) WriteOutbox(ctx context.Context, event audit.
 
 func cancellationReadOutbox(pool *sql.DB, cancel context.CancelFunc) audit.OutboxWriter {
 	return cancellationOutbox{
-		inner:  auditadapter.NewTiDBOutbox(pool),
+		inner:  tidbaudit.NewTiDBOutbox(pool),
 		cancel: cancel,
 	}
 }

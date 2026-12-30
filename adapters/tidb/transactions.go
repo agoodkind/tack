@@ -11,11 +11,11 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const (
@@ -87,7 +87,7 @@ func queueAccountChange[Record accountRevision](
 	}
 
 	event.Verb = operation.Verb
-	if err := auditadapter.QueueTiDBEvent(ctx, transaction, event); err != nil {
+	if err := tidbaudit.QueueTiDBEvent(ctx, transaction, event); err != nil {
 		return fmt.Errorf("queue TiDB account revision %s: %w", event.EventID, err)
 	}
 

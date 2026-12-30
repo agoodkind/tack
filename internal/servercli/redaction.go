@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )
@@ -105,9 +105,9 @@ func runAuditRedactActor(
 
 	var redaction audit.ActorRedaction
 	if apply {
-		redaction, err = auditadapter.RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
+		redaction, err = tidbaudit.RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
 	} else {
-		redaction, err = auditadapter.PlanActorRedaction(ctx, reader, redactor, orgID, actorID)
+		redaction, err = tidbaudit.PlanActorRedaction(ctx, reader, redactor, orgID, actorID)
 	}
 
 	if err != nil {

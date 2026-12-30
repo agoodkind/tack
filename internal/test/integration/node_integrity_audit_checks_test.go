@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
@@ -102,7 +103,7 @@ func (l *nodeAuditLedger) waitForNoLag(t *testing.T) {
 	output := &bytes.Buffer{}
 	factory := cli.System(l.cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(l.admin))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(l.admin))
 	deadline := clock.Now().Add(nodeAuditDeadline)
 
 	for {

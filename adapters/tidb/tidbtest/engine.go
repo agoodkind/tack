@@ -2,7 +2,7 @@
 package tidbtest
 
 import (
-	"goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/adapters/tidb/migration"
 	"goodkind.io/tack/testenv"
 )
 

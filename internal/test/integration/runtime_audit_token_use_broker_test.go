@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
@@ -91,7 +91,7 @@ func TestRuntimeAuditTokenUseSurvivesBrokerOutage(t *testing.T) {
 // auth.token_used row for requestID.
 func requireNoLedgerTokenUsed(
 	t *testing.T,
-	reader *audit.Reader,
+	reader *tidbaudit.Reader,
 	orgID uuid.UUID,
 	requestID string,
 ) {

@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
-	"goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/adapters/tidb/migration"
 )
 
 // NewPool opens a TiDB pool without applying migrations.

@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestOperatorReadDLQSummary records exact summary-group identities and the

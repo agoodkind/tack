@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestRuntimeAuditCancelledProductRead checks the response after cancellation.

@@ -12,10 +12,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
@@ -111,7 +111,7 @@ func (env *coverageEnv) runCommand(
 	factory := cli.System(&cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &output
-	originalOutbox := auditadapter.NewTiDBOutbox(outbox)
+	originalOutbox := tidbaudit.NewTiDBOutbox(outbox)
 	factory.SetAuditOutbox(originalOutbox)
 	defer func() {
 		if factory.AuditOutbox() != originalOutbox {

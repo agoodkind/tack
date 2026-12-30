@@ -11,10 +11,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/testenv"
 )
@@ -64,7 +66,7 @@ func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.offsets-test-" + uuid.NewString()[:8]
 	group := "tack-offsets-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers:      []string{brokers},
@@ -140,7 +142,7 @@ func consumerOffsetsCommand(
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 
 	return func() (consumerOffsetsOutput, error) {

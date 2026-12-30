@@ -7,13 +7,13 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb/accounts"
+	tidbmigration "goodkind.io/tack/adapters/tidb/migration"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/adapters/accounts"
-	"goodkind.io/tack/internal/adapters/tidb"
-	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 )
 
 func TestTiDBAuthTokenIssueAndRevoke(t *testing.T) {

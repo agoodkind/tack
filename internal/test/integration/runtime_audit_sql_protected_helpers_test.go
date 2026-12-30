@@ -8,8 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )
 
@@ -31,7 +33,7 @@ func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
 	writerPool := tidbtest.Engine.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditWriterRole))
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
 			Brokers: []string{
@@ -45,15 +47,15 @@ func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 		writerPool,
 	)
 	if err != nil {
-		t.Fatalf("audit.NewTiDBConsumer as %s: error = %v, want nil", auditWriterRole, err)
+		t.Fatalf("auditconsumer.NewTiDBConsumer as %s: error = %v, want nil", auditWriterRole, err)
 	}
 
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
 	readerPool := tidbtest.Engine.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditReaderRole))
-	reader, err := audit.NewTiDBReader(ctx, readerPool)
+	reader, err := tidbaudit.NewTiDBReader(ctx, readerPool)
 	if err != nil {
-		t.Fatalf("audit.NewTiDBReader as %s: error = %v, want nil", auditReaderRole, err)
+		t.Fatalf("tidbaudit.NewTiDBReader as %s: error = %v, want nil", auditReaderRole, err)
 	}
 
 	t.Cleanup(reader.Close)
@@ -81,15 +83,15 @@ type protectedRow struct {
 }
 
 // openRedactor creates a TiDB login with the tack_audit_redactor role and opens
-// an audit.Redactor and a *sql.DB with that login. It registers cleanup for
+// an tidbaudit.Redactor and a *sql.DB with that login. It registers cleanup for
 // both.
-func openRedactor(t *testing.T, stack runtimeAuditStack) (*audit.Redactor, *sql.DB) {
+func openRedactor(t *testing.T, stack runtimeAuditStack) (*tidbaudit.Redactor, *sql.DB) {
 	t.Helper()
 	redactorDSN := roleLoginDSN(t, stack.admin, tidbtest.Engine.TiDB(t), auditRedactorRole)
 	redactorPool := tidbtest.Engine.TiDBPool(t, redactorDSN)
-	redactor, err := audit.NewTiDBRedactor(t.Context(), redactorPool)
+	redactor, err := tidbaudit.NewTiDBRedactor(t.Context(), redactorPool)
 	if err != nil {
-		t.Fatalf("audit.NewTiDBRedactor as %s: error = %v, want nil", auditRedactorRole, err)
+		t.Fatalf("tidbaudit.NewTiDBRedactor as %s: error = %v, want nil", auditRedactorRole, err)
 	}
 
 	t.Cleanup(redactor.Close)

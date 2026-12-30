@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb"
 )
 
 type tiDBPools struct {

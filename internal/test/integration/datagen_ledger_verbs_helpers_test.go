@@ -6,11 +6,12 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // recordLedgerVerbEvents records one system-organization operator event per
@@ -85,7 +86,7 @@ func waitForLedgerVerbRows(t *testing.T, cfg *config.Config) {
 		t.Fatalf("open the TiDB ledger pool: %v", err)
 	}
 	defer pool.Close()
-	reader, err := auditadapter.NewTiDBReader(t.Context(), pool)
+	reader, err := tidbaudit.NewTiDBReader(t.Context(), pool)
 	if err != nil {
 		t.Fatalf("open the ledger reader: %v", err)
 	}

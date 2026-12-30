@@ -12,10 +12,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/testenv"
 )
@@ -83,7 +85,7 @@ func runOpsDBSQL(
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetContext(testenv.CommandContext(t))
 	root.SetArgs(args)
@@ -121,7 +123,7 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 	t.Helper()
 	topic := "audit.attribution-test-" + uuid.NewString()[:8]
 	consumerPool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
 			Brokers: []string{
@@ -150,7 +152,7 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := auditadapter.NewTiDBRelay(
+	relay, err := tidbaudit.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

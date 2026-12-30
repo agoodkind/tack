@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestDBBreakGlassRefusesWrites connects as the engine administrator (TACK-554).

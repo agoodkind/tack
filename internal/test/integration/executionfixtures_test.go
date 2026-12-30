@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/test/integration"
 )
 

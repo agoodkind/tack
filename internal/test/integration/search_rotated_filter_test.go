@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 	search "goodkind.io/tack/adapters/opensearch"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 )
 

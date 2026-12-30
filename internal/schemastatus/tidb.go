@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	tidbmigration "goodkind.io/tack/adapters/tidb/migration"
 	"goodkind.io/tack/core/audit"
-	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 )
 
 // ApplyTiDBRecorded saves the planned and observed TiDB migration versions.
