@@ -12,6 +12,14 @@ and a property map. Relationship edges connect nodes. The system does not use
 special-case entity tables. Metadata defines new entity kinds and their behavior,
 never hardcoded type names.
 
+### Hexagonal ports and adapters
+
+Domain models and application services depend only on port interfaces in pure Go
+without importing database, broker, or transport libraries. Storage adapters
+(FoundationDB, TiDB, Kafka, OpenSearch) and transport adapters (MCP,
+Connect-RPC) depend inward on those ports so each technology boundary stays
+isolated and replaceable.
+
 ### Design for horizontal scale
 
 Design for many nodes even when running on one host. Avoid a single point of

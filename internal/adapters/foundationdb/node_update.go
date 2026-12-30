@@ -214,6 +214,19 @@ func writeNodeRecords(
 		return nil, loggedSearchError{err: wrapped}
 	}
 
+	if sizeErr := domain.CheckValueSize("node", len(encodedNode)); sizeErr != nil {
+		telemetry.L(ctx).ErrorContext(
+			ctx,
+			"node.value_too_large",
+			slog.String("err", sizeErr.Error()),
+			slog.String("node_id", current.ID.String()),
+			slog.String("record_kind", "node"),
+			slog.Int("actual_bytes", len(encodedNode)),
+		)
+
+		return nil, loggedSearchError{err: sizeErr}
+	}
+
 	tr.Set(fdb.Key(nodeInstanceKey(current.OrgID, current.NodeType, current.ID)), encodedNode)
 	encodedResolve, err := json.Marshal(&node.NodeResolve{
 		OrgID:    current.OrgID,
@@ -244,6 +257,19 @@ func writeNodeRecords(
 			)
 
 			return nil, loggedSearchError{err: wrapped}
+		}
+
+		if sizeErr := domain.CheckValueSize("view", len(encodedView)); sizeErr != nil {
+			telemetry.L(ctx).ErrorContext(
+				ctx,
+				"node.value_too_large",
+				slog.String("err", sizeErr.Error()),
+				slog.String("node_id", current.ID.String()),
+				slog.String("record_kind", "view"),
+				slog.Int("actual_bytes", len(encodedView)),
+			)
+
+			return nil, loggedSearchError{err: sizeErr}
 		}
 
 		tr.Set(fdb.Key(nodeViewKey(current.OrgID, current.NodeType, current.ID)), encodedView)

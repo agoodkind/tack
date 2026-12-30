@@ -106,6 +106,9 @@ func runNodeAttempts(
 // transactionTimedOut identifies the FoundationDB error transaction_timed_out.
 const transactionTimedOut = 1031
 
+// valueTooLarge identifies the FoundationDB error value_too_large.
+const valueTooLarge = 2103
+
 // retryFailure calls nodeOperationFailure to log the refused retry as
 // node.transaction_failed with slog and return an error prefixed with operation.
 // The error wraps retryErr. If retryErr wraps transactionTimedOut (1031),
@@ -130,6 +133,21 @@ func retryFailure(
 				retryErr,
 				domain.ErrConflict,
 			),
+			attempts.logAttributes()...,
+		)
+	}
+
+	if errors.As(retryErr, &databaseErr) && databaseErr.Code == valueTooLarge {
+		sizeErr := &domain.ValueTooLargeError{
+			RecordKind:  "value",
+			ActualBytes: 0,
+			LimitBytes:  domain.FoundationDBValueLimit,
+		}
+
+		return nodeOperationFailure(
+			ctx,
+			operation,
+			fmt.Errorf("%w: %w", sizeErr, retryErr),
 			attempts.logAttributes()...,
 		)
 	}
