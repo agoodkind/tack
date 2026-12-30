@@ -12,11 +12,11 @@ import (
 
 	"github.com/google/uuid"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"

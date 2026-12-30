@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // lastChangeRelationType is the relation type of the relationships that the

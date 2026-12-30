@@ -20,6 +20,7 @@ RUN set -eux \
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY core/go.mod core/go.sum ./core/
+COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
 COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
 COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
 COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/

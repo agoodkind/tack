@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const (

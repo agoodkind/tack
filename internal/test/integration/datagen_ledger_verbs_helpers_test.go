@@ -6,12 +6,12 @@ import (
 
 	"github.com/google/uuid"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/adapters/tidb"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // recordLedgerVerbEvents records one system-organization operator event per
