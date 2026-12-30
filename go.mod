@@ -13,7 +13,6 @@ require (
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/uuid v1.6.0
-	github.com/mark3labs/mcp-go/v2 v2.0.0
 	github.com/moby/moby/api v1.57.1
 	github.com/moby/moby/client v0.6.4
 	github.com/opencontainers/image-spec v1.1.1
@@ -29,6 +28,7 @@ require (
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
+	goodkind.io/tack/adapters/mcp v0.0.0
 	goodkind.io/tack/adapters/opensearch v0.0.0
 	goodkind.io/tack/core v0.0.0
 	goodkind.io/tack/testenv v0.0.0
@@ -74,6 +74,7 @@ require (
 	github.com/jackc/pgx/v5 v5.13.0 // indirect
 	github.com/kevinburke/ssh_config v1.6.0 // indirect
 	github.com/klauspost/compress v1.20.5 // indirect
+	github.com/mark3labs/mcp-go/v2 v2.0.0 // indirect
 	github.com/mattn/go-shellwords v1.0.14 // indirect
 	github.com/mfridman/interpolate v0.2.0 // indirect
 	github.com/moby/docker-image-spec v1.3.1 // indirect
@@ -111,6 +112,8 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 )
+
+replace goodkind.io/tack/adapters/mcp => ./adapters/mcp
 
 replace goodkind.io/tack/adapters/opensearch => ./adapters/opensearch
 

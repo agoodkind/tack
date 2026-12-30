@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/adapters/mcp/tools"
 	"goodkind.io/tack/core/auth"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
 )
 
 // rpcError sends one JSON-RPC request to server and returns the message of

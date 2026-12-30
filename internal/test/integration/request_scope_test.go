@@ -3,7 +3,7 @@ package integration_test
 import (
 	"testing"
 
-	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
+	mcpadapter "goodkind.io/tack/adapters/mcp"
 	appruntime "goodkind.io/tack/internal/runtime"
 )
 
