@@ -1,0 +1,71 @@
+name: Modules CI
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  check:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Core
+            dir: core
+            cgo: "0"
+          - name: Testenv
+            dir: testenv
+            cgo: "0"
+          - name: OpenSearch
+            dir: adapters/opensearch
+            cgo: "0"
+          - name: Kafka
+            dir: adapters/kafka
+            cgo: "0"
+          - name: TiDB
+            dir: adapters/tidb
+            cgo: "0"
+          - name: MCP
+            dir: adapters/mcp
+            cgo: "0"
+          - name: Provider
+            dir: provider
+            cgo: "1"
+          - name: Proto
+            dir: proto
+            cgo: "0"
+          - name: CI tools
+            dir: ci
+            cgo: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ matrix.dir }}/go.mod
+          cache-dependency-path: ${{ matrix.dir }}/go.sum
+      - uses: ./.github/actions/install-golangci-lint
+      - name: Run build-check quality gate
+        uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+        env:
+          CGO_ENABLED: ${{ matrix.cgo }}
+        with:
+          working-directory: ${{ matrix.dir }}
+          gate: build-check
+      - name: Run unit tests
+        uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+        env:
+          CGO_ENABLED: ${{ matrix.cgo }}
+        with:
+          working-directory: ${{ matrix.dir }}
+          gate: test
