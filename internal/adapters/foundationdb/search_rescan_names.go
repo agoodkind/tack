@@ -7,7 +7,7 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // nodesWithNames reports which nodes in nodeIDs match the scan's content

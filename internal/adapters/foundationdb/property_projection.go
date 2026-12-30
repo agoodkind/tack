@@ -10,8 +10,8 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 )
 
 const projectionPageSize = 100

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // ServerVersion reads the OpenSearch distribution and version from the typed API.

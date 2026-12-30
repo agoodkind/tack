@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
 )
 
 // SearchQueryAccess resolves entry point authority and compiles caller access

@@ -7,11 +7,11 @@ import (
 	"os"
 	"time"
 
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 type searchProjectionBackfillInput struct {

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 const (

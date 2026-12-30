@@ -6,9 +6,9 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/service"
 )
 
 // ensureSeedOrg returns the org that the node_by_property index of knownOrgID

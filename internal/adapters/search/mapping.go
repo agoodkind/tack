@@ -7,7 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // IndexSpec sets the model, mapping version, and shard layout of one physical

@@ -5,10 +5,10 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/internal/testenv"
 )

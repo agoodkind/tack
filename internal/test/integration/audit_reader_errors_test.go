@@ -12,10 +12,10 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/testenv"
 )
 

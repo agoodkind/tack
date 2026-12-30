@@ -6,9 +6,9 @@ import (
 	"log/slog"
 	"strings"
 
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 type projectionReadinessError struct {

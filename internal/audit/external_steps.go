@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // StepRecorder saves the steps of one external operation in the durable

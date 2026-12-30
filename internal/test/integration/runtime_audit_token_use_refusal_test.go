@@ -7,10 +7,10 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/telemetry"
 	"goodkind.io/tack/internal/testenv"
 )
 

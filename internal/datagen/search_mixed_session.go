@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain"
 )
 
 // searchMixedSession represents a public search session for one tenant actor.

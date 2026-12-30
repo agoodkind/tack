@@ -12,8 +12,8 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Notarizer periodically signs an Ed25519 Merkle root of the per-shard chain

@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/adapters/search"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 // splitFaultRequest splits the serving index from one primary shard to two.

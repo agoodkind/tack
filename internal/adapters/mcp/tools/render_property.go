@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"sort"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func renderPropertyDefs(defs []*node.PropertyDef) string {

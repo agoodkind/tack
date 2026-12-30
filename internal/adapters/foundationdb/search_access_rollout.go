@@ -9,9 +9,9 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // SearchAccessRolloutStore persists access policy rollouts in FoundationDB.

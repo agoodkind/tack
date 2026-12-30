@@ -1,6 +1,6 @@
 package tools
 
-import "goodkind.io/tack/internal/domain/node"
+import "goodkind.io/tack/core/domain/node"
 
 func multiParentTypes() (
 	*node.NodeType,

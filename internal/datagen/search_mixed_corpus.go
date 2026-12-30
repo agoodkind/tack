@@ -6,7 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // errSearchMixedSetupStopped reports that the schedule context ended while setup waited for

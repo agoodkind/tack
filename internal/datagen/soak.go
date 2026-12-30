@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
 )
 
 // SoakOptions controls one continuous soak run.

@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // searchStuckWorkOutput is one work item that keeps retrying after its

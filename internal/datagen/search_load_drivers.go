@@ -3,7 +3,7 @@ package datagen
 import (
 	"context"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/runtime"
 )
 

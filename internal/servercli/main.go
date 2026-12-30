@@ -14,10 +14,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
+	"goodkind.io/tack/core/version"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
-	"goodkind.io/tack/internal/version"
 )
 
 // Run starts the operator CLI or HTTP server and returns its exit code.

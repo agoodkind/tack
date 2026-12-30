@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // strictMappingError is the OpenSearch error type for an undeclared property.

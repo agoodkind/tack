@@ -16,7 +16,7 @@ import (
 
 	"github.com/pressly/goose/v3"
 
-	"goodkind.io/tack/internal/version"
+	"goodkind.io/tack/core/version"
 )
 
 const migrationGlob = "*.sql"

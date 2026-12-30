@@ -7,8 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Put writes one complete page at its FoundationDB generation. It validates

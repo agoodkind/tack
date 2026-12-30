@@ -8,8 +8,8 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain"
 )
 
 // Delete revokes a token and records the revocation together.

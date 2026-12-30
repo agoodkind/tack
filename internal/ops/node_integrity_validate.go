@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // repairResultProps returns the properties that a mutation writes when it

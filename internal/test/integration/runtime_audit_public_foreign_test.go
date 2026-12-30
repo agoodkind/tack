@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
 )

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/service"
 )
 
 // TestCreateProjectThenResolve creates a workspace and a project, then

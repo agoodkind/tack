@@ -8,7 +8,7 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 const (

@@ -4,8 +4,8 @@ import (
 	"context"
 	"io"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 )
 
 type stalenessEvidence struct {

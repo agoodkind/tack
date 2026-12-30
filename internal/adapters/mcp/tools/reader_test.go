@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 type resolverReader struct {

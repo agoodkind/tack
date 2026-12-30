@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/token"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/token"
 )
 
 // countingValidator returns token records by bearer and counts validation calls.

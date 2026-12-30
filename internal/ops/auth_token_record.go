@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/org"
 )
 
 // authTokenRecordTimeout limits each token reconciliation that uses

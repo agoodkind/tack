@@ -11,8 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
 )
 
 // requireStoredAuditReads polls the ledger until the operator has one audit.read row per run. It fails when the operator has more rows or the deadline passes.

@@ -4,7 +4,7 @@ import (
 	"regexp"
 	"strings"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // backupURLCredentials matches stored FoundationDB backup credentials.

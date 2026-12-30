@@ -5,7 +5,7 @@ import (
 	"encoding/hex"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // advanceMutationCheckpoint advances the repair checkpoint of write inside tr

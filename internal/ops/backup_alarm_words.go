@@ -1,6 +1,6 @@
 package ops
 
-import "goodkind.io/tack/internal/config"
+import "goodkind.io/tack/core/config"
 
 // backupStalenessAlarmSubject identifies the check and the host.
 func backupStalenessAlarmSubject(host string) string {

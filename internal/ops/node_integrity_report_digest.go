@@ -10,8 +10,8 @@ import (
 	"log/slog"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // repairReportContent is the encoding of the input for computing the report

@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 func loggedRepairError(ctx context.Context, message string, cause error) error {

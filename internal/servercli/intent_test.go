@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
 )
 
 type failingSeedOutbox struct {

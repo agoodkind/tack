@@ -7,8 +7,8 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain"
 )
 
 // authorization records whether a membership check passed during this call.

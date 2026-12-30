@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // pass also revalidates an unchanged record when its parent or a reference

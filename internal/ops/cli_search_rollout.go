@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 const (

@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
 )
 
 func TestNewEnvRejectsInvalidTiDBDSN(t *testing.T) {

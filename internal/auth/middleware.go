@@ -8,11 +8,11 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/token"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/token"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // TokenValidator is the minimal interface the middleware needs.

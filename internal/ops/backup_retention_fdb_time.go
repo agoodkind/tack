@@ -9,8 +9,8 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // retentionFDBRetainedVersion uses the native timestamp conversion and verifies

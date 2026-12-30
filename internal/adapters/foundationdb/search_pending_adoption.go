@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // adoptPendingWrite reads the exact per-node key written by deployed releases.

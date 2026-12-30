@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func bootstrapOrg(

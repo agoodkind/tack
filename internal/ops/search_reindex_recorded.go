@@ -4,10 +4,10 @@ import (
 	"context"
 	"fmt"
 
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 // replacementInProgressCode is the error code for a reindex run that does not

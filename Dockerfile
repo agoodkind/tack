@@ -19,6 +19,7 @@ RUN set -eux \
 
 WORKDIR /src
 COPY go.mod go.sum ./
+COPY core/go.mod core/go.sum ./core/
 RUN go mod download
 COPY . .
 
@@ -28,10 +29,10 @@ ARG TAG=dev
 ARG DIRTY=false
 RUN CGO_ENABLED=1 go build -tags fdb -trimpath \
     -ldflags="-s -w \
-        -X goodkind.io/tack/internal/version.commit=${COMMIT} \
-        -X goodkind.io/tack/internal/version.buildTime=${BUILD_TIME} \
-        -X goodkind.io/tack/internal/version.tag=${TAG} \
-        -X goodkind.io/tack/internal/version.dirty=${DIRTY} \
+        -X goodkind.io/tack/core/version.commit=${COMMIT} \
+        -X goodkind.io/tack/core/version.buildTime=${BUILD_TIME} \
+        -X goodkind.io/tack/core/version.tag=${TAG} \
+        -X goodkind.io/tack/core/version.dirty=${DIRTY} \
         -X goodkind.io/gklog/version.Commit=${COMMIT} \
         -X goodkind.io/gklog/version.Dirty=${DIRTY} \
         -X goodkind.io/gklog/version.BuildTime=${BUILD_TIME}" \

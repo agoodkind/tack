@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/auditintent"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // ErrMissingMutationContext reports a missing or invalid audit operation for a database write.

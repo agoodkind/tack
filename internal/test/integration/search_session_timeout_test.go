@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/moby/moby/client"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/internal/testenv"
 )

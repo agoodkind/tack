@@ -10,8 +10,8 @@ import (
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // openSearchProbeTimeout bounds one readiness request.

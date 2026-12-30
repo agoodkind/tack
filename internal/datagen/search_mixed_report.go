@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // Verify returns an error for each correctness check that the run failed. It returns nil when

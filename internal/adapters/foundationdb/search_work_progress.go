@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // CompletePage commits the page checkpoint and any owed replacement copy

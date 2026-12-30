@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/testenv"
 )
 

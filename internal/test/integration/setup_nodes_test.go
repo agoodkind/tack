@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/service"
 )
 
 // createTestProject creates a workspace and a project under env's org and

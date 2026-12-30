@@ -10,11 +10,11 @@ import (
 	"strings"
 	"time"
 
+	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/clock"
 )
 
 // auditOutboxCountPage bounds one FoundationDB outbox read while counting.
