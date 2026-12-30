@@ -13,12 +13,10 @@ import (
 	"goodkind.io/tack/internal/telemetry"
 )
 
-// Delete removes a node and its indexes and relationships in one
-// transaction. When search work is enabled, the same transaction also
-// schedules retirement of the node's pages. It records each node at the
-// other end of a removed relationship with one blind write and no search
-// read, and it schedules one access work item for the deleted node. That
-// work item schedules access work for at most 100 recorded nodes per slice.
+// Delete removes a node, its indexes, and its relationships using bounded
+// FoundationDB transactions. When the node has more than maxDeleteEdgePage
+// relationships in either direction, Delete drains excess edges in bounded
+// page transactions before clearing the node in a final transaction.
 func (s *NodeStore) Delete(ctx context.Context, orgID, nodeID uuid.UUID) (err error) {
 	defer telemetry.FDBOp(ctx, "store.node.delete")(&err)
 	changes, err := beginMutationAudit(ctx, orgID)
@@ -28,6 +26,11 @@ func (s *NodeStore) Delete(ctx context.Context, orgID, nodeID uuid.UUID) (err er
 
 	current, err := s.Get(ctx, orgID, nodeID)
 	if err != nil || current == nil {
+		return err
+	}
+
+	deleter := NewNodeDeleteStore(s)
+	if err := deleter.drainNodeEdges(ctx, orgID, nodeID, changes); err != nil {
 		return err
 	}
 
@@ -67,6 +70,57 @@ func (s *NodeStore) Delete(ctx context.Context, orgID, nodeID uuid.UUID) (err er
 	changes.finish(ctx)
 
 	return nil
+}
+
+// drainNodeEdges clears incoming and outgoing edges in bounded page
+// transactions until at most maxDeleteEdgePage remain in each direction.
+func (s *NodeDeleteStore) drainNodeEdges(
+	ctx context.Context,
+	orgID uuid.UUID,
+	nodeID uuid.UUID,
+	changes *mutationAudit,
+) error {
+	for {
+		drained := false
+		err := runNodeMutation(
+			ctx,
+			s.nodes.db,
+			"node.delete_drain_edges",
+			func(tr fdb.Transaction) error {
+				changes.startAttempt()
+				incoming, readErr := readDeleteEdges(ctx, tr, orgID, nodeID, "", true)
+				if readErr != nil {
+					return readErr
+				}
+
+				outgoing, readErr := readDeleteEdges(ctx, tr, orgID, nodeID, "", false)
+				if readErr != nil {
+					return readErr
+				}
+
+				if len(incoming) <= maxDeleteEdgePage && len(outgoing) <= maxDeleteEdgePage {
+					return nil
+				}
+
+				drained = true
+				page := make([]deleteEdge, 0, maxDeleteEdgePage+maxDeleteEdgePage)
+				page = append(page, incoming[:min(len(incoming), maxDeleteEdgePage)]...)
+				page = append(page, outgoing[:min(len(outgoing), maxDeleteEdgePage)]...)
+				if clearErr := s.clearDeleteEdges(ctx, tr, orgID, page, changes); clearErr != nil {
+					return clearErr
+				}
+
+				return changes.append(ctx, tr)
+			},
+		)
+		if err != nil {
+			return err
+		}
+
+		if !drained {
+			return nil
+		}
+	}
 }
 
 // clearNode clears the records, indexes, references, and relationships of

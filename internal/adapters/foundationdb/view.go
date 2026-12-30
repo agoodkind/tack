@@ -90,46 +90,31 @@ func (s *ViewStore) Resolve(
 	return result, nil
 }
 
-// List scans the view key space for (OrgID, NodeType) and applies PropFilters
-// in-memory. Primary indexed scans (ByProperty, BySourceRelation, ByTargetRelation)
-// narrow the candidate set before the view fetch.
+// List scans matching views across bounded page transactions and applies
+// PropFilters and time bounds in-memory.
 func (s *ViewStore) List(
 	ctx context.Context,
 	q node.NodeListQuery,
 ) (out []*node.NodeView, err error) {
 	defer telemetry.FDBOp(ctx, "store.view.list")(&err)
-	views, err := s.scanCandidates(ctx, q)
+	err = s.forEachViewBatch(
+		ctx,
+		q,
+		func(v *node.NodeView) bool {
+			out = append(out, v)
+
+			return q.Limit <= 0 || len(out) < q.Limit
+		},
+	)
 	if err != nil {
 		return nil, err
-	}
-
-	// Post-scan filters.
-	out = views[:0]
-	for _, v := range views {
-		if !matchPropFilters(v, q.PropFilters) {
-			continue
-		}
-
-		if q.CreatedAfter != nil && v.CreatedAt.Before(*q.CreatedAfter) {
-			continue
-		}
-
-		if q.CreatedBefore != nil && v.CreatedAt.After(*q.CreatedBefore) {
-			continue
-		}
-
-		out = append(out, v)
-		if q.Limit > 0 && len(out) >= q.Limit {
-			break
-		}
 	}
 
 	return out, nil
 }
 
-// Stream is List with a channel. For now it materializes the full list and
-// pumps it on a goroutine; batched/chunked streaming can be layered on later
-// when callers need it.
+// Stream reads matching views across bounded page transactions and sends each
+// matching view on the returned channel as pages load.
 func (s *ViewStore) Stream(
 	ctx context.Context,
 	q node.NodeListQuery,
@@ -157,18 +142,24 @@ func (s *ViewStore) Stream(
 			slog.String("org_id", q.OrgID.String()),
 			slog.String("node_type", q.NodeType),
 		)
-		views, err := s.List(ctx, q)
-		if err != nil {
-			ch <- node.NodeStreamResult{Err: err}
-			return
-		}
+		sent := 0
+		err := s.forEachViewBatch(
+			ctx,
+			q,
+			func(v *node.NodeView) bool {
+				select {
+				case <-ctx.Done():
+					return false
+				case ch <- node.NodeStreamResult{View: v, Err: nil}:
+					sent++
 
-		for _, v := range views {
-			select {
-			case <-ctx.Done():
-				return
-			case ch <- node.NodeStreamResult{View: v}:
-			}
+					return q.Limit <= 0 || sent < q.Limit
+				}
+			},
+		)
+		if err != nil {
+			ch <- node.NodeStreamResult{View: nil, Err: err}
+			return
 		}
 	}()
 

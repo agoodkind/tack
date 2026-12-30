@@ -169,11 +169,11 @@ func exportedEdgeExpectations(
 	exported repairExportDocument,
 	snapshot node.MutationSnapshot,
 ) ([]node.RelationshipExpectation, []node.IncomingRelationshipExpectation, error) {
-	if snapshot.IncomingOverflow {
+	if snapshot.IncomingOverflow || snapshot.OutgoingOverflow {
 		return nil, nil, repairExportRefused(
 			ctx,
 			entry,
-			"the node has more incoming edges than one snapshot reads",
+			"the node has more edges than one snapshot reads",
 			domain.ErrFailedPrecondition,
 		)
 	}
