@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/clock"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 func restoreQueryFixture(t *testing.T, fixture *queryFixture, cluster string) {

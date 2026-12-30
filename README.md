@@ -58,7 +58,7 @@ isolation until later.
 - [docs/runbooks/](docs/runbooks/) contains recovery and operational procedures.
 - [Run search acceptance tests](docs/runbooks/search.md) provides native runner
   setup, process and cluster checks, and fixture cleanup instructions.
-- Read [keys.go](internal/adapters/foundationdb/keys.go) for FDB keys,
+- Read [keys.go](adapters/foundationdb/keys.go) for FDB keys,
   [adapters/tidb/migration/migrations/](adapters/tidb/migration/migrations/) for SQL schema,
   [config.go](internal/config/config.go) for configuration, and
   [docker-compose.yml](docker-compose.yml) for the stack.

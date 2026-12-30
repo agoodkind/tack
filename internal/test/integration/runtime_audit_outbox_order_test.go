@@ -10,11 +10,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/twmb/franz-go/pkg/kgo"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"

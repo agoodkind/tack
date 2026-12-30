@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/telemetry"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/clispec"
 )
 

@@ -8,7 +8,7 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 )
 
 const (
@@ -16,7 +16,7 @@ const (
 	// restores the keys under the test prefix.
 	prefixCopyTimeout = 5 * time.Second
 	// outboxKeyFamily matches the operator outbox key family in
-	// internal/adapters/foundationdb/keys.go.
+	// adapters/foundationdb/keys.go.
 	outboxKeyFamily = "ops_outbox"
 )
 

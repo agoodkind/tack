@@ -9,12 +9,12 @@ import (
 	"testing"
 	"time"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"
 )

@@ -8,10 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // createSeedNode writes the node id of typeKey with slug and name under

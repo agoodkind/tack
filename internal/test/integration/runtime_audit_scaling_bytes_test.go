@@ -13,13 +13,13 @@ import (
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	audit "goodkind.io/tack/adapters/kafka"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/testenv"
 )
 
 // readReceiptFamilies lists the FoundationDB key families of terminal read
-// receipts and their cleanup index. internal/adapters/foundationdb/keys.go
+// receipts and their cleanup index. adapters/foundationdb/keys.go
 // defines them.
 var readReceiptFamilies = []string{"audit_read_receipt", "audit_read_cleanup"}
 

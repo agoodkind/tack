@@ -19,7 +19,7 @@ import (
 // ends a slice.
 //
 // The store writes the whole node, every property included, as one JSON
-// value at one key (internal/adapters/foundationdb/node_update.go:88-94), and
+// value at one key (adapters/foundationdb/node_update.go:88-94), and
 // the content reader reads every property from that value
 // (node_content_snapshot.go:67-79). FoundationDB refuses a value above
 // 100,000 bytes (error 2103). 32 pages at 4096 bytes with a 1024-byte overlap
