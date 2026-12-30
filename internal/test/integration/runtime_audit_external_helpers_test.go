@@ -14,9 +14,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
@@ -166,7 +166,7 @@ func runOpsCommandIn(
 	var output bytes.Buffer
 	factory.Out = &output
 	factory.Err = &output
-	originalOutbox := auditadapter.NewTiDBOutbox(pool)
+	originalOutbox := tidbaudit.NewTiDBOutbox(pool)
 	factory.SetAuditOutbox(originalOutbox)
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)

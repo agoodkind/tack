@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // corruptIndexedAccess rewrites the access object of every active page of

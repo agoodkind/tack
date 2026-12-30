@@ -12,10 +12,10 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -190,7 +190,7 @@ func runReaderErrorCommand(
 	stdout, stderr, logs := &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{}
 	factory := cli.System(&cfg)
 	factory.Out, factory.Err = stdout, stderr
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(ledger.admin))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(ledger.admin))
 	root := nodeAuditCommandRoot(factory)
 	root.SetContext(t.Context())
 	root.SetArgs(

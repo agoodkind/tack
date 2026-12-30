@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/testenv"
 )
 

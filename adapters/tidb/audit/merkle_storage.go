@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sync/atomic"
+	"time"
 
 	"github.com/google/uuid"
 	coreaudit "goodkind.io/tack/core/audit"
@@ -16,7 +17,18 @@ const notarizerHeads = `
 	  FROM audit.chain_heads ORDER BY org_id, shard
 `
 
-func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
+// NewTiDBNotarizer loads the signing key for periodic ledger checkpoints.
+//
+// The caller owns the pool and starts the notarizer.
+//
+// Example:
+//
+//	NotarizerConfig{SigningKeyPath: "audit-signing.pem", Period: time.Minute}
+func NewTiDBNotarizer(pool *sql.DB, cfg NotarizerConfig) (*Notarizer, error) {
+	if cfg.Period <= 0 {
+		cfg.Period = time.Minute
+	}
+
 	key, keyID, err := coreaudit.LoadEd25519Key(cfg.SigningKeyPath)
 	if err != nil {
 		slog.Error("audit.notarizer.key_failed", slog.String("err", err.Error()))
@@ -29,7 +41,7 @@ func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
 		signer:  key,
 		keyID:   keyID,
 		host:    cfg.SigningHost,
-		period:  cfg.NotarizerPeriod,
+		period:  cfg.Period,
 		stop:    make(chan struct{}),
 		stopped: make(chan struct{}),
 		lastAt:  atomic.Int64{},

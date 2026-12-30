@@ -30,6 +30,7 @@ require (
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
 	goodkind.io/tack/adapters/mcp v0.0.0
 	goodkind.io/tack/adapters/opensearch v0.0.0
+	goodkind.io/tack/adapters/tidb v0.0.0
 	goodkind.io/tack/core v0.0.0
 	goodkind.io/tack/testenv v0.0.0
 )
@@ -116,6 +117,8 @@ require (
 replace goodkind.io/tack/adapters/mcp => ./adapters/mcp
 
 replace goodkind.io/tack/adapters/opensearch => ./adapters/opensearch
+
+replace goodkind.io/tack/adapters/tidb => ./adapters/tidb
 
 replace goodkind.io/tack/core => ./core
 

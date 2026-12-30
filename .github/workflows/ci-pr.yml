@@ -46,6 +46,17 @@ jobs:
       cgo: false
       timeout_minutes: 10
 
+  tidb:
+    name: TiDB
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: adapters/tidb
+      go_version_file: adapters/tidb/go.mod
+      job_layout: single
+      cgo: false
+      timeout_minutes: 10
+
   mcp:
     name: MCP
     uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main

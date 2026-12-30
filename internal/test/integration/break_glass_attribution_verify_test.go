@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -31,7 +31,7 @@ func requireVerifiedBundle(
 ) {
 	t.Helper()
 	readerPool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
-	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
+	reader, err := tidbaudit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}

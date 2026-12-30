@@ -8,10 +8,10 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
@@ -71,7 +71,7 @@ func TestRuntimeAuditLegacyOutboxRecords(t *testing.T) {
 					if _, err := admin.ExecContext(
 						t.Context(),
 						"INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)",
-						audit.TiDBOutboxGroup(row.OrgID, 0),
+						tidbaudit.TiDBOutboxGroup(row.OrgID, 0),
 						row.EventID[:],
 						[]byte(row.Value),
 					); err != nil {

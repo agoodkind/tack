@@ -9,10 +9,10 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	search "goodkind.io/tack/adapters/opensearch"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -109,7 +109,7 @@ func runOpsSearchVerify(t *testing.T, cfg *config.Config) (string, error) {
 	var output bytes.Buffer
 	factory.Out = &output
 	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

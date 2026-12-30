@@ -7,7 +7,7 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/adapters/accounts"
+	"goodkind.io/tack/adapters/tidb/accounts"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )

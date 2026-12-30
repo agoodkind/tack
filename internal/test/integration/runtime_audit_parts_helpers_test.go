@@ -9,10 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )
 
@@ -33,7 +35,7 @@ type partsPipeline struct {
 	brokers string
 	ledger  string
 	admin   *sql.DB
-	reader  *auditadapter.Reader
+	reader  *tidbaudit.Reader
 }
 
 // newPartsPipeline creates a unique topic and consumer group and opens
@@ -43,7 +45,7 @@ func newPartsPipeline(t *testing.T) partsPipeline {
 	tidbDSN := tidbtest.Engine.TiDB(t)
 	admin := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	readerPool := tidbtest.Engine.TiDBPool(t, tidbDSN)
-	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
+	reader, err := tidbaudit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}
@@ -70,7 +72,7 @@ func (p partsPipeline) stack() runtimeAuditStack {
 // group and registers cleanup.
 func (p partsPipeline) startConsumer(t *testing.T) *auditadapter.Consumer {
 	t.Helper()
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
 			Brokers:      []string{p.brokers},
@@ -110,7 +112,7 @@ func (p partsPipeline) startRelay(
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := auditadapter.NewTiDBRelay(
+	relay, err := tidbaudit.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

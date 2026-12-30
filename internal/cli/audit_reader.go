@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 )
 
 // OpenAuditReader connects with the configured TiDB ledger reader role.
@@ -21,7 +21,7 @@ import (
 //		return err
 //	}
 //	defer reader.Close()
-func (f *Factory) OpenAuditReader(ctx context.Context) (*audit.Reader, error) {
+func (f *Factory) OpenAuditReader(ctx context.Context) (*tidbaudit.Reader, error) {
 	reader, err := openTiDBReader(ctx, f.Cfg.AuditReaderDSN)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.reader_open_failed", slog.Any("err", err))
@@ -32,7 +32,7 @@ func (f *Factory) OpenAuditReader(ctx context.Context) (*audit.Reader, error) {
 	return reader, nil
 }
 
-func openTiDBReader(ctx context.Context, dsn string) (*audit.Reader, error) {
+func openTiDBReader(ctx context.Context, dsn string) (*tidbaudit.Reader, error) {
 	pool, err := tidb.NewPool(ctx, dsn)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.tidb_reader_unavailable", slog.Any("err", err))
@@ -40,7 +40,7 @@ func openTiDBReader(ctx context.Context, dsn string) (*audit.Reader, error) {
 		return nil, fmt.Errorf("open TiDB reader pool: %w", err)
 	}
 
-	reader, err := audit.NewTiDBReader(ctx, pool)
+	reader, err := tidbaudit.NewTiDBReader(ctx, pool)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.tidb_reader_open_failed", slog.Any("err", err))
 

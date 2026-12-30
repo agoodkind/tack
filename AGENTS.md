@@ -73,7 +73,7 @@ this file.
 | For | Read |
 | --- | --- |
 | FDB key families | `internal/adapters/foundationdb/keys.go` |
-| SQL schema (auth + audit only) | `internal/adapters/tidb/migration/migrations/*.sql` |
+| SQL schema (auth + audit only) | [TiDB migrations](adapters/tidb/migration/migrations/) |
 | Server config and every env var | `internal/config/config.go` |
 | The running stack and its services | `docker-compose.yml` |
 | Ops commands | `./server ops help` (`internal/ops`) |

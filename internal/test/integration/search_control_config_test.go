@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/testenv"
 )
 

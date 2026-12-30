@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/testenv"
 )
@@ -90,7 +90,7 @@ func runOpsDeployVerifyArgs(
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	defer factory.CloseAuditOutbox()
 	root := searchCommandRoot(factory)
 	root.SetContext(t.Context())

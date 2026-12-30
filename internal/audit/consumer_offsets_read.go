@@ -8,75 +8,11 @@ import (
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
-	coreaudit "goodkind.io/tack/core/audit"
 )
 
 // latestOffsetTimestamp asks ListOffsets for the offset after the last record
 // of a partition, the high-water mark.
 const latestOffsetTimestamp = -1
-
-// ConsumerOffsets reads every committed consumer offset through the ledger
-// reader. The consumer writes each row in the transaction that appends the
-// batch. Every record before a row's committed offset is in the ledger or in
-// the dead-letter table.
-func (r *Reader) ConsumerOffsets(ctx context.Context) ([]coreaudit.ConsumerOffset, error) {
-	if !r.configured() {
-		return nil, fmt.Errorf("audit reader not configured")
-	}
-
-	rows, err := r.queryLedger(
-		ctx,
-		`
-		SELECT consumer_group, topic, partition, "offset", updated_at
-		  FROM audit.consumer_offsets
-		 ORDER BY consumer_group, topic, partition
-	`,
-	)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer_offsets.read_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return nil, fmt.Errorf("read consumer offsets: %w", err)
-	}
-	defer rows.Close()
-	offsets := make([]coreaudit.ConsumerOffset, 0)
-
-	for rows.Next() {
-		var row coreaudit.ConsumerOffset
-		if err := rows.Scan(
-			&row.Group,
-			&row.Topic,
-			&row.Partition,
-			&row.Offset,
-			&row.UpdatedAt,
-		); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"audit.consumer_offsets.scan_failed",
-				slog.String("err", err.Error()),
-			)
-
-			return nil, fmt.Errorf("scan consumer offset: %w", err)
-		}
-
-		offsets = append(offsets, row)
-	}
-
-	if err := rows.Err(); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.consumer_offsets.rows_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return nil, fmt.Errorf("read consumer offset rows: %w", err)
-	}
-
-	return offsets, nil
-}
 
 // TopicHighWaterMarks returns the high-water mark of every partition of topic,
 // read from the brokers with one metadata request and one ListOffsets request.

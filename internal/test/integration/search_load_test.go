@@ -11,10 +11,10 @@ import (
 
 	"github.com/spf13/cobra"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
@@ -207,7 +207,7 @@ func runSearchLoadCommand(t *testing.T, cfg *config.Config, flags ...string) ([]
 	factory := cli.System(&cfgCopy)
 	factory.Out = &output
 	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)

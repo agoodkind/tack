@@ -131,9 +131,19 @@ func (c *Consumer) projectBatch(
 	}
 
 	if err := c.store.ProjectBatch(ctx, partition, batch); err != nil {
-		return logAuditStorageFailure(
+		slog.ErrorContext(
 			ctx,
-			fmt.Errorf("project audit batch %s/%d: %w", partition.Topic, partition.Partition, err),
+			"audit.projection_failed",
+			slog.String("topic", partition.Topic),
+			slog.Int("partition", int(partition.Partition)),
+			slog.String("err", fmt.Sprintf("%T", err)),
+		)
+
+		return fmt.Errorf(
+			"project audit batch %s/%d: %w",
+			partition.Topic,
+			partition.Partition,
+			err,
 		)
 	}
 

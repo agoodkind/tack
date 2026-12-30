@@ -7,11 +7,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const (
@@ -81,7 +81,7 @@ func outboxTokenUsed(t *testing.T, server *publicServer, requestID string) audit
 // tokenUsedRows returns the auth.token_used rows for requestID in orgID.
 func tokenUsedRows(
 	t *testing.T,
-	reader *auditadapter.Reader,
+	reader *tidbaudit.Reader,
 	orgID uuid.UUID,
 	requestID string,
 ) []audit.Row {

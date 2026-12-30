@@ -10,10 +10,10 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"
@@ -235,7 +235,7 @@ func runSearchSettingsCommand(
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	root := integration.SearchCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

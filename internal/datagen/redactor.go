@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/core/config"
 )
 
@@ -27,7 +27,7 @@ func actorRedactorFor(cfg *config.Config) ActorRedactor {
 			)
 		}
 
-		reader, err := auditadapter.NewTiDBReader(ctx, readerPool)
+		reader, err := tidbaudit.NewTiDBReader(ctx, readerPool)
 		if err != nil {
 			_ = readerPool.Close()
 
@@ -48,7 +48,7 @@ func actorRedactorFor(cfg *config.Config) ActorRedactor {
 			)
 		}
 
-		redactor, err := auditadapter.NewTiDBRedactor(ctx, redactorPool)
+		redactor, err := tidbaudit.NewTiDBRedactor(ctx, redactorPool)
 		if err != nil {
 			_ = redactorPool.Close()
 
@@ -56,7 +56,7 @@ func actorRedactorFor(cfg *config.Config) ActorRedactor {
 		}
 		defer redactor.Close()
 
-		redaction, err := auditadapter.RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
+		redaction, err := tidbaudit.RedactActorInOrg(ctx, reader, redactor, orgID, actorID)
 		if err != nil {
 			return audit.ActorRedaction{}, loggedError(ctx, "qa datagen: redact actor", err)
 		}

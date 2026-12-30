@@ -28,7 +28,7 @@ var (
 // Example:
 //
 //	TopicPartition{Topic: "audit.events.v1", Partition: 3}
-func (c *tiDBDeliveryStore) ProjectBatch(
+func (c *DeliveryStore) ProjectBatch(
 	ctx context.Context,
 	partition coreaudit.TopicPartition,
 	records []coreaudit.DeliveryRecord,
@@ -47,7 +47,7 @@ func (c *tiDBDeliveryStore) ProjectBatch(
 	}
 }
 
-func (c *tiDBDeliveryStore) projectTiDBBatchOnce(
+func (c *DeliveryStore) projectTiDBBatchOnce(
 	ctx context.Context,
 	partition coreaudit.TopicPartition,
 	records []coreaudit.DeliveryRecord,

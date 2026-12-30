@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/adapters/tidb"
 )
 
 //go:embed testdata/auth_token_outbox_rows.sql

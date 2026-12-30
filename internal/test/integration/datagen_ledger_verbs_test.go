@@ -9,10 +9,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/testenv"
@@ -79,7 +81,7 @@ func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.ledger-verbs-test-" + uuid.NewString()[:8]
 	cfg.DatagenAllowTarget = "local"
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		ctx,
 		auditadapter.ConsumerConfig{
 			Brokers:      []string{brokers},
@@ -172,7 +174,7 @@ func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *sql.DB) datage
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetContext(t.Context())
@@ -204,7 +206,7 @@ func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *sql.DB) datage
 		t.Fatalf("seed verification = %+v", verification)
 	}
 	readerPool := tidbtest.Engine.TiDBPool(t, cfg.AuditReaderDSN)
-	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
+	reader, err := tidbaudit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open audit reader: %v", err)
 	}

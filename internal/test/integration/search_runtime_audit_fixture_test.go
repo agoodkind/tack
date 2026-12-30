@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 
 	search "goodkind.io/tack/adapters/opensearch"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"
@@ -36,7 +36,7 @@ const (
 type sessionAuditFixture struct {
 	parentEdgeFixture
 	ledger       publicLedger
-	redactor     *auditadapter.Redactor
+	redactor     *tidbaudit.Redactor
 	redactorPool *sql.DB
 }
 

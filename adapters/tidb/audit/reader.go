@@ -1,4 +1,4 @@
-// Package audit implements the TiDB ledger and Kafka transport.
+// Package audit implements the TiDB audit ledger.
 package audit
 
 import (
