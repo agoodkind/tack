@@ -38,10 +38,11 @@ func (e unavailableError) Unwrap() []error {
 	return []error{searchdomain.ErrEngineUnavailable, e.err}
 }
 
-// engineCause wraps err as [searchdomain.ErrEngineUnavailable] when a connection
-// fails with connection refused, the response status is in [unavailableStatuses],
-// [proxyFailed] returns true, or the request times out.
-// It returns err unchanged otherwise. It logs each HTTP 429 rejection once.
+// engineCause wraps err as [searchdomain.ErrEngineUnavailable] when a
+// connection fails with connection refused, the response status is in
+// [unavailableStatuses], [proxyFailed] returns true, or the request times
+// out. It returns err unchanged otherwise. It logs each HTTP 429 rejection
+// once.
 func engineCause(ctx context.Context, response *opensearch.Response, err error) error {
 	refused := errors.Is(err, syscall.ECONNREFUSED)
 	rejected := response != nil && slices.Contains(unavailableStatuses, response.StatusCode)
@@ -64,9 +65,10 @@ func proxyFailed(response *opensearch.Response, err error) bool {
 		errors.Is(err, opensearch.ErrJSONUnmarshalBody)
 }
 
-// engineTimedOut reports whether err ended an engine request at the client's per-attempt
-// timeout or at the deadline of ctx. A canceled ctx means the caller stopped waiting, and
-// engineTimedOut returns false for it.
+// engineTimedOut reports whether err ended an engine request at the
+// client's per-attempt timeout or at the deadline of ctx. A canceled ctx
+// means the caller stopped waiting, and engineTimedOut returns false for
+// it.
 func engineTimedOut(ctx context.Context, err error) bool {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		return false
@@ -78,13 +80,12 @@ func engineTimedOut(ctx context.Context, err error) bool {
 		(errors.As(err, &netError) && netError.Timeout())
 }
 
-// logEngineRejection logs search.engine.rejected at Error level with the error text, HTTP status,
-// and OpenSearch error type. The error type is empty unless the response body contains a structured
-// OpenSearch error.
+// logEngineRejection logs search.engine.rejected at Error level with the
+// error text, HTTP status, and OpenSearch error type. The error type is
+// empty unless the response body contains a structured OpenSearch error.
 func logEngineRejection(ctx context.Context, status int, err error) {
 	errorType := ""
-	var structured *opensearch.StructError
-	if errors.As(err, &structured) {
+	if structured, ok := errors.AsType[*opensearch.StructError](err); ok {
 		errorType = structured.Err.Type
 	}
 

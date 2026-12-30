@@ -247,7 +247,8 @@ func encodeBulkLines[Header bulkLine, Body bulkBody](
 		return nil, wrapped
 	}
 
-	encoded := make([]byte, 0, len(first)+len(second)+2)
+	const newlineCount = 2
+	encoded := make([]byte, 0, len(first)+len(second)+newlineCount)
 	encoded = append(encoded, first...)
 	encoded = append(encoded, '\n')
 	encoded = append(encoded, second...)

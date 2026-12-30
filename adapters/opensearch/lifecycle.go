@@ -23,6 +23,7 @@ func (e loggedModelError) Unwrap() error { return e.err }
 
 func isLoggedModelError(err error) bool {
 	var logged loggedModelError
+
 	return errors.As(err, &logged)
 }
 
@@ -32,7 +33,7 @@ func checkMLResponse(ctx context.Context, response *opensearch.Response, err err
 	}
 
 	if response == nil {
-		return fmt.Errorf("OpenSearch returned no ML response")
+		return errOpenSearchReturnedNoMLResponse
 	}
 
 	if response.IsError() {
@@ -94,11 +95,13 @@ func (a *Adapter) findPinnedModel(ctx context.Context) (string, error) {
 		}
 
 		if modelID != "" {
-			return "", fmt.Errorf(
-				"multiple registered OpenSearch models match %s with bundle SHA-256 %s",
-				PinnedModel.Name,
-				PinnedModel.BundleDigest,
-			)
+			return "", &searchError{
+				message: fmt.Sprintf(
+					"multiple registered OpenSearch models match %s with bundle SHA-256 %s",
+					PinnedModel.Name,
+					PinnedModel.BundleDigest,
+				),
+			}
 		}
 
 		modelID = hit.ID
@@ -154,7 +157,7 @@ func (a *Adapter) registerPinnedModel(ctx context.Context) (string, error) {
 	}
 
 	if started.TaskID == "" {
-		return "", fmt.Errorf("register pinned OpenSearch model: task ID is empty")
+		return "", errRegisterPinnedOpenSearchModelTaskIDIsEmpty
 	}
 
 	return a.waitModelTask(ctx, started.TaskID)
@@ -196,7 +199,9 @@ func (a *Adapter) startDeploy(ctx context.Context, modelID string) (string, erro
 	}
 
 	if started.TaskID == "" {
-		return "", fmt.Errorf("deploy OpenSearch model %s: task ID is empty", modelID)
+		return "", &searchError{
+			message: fmt.Sprintf("deploy OpenSearch model %s: task ID is empty", modelID),
+		}
 	}
 
 	return started.TaskID, nil
@@ -210,12 +215,14 @@ func (a *Adapter) waitDeploy(ctx context.Context, modelID, taskID string) error 
 	}
 
 	if deployedID != modelID {
-		return fmt.Errorf(
-			"deploy OpenSearch model %s: task %s returned model %s",
-			modelID,
-			taskID,
-			deployedID,
-		)
+		return &searchError{
+			message: fmt.Sprintf(
+				"deploy OpenSearch model %s: task %s returned model %s",
+				modelID,
+				taskID,
+				deployedID,
+			),
+		}
 	}
 
 	telemetry.L(ctx).DebugContext(
@@ -284,7 +291,12 @@ func (a *Adapter) waitModelTask(ctx context.Context, taskID string) (string, err
 		switch modelTaskState(task.State) {
 		case modelTaskCompleted:
 			if task.ModelID == "" {
-				return "", fmt.Errorf("OpenSearch ML task %s completed without a model ID", taskID)
+				return "", &searchError{
+					message: fmt.Sprintf(
+						"OpenSearch ML task %s completed without a model ID",
+						taskID,
+					),
+				}
 			}
 
 			return task.ModelID, nil

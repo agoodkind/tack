@@ -17,6 +17,7 @@ import (
 // in its connection lifecycle and routing events.
 type endpointObserver struct {
 	opensearchtransport.BaseConnectionObserver
+
 	mutex     sync.Mutex
 	endpoints map[string]struct{}
 }
@@ -29,23 +30,6 @@ func newEndpointObserver() *endpointObserver {
 		mutex:                  sync.Mutex{},
 		endpoints:              map[string]struct{}{},
 	}
-}
-
-func (o *endpointObserver) record(endpoint string) {
-	if endpoint == "" {
-		return
-	}
-
-	o.mutex.Lock()
-	defer o.mutex.Unlock()
-	o.endpoints[endpoint] = struct{}{}
-}
-
-func (o *endpointObserver) snapshot() []string {
-	o.mutex.Lock()
-	defer o.mutex.Unlock()
-
-	return slices.Collect(maps.Keys(o.endpoints))
 }
 
 func (o *endpointObserver) OnPromote(
@@ -119,9 +103,31 @@ func (o *endpointObserver) OnAddressRewrite(event opensearchtransport.AddressRew
 	o.record(event.RewrittenURL)
 }
 
+func (o *endpointObserver) record(endpoint string) {
+	if endpoint == "" {
+		return
+	}
+
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+	o.endpoints[endpoint] = struct{}{}
+}
+
+func (o *endpointObserver) snapshot() []string {
+	o.mutex.Lock()
+	defer o.mutex.Unlock()
+
+	return slices.Collect(maps.Keys(o.endpoints))
+}
+
 // Endpoints returns, in sorted order, every endpoint that any of the three
-// clients' connection pool metrics list or their shared observer events report.
-// An observer event can report an endpoint before a client sends a request to it.
+// clients' connection pool metrics list or their shared observer events
+// report.
+//
+// An observer event can report an endpoint before a client sends a request
+// to it.
+//
+//	[]string{"https://search:9200"}
 func (a *Adapter) Endpoints(ctx context.Context) ([]string, error) {
 	endpoints := map[string]struct{}{}
 
@@ -160,10 +166,12 @@ func addPoolEndpoints(
 	for _, connection := range metrics.Connections {
 		metric, isMetric := connection.(opensearchtransport.ConnectionMetric)
 		if !isMetric {
-			wrapped := fmt.Errorf(
-				"OpenSearch client reported connection metric type %T",
-				connection,
-			)
+			wrapped := &searchError{
+				message: fmt.Sprintf(
+					"OpenSearch client reported connection metric type %T",
+					connection,
+				),
+			}
 			telemetry.L(ctx).ErrorContext(
 				ctx,
 				"search.client.metrics_invalid",

@@ -28,12 +28,16 @@ var PinnedModel = ModelInfo{
 	BundleDigest:    "08879b93faf4a92506a44e150f47bbc4" + "cadc9a2f083350c4dc79434738303047",
 	TokenizerDigest: "ea725c60b9022a7a" + "491ffc348b5622a" + "199853c806d625f6" + "73d0e2ebf1c3b5312",
 	Algorithm:       "sparse",
-	BundleBytes:     554924400,
+	BundleBytes:     pinnedBundleBytes,
 	RuntimeBytes:    0,
 }
 
-// Provision reuses the registered pinned pretrained model when one exists and
-// registers the model when none exists. It then deploys and verifies the model.
+// Provision reuses the registered pinned pretrained model when one exists
+// and registers the model when none exists.
+//
+// It then deploys and verifies the model.
+//
+//	ModelInfo{}
 func (a *Adapter) Provision(ctx context.Context) (ModelInfo, error) {
 	modelID, err := a.findPinnedModel(ctx)
 	if err == nil && modelID == "" {
@@ -66,3 +70,5 @@ func (a *Adapter) Provision(ctx context.Context) (ModelInfo, error) {
 
 	return model, nil
 }
+
+const pinnedBundleBytes = 554924400

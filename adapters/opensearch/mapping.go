@@ -10,9 +10,10 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// IndexSpec sets the model, mapping version, and shard layout of one physical
-// search index. OpenSearch cannot change the model, mapping version, primary
-// count, or routing shard count after it creates the index.
+// IndexSpec sets the model, mapping version, and shard layout of one
+// physical search index. OpenSearch cannot change the model, mapping
+// version, primary count, or routing shard count after it creates the
+// index.
 type IndexSpec struct {
 	Model          ModelInfo
 	MappingVersion string
@@ -28,7 +29,8 @@ type IndexInfo struct {
 	TokenizerSHA256 string
 }
 
-// MappingVersion mismatches require a full index replacement through ops search reindex.
+// MappingVersion mismatches require a full index replacement through ops
+// search reindex.
 const MappingVersion = "2"
 
 // approvedSplitTargets lists the primary shard counts a native split may
@@ -99,8 +101,11 @@ type indexSettingsBody struct {
 }
 
 // Validate checks the model identity, mapping version, and shard settings
-// before index creation. It returns one joined error that lists every failed
-// check.
+// before index creation.
+//
+// It returns one joined error that lists every failed check.
+//
+//	IndexSpec{}
 func (s IndexSpec) Validate(ctx context.Context) error {
 	problems := s.problems()
 	if len(problems) == 0 {
@@ -122,49 +127,57 @@ func (s IndexSpec) Validate(ctx context.Context) error {
 func (s IndexSpec) problems() []error {
 	var problems []error
 	if s.Model.ID == "" {
-		problems = append(problems, errors.New("search index requires a registered model ID"))
+		problems = append(problems, errSearchIndexRequiresARegisteredModelID)
 	}
 
 	if s.Model.Name != PinnedModel.Name || s.Model.Version != PinnedModel.Version {
 		problems = append(
 			problems,
-			fmt.Errorf(
-				"search index model %s version %s is not the pinned model",
-				s.Model.Name,
-				s.Model.Version,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"search index model %s version %s is not the pinned model",
+					s.Model.Name,
+					s.Model.Version,
+				),
+			},
 		)
 	}
 
 	if s.Model.TokenizerDigest != PinnedModel.TokenizerDigest {
 		problems = append(
 			problems,
-			fmt.Errorf(
-				"search index tokenizer SHA-256 %q is not the pinned tokenizer",
-				s.Model.TokenizerDigest,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"search index tokenizer SHA-256 %q is not the pinned tokenizer",
+					s.Model.TokenizerDigest,
+				),
+			},
 		)
 	}
 
 	if s.MappingVersion == "" {
-		problems = append(problems, errors.New("search index requires a mapping version"))
+		problems = append(problems, errSearchIndexRequiresAMappingVersion)
 	}
 
 	if s.Replicas < 0 {
 		problems = append(
 			problems,
-			fmt.Errorf("search index replicas %d must be nonnegative", s.Replicas),
+			&searchError{
+				message: fmt.Sprintf("search index replicas %d must be nonnegative", s.Replicas),
+			},
 		)
 	}
 
 	if s.Primaries <= 0 || s.RoutingShards <= 0 {
 		problems = append(
 			problems,
-			fmt.Errorf(
-				"search index primary shards %d and routing shards %d must be positive",
-				s.Primaries,
-				s.RoutingShards,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"search index primary shards %d and routing shards %d must be positive",
+					s.Primaries,
+					s.RoutingShards,
+				),
+			},
 		)
 
 		return problems
@@ -173,11 +186,13 @@ func (s IndexSpec) problems() []error {
 	if s.RoutingShards%s.Primaries != 0 {
 		problems = append(
 			problems,
-			fmt.Errorf(
-				"search index routing shards %d must be divisible by primary shards %d",
-				s.RoutingShards,
-				s.Primaries,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"search index routing shards %d must be divisible by primary shards %d",
+					s.RoutingShards,
+					s.Primaries,
+				),
+			},
 		)
 	}
 
@@ -185,11 +200,13 @@ func (s IndexSpec) problems() []error {
 		if s.RoutingShards%target != 0 {
 			problems = append(
 				problems,
-				fmt.Errorf(
-					"search index routing shards %d must be divisible by approved split target %d",
-					s.RoutingShards,
-					target,
-				),
+				&searchError{
+					message: fmt.Sprintf(
+						"search index routing shards %d must be divisible by approved split target %d",
+						s.RoutingShards,
+						target,
+					),
+				},
 			)
 		}
 	}

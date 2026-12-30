@@ -23,8 +23,11 @@ type ClusterSettingValues struct {
 	Defaults   string
 }
 
-// Effective selects transient, persistent, then defaults. OpenSearch omits
-// the default when a cluster override exists.
+// Effective selects transient, persistent, then defaults.
+//
+// OpenSearch omits the default when a cluster override exists.
+//
+//	"100"
 func (values ClusterSettingValues) Effective() string {
 	if values.Transient != "" {
 		return values.Transient
@@ -70,17 +73,20 @@ func (sections clusterSettingsSections) values(
 		Defaults:   selectValue(sections.Defaults),
 	}
 	if values.Effective() == "" {
-		return ClusterSettingValues{}, fmt.Errorf(
-			"OpenSearch cluster settings do not report a value for %s",
-			setting,
-		)
+		return ClusterSettingValues{}, &searchError{
+			message: "OpenSearch cluster settings do not report a value for " + setting,
+		}
 	}
 
 	return values, nil
 }
 
 // Settings reads only the point-in-time limit and ML heap threshold with
-// defaults. Explicit nested filter paths match OpenSearch's nested response.
+// defaults.
+//
+// Explicit nested filter paths match OpenSearch's nested response.
+//
+//	ClusterSettings{}
 func (a *Adapter) Settings(ctx context.Context) (ClusterSettings, error) {
 	includeDefaults := true
 	response, err := a.api.Cluster.GetSettings(
@@ -89,15 +95,13 @@ func (a *Adapter) Settings(ctx context.Context) (ClusterSettings, error) {
 			Header: nil,
 			Params: &opensearchapi.ClusterGetSettingsParams{
 				TimeoutParams: opensearchapi.TimeoutParams{},
-				DebugParams: opensearchapi.DebugParams{
-					FilterPath: []string{
-						"persistent." + pointInTimeLimitSetting,
-						"transient." + pointInTimeLimitSetting,
-						"defaults." + pointInTimeLimitSetting,
-						"persistent." + mlHeapThresholdSetting,
-						"transient." + mlHeapThresholdSetting,
-						"defaults." + mlHeapThresholdSetting,
-					},
+				FilterPath: []string{
+					"persistent." + pointInTimeLimitSetting,
+					"transient." + pointInTimeLimitSetting,
+					"defaults." + pointInTimeLimitSetting,
+					"persistent." + mlHeapThresholdSetting,
+					"transient." + mlHeapThresholdSetting,
+					"defaults." + mlHeapThresholdSetting,
 				},
 				FlatSettings:    nil,
 				IncludeDefaults: &includeDefaults,
@@ -113,7 +117,7 @@ func (a *Adapter) Settings(ctx context.Context) (ClusterSettings, error) {
 		return ClusterSettings{}, clusterSettingsFailure(
 			ctx,
 			"empty",
-			fmt.Errorf("OpenSearch returned an empty cluster settings response"),
+			errOpenSearchReturnedAnEmptyClusterSettingsResponse,
 		)
 	}
 

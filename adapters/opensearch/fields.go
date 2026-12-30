@@ -23,7 +23,13 @@ func compareAccessField(actualJSON, expectedJSON json.RawMessage) []error {
 	if actual.Dynamic != expected.Dynamic {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("access dynamic setting is %q, want %q", actual.Dynamic, expected.Dynamic),
+			&searchError{
+				message: fmt.Sprintf(
+					"access dynamic setting is %q, want %q",
+					actual.Dynamic,
+					expected.Dynamic,
+				),
+			},
 		)
 	}
 
@@ -31,19 +37,24 @@ func compareAccessField(actualJSON, expectedJSON json.RawMessage) []error {
 		if actual.Fields[key] != expected.Fields[key] {
 			mismatches = append(
 				mismatches,
-				fmt.Errorf(
-					"access field %s has type %q, want %q",
-					key,
-					actual.Fields[key].Type,
-					expected.Fields[key].Type,
-				),
+				&searchError{
+					message: fmt.Sprintf(
+						"access field %s has type %q, want %q",
+						key,
+						actual.Fields[key].Type,
+						expected.Fields[key].Type,
+					),
+				},
 			)
 		}
 	}
 
 	for _, key := range slices.Sorted(maps.Keys(actual.Fields)) {
 		if _, declared := expected.Fields[key]; !declared {
-			mismatches = append(mismatches, fmt.Errorf("access field %s is not declared", key))
+			mismatches = append(
+				mismatches,
+				&searchError{message: fmt.Sprintf("access field %s is not declared", key)},
+			)
 		}
 	}
 
@@ -77,7 +88,14 @@ func compareSemanticField(actualJSON, expectedJSON json.RawMessage) []error {
 		if value.actual != value.expected {
 			mismatches = append(
 				mismatches,
-				fmt.Errorf("semantic %s is %q, want %q", value.name, value.actual, value.expected),
+				&searchError{
+					message: fmt.Sprintf(
+						"semantic %s is %q, want %q",
+						value.name,
+						value.actual,
+						value.expected,
+					),
+				},
 			)
 		}
 	}
@@ -85,29 +103,39 @@ func compareSemanticField(actualJSON, expectedJSON json.RawMessage) []error {
 	if actual.SparseEncodingConfig != expected.SparseEncodingConfig {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"semantic sparse encoding is %+v, want %+v",
-				actual.SparseEncodingConfig,
-				expected.SparseEncodingConfig,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"semantic sparse encoding is %+v, want %+v",
+					actual.SparseEncodingConfig,
+					expected.SparseEncodingConfig,
+				),
+			},
 		)
 	}
 
 	if actual.SkipExistingEmbedding != expected.SkipExistingEmbedding {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"semantic skip_existing_embedding is %t, want %t",
-				actual.SkipExistingEmbedding,
-				expected.SkipExistingEmbedding,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"semantic skip_existing_embedding is %t, want %t",
+					actual.SkipExistingEmbedding,
+					expected.SkipExistingEmbedding,
+				),
+			},
 		)
 	}
 
 	if !slices.Equal(actual.Chunking, expected.Chunking) {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("semantic chunking is %+v, want %+v", actual.Chunking, expected.Chunking),
+			&searchError{
+				message: fmt.Sprintf(
+					"semantic chunking is %+v, want %+v",
+					actual.Chunking,
+					expected.Chunking,
+				),
+			},
 		)
 	}
 
@@ -126,7 +154,11 @@ func compareScalarField(actualJSON, expectedJSON json.RawMessage) []error {
 	}
 
 	if actual != expected {
-		return []error{fmt.Errorf("field type is %q, want %q", actual.Type, expected.Type)}
+		return []error{
+			&searchError{
+				message: fmt.Sprintf("field type is %q, want %q", actual.Type, expected.Type),
+			},
+		}
 	}
 
 	return nil

@@ -39,8 +39,11 @@ type rankResponse struct {
 	} `json:"hits"`
 }
 
-// Read returns the next raw batch after the exact sort position. An empty
-// batch is the only engine exhaustion signal.
+// Read returns the next raw batch after the exact sort position.
+//
+// An empty batch is the only engine exhaustion signal.
+//
+//	Snapshot{}
 func (r *QueryRanker) Read(
 	ctx context.Context,
 	query searchdomain.Query,
@@ -85,11 +88,7 @@ func (r *QueryRanker) Read(
 	}
 
 	if response == nil {
-		return none, rankFailure(
-			ctx,
-			snapshot.Index,
-			errors.New("OpenSearch returned no search response"),
-		)
+		return none, rankFailure(ctx, snapshot.Index, errOpenSearchReturnedNoSearchResponse)
 	}
 
 	if response.IsError() {
@@ -100,14 +99,24 @@ func (r *QueryRanker) Read(
 		return none, rankFailure(
 			ctx,
 			snapshot.Index,
-			fmt.Errorf(
-				"search timed out %t with %d failed shards",
-				decoded.TimedOut,
-				decoded.Shards.Failed,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"search timed out %t with %d failed shards",
+					decoded.TimedOut,
+					decoded.Shards.Failed,
+				),
+			},
 		)
 	}
 
+	return decoded.batch(ctx, snapshot)
+}
+
+func (decoded *rankResponse) batch(
+	ctx context.Context,
+	snapshot searchdomain.Snapshot,
+) (searchdomain.RankBatch, error) {
+	var none searchdomain.RankBatch
 	batch := searchdomain.RankBatch{
 		Hits:  make([]searchdomain.RankHit, 0, len(decoded.Hits.Hits)),
 		PITID: snapshot.PITID,
@@ -131,7 +140,13 @@ func (r *QueryRanker) Read(
 			return none, rankFailure(
 				ctx,
 				snapshot.Index,
-				fmt.Errorf("page match for node %s has invalid sort values %s", nodeID, hit.Sort),
+				&searchError{
+					message: fmt.Sprintf(
+						"page match for node %s has invalid sort values %s",
+						nodeID,
+						hit.Sort,
+					),
+				},
 			)
 		}
 

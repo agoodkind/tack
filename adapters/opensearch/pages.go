@@ -11,23 +11,26 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// Put writes one complete page at its FoundationDB generation. It validates
-// page_text, then reads the stored page in each index. It returns
-// ErrObsoleteWrite for a retired page or a stored generation above the write
-// generation. It skips pages at the write generation and otherwise indexes
-// with if_seq_no and if_primary_term from the read. When intent.Pending is
-// non-nil, Put returns ErrPageWritePending for an absent page in
-// intent.Pending.Index without sending a write request to that index.
-// Put writes the mirror after the target accepts the page and returns the
-// total encoded request length in bytes. Each failed index request returns
-// a PageWriteError that identifies its physical index.
+// Put writes one complete page at its FoundationDB generation.
+//
+// It validates page_text, then reads the stored page in each index. It
+// returns ErrObsoleteWrite for a retired page or a stored generation above
+// the write generation. It skips pages at the write generation and
+// otherwise indexes with if_seq_no and if_primary_term from the read. When
+// intent.Pending is non-nil, Put returns ErrPageWritePending for an absent
+// page in intent.Pending.Index without sending a write request to that
+// index. Put writes the mirror after the target accepts the page and
+// returns the total encoded request length in bytes. Each failed index
+// request returns a PageWriteError that identifies its physical index.
+//
+//	1
 func (a *Adapter) Put(ctx context.Context, intent searchdomain.WriteIntent) (int, error) {
 	if intent.Work.Target == "" {
 		return 0, pageWriteFailure(
 			ctx,
 			"search.page.target_missing",
 			intent.Work,
-			errors.New("page write requires a serving index"),
+			errPageWriteRequiresAServingIndex,
 		)
 	}
 
@@ -60,6 +63,7 @@ func (a *Adapter) putPage(ctx context.Context, intent searchdomain.WriteIntent) 
 	_, written, err := a.writeGuarded(ctx, intent.Work.Target, []guardedPage{page}, staleRefused)
 	if err != nil {
 		failure := pageWriteFailure(ctx, "search.page.write_failed", intent.Work, err)
+
 		return written, &searchdomain.PageWriteError{Index: intent.Work.Target, Err: failure}
 	}
 
@@ -67,8 +71,12 @@ func (a *Adapter) putPage(ctx context.Context, intent searchdomain.WriteIntent) 
 }
 
 // UpdateAccess changes only search_generation and access on the current
-// pages of the target and the mirror index. It sends no page_text and needs
-// no deployed model. It returns the length of the prefix both accepted.
+// pages of the target and the mirror index.
+//
+// It sends no page_text and needs no deployed model. It returns the length
+// of the prefix both accepted.
+//
+//	1
 func (a *Adapter) UpdateAccess(ctx context.Context, intent searchdomain.AccessIntent) (int, error) {
 	accepted, err := a.updateAccessIn(ctx, intent.Work, intent)
 	if err != nil || intent.Work.Mirror == "" {
@@ -107,9 +115,12 @@ func (a *Adapter) updateAccessIn(
 }
 
 // Retire replaces each obsolete page with a text-free retired record at the
-// work generation in the target and the mirror index. A page stored at a
-// higher generation stays unchanged and counts as accepted. It returns the
-// length of the prefix both accepted.
+// work generation in the target and the mirror index.
+//
+// A page stored at a higher generation stays unchanged and counts as
+// accepted. It returns the length of the prefix both accepted.
+//
+//	1
 func (a *Adapter) Retire(ctx context.Context, intent searchdomain.RetirementIntent) (int, error) {
 	accepted, err := a.retireIn(ctx, intent.Work, intent.Documents)
 	if err != nil || intent.Work.Mirror == "" {
@@ -153,10 +164,15 @@ func (a *Adapter) retireIn(
 // Mirror cleared.
 func mirrorWork(work searchdomain.Work) searchdomain.Work {
 	work.Target, work.Mirror = work.Mirror, ""
+
 	return work
 }
 
 // Refresh makes every completed write in index searchable.
+//
+// The request selects a physical index by name.
+//
+//	"pages-v1"
 func (a *Adapter) Refresh(ctx context.Context, index string) error {
 	response, err := a.api.Indices.Refresh(
 		ctx,
@@ -175,11 +191,13 @@ func (a *Adapter) Refresh(ctx context.Context, index string) error {
 	}
 
 	if response.Inspect().Response != nil && response.Inspect().Response.IsError() {
-		wrapped := fmt.Errorf(
-			"refresh OpenSearch index %s: %s",
-			index,
-			response.Inspect().Response.String(),
-		)
+		wrapped := &searchError{
+			message: fmt.Sprintf(
+				"refresh OpenSearch index %s: %s",
+				index,
+				response.Inspect().Response.String(),
+			),
+		}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.index.refresh_rejected",
@@ -210,7 +228,7 @@ func pageWriteFailure(ctx context.Context, event string, work searchdomain.Work,
 		ctx,
 		event,
 		slog.String("err", wrapped.Error()),
-		slog.String("node_id", work.NodeID.String()),
+		slog.String(nodeIDField, work.NodeID.String()),
 		slog.String("class", string(work.Class)),
 		slog.Int64("generation", work.Generation),
 		slog.String("index", work.Target),

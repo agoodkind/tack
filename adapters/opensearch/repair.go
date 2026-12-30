@@ -16,7 +16,8 @@ import (
 // deployTaskType is the ML Commons task type of a model deploy.
 const deployTaskType = "DEPLOY_MODEL"
 
-// Task activity must depend on updates because creation time does not indicate ongoing work.
+// Task activity must depend on updates because creation time does not
+// indicate ongoing work.
 const taskUpdateField = "last_update_time"
 
 var _ searchdomain.ModelRepairEngine = (*Adapter)(nil)
@@ -42,8 +43,12 @@ type taskCountResult struct {
 	} `json:"hits"`
 }
 
-// ModelDeployment reads the model that index maps, the model record, and the
-// number of its deploy tasks in CREATED or RUNNING.
+// ModelDeployment reads the model that index maps, the model record, and
+// the number of its deploy tasks in CREATED or RUNNING.
+//
+// The physical index determines which model to inspect.
+//
+//	"pages-v1"
 func (a *Adapter) ModelDeployment(
 	ctx context.Context,
 	index string,
@@ -56,7 +61,7 @@ func (a *Adapter) ModelDeployment(
 	}
 
 	if info.ModelID == "" {
-		wrapped := fmt.Errorf("index %s maps no model ID", index)
+		wrapped := &searchError{message: fmt.Sprintf("index %s maps no model ID", index)}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.model.mapping_model_absent",
@@ -85,14 +90,21 @@ func (a *Adapter) ModelDeployment(
 	}, nil
 }
 
-// StartModelDeploy starts one deploy of modelID with no node IDs and returns
-// its task ID.
+// StartModelDeploy starts one deploy of modelID with no node IDs and
+// returns its task ID.
+//
+// The returned task identifier tracks the deployment.
+//
+//	"task-1"
 func (a *Adapter) StartModelDeploy(ctx context.Context, modelID string) (string, error) {
 	return a.startDeploy(ctx, modelID)
 }
 
-// WaitModelDeploy waits for the deploy task taskID of modelID to end. A task
-// that ends in any state other than COMPLETED returns an error.
+// WaitModelDeploy waits for the deploy task taskID of modelID to end.
+//
+// A task that ends in any state other than COMPLETED returns an error.
+//
+//	"model-1"
 func (a *Adapter) WaitModelDeploy(ctx context.Context, modelID, taskID string) error {
 	return a.waitDeploy(ctx, modelID, taskID)
 }
@@ -140,7 +152,8 @@ func (a *Adapter) activeDeployTasks(
 	return result.Hits.Total.Value, nil
 }
 
-// Timestamp comparisons must use the Unix milliseconds stored in `last_update_time`.
+// Timestamp comparisons must use the Unix milliseconds stored in
+// `last_update_time`.
 type taskUpdateRange struct {
 	After int64 `json:"gt"`
 }

@@ -62,7 +62,7 @@ type modelTaskRequest struct{ taskID string }
 
 func (request modelTaskRequest) GetRequest(method string) (*http.Request, error) {
 	if request.taskID == "" {
-		return nil, fmt.Errorf("ML task ID is empty")
+		return nil, errMLTaskIDIsEmpty
 	}
 
 	result, err := http.NewRequestWithContext(
@@ -82,7 +82,7 @@ type modelDeployRequest struct{ modelID string }
 
 func (request modelDeployRequest) GetRequest(method string) (*http.Request, error) {
 	if request.modelID == "" {
-		return nil, fmt.Errorf("ML model ID is empty")
+		return nil, errMLModelIDIsEmpty
 	}
 
 	result, err := http.NewRequestWithContext(
@@ -102,7 +102,7 @@ type modelGetRequest struct{ modelID string }
 
 func (request modelGetRequest) GetRequest(method string) (*http.Request, error) {
 	if request.modelID == "" {
-		return nil, fmt.Errorf("ML model ID is empty")
+		return nil, errMLModelIDIsEmpty
 	}
 
 	result, err := http.NewRequestWithContext(
@@ -122,7 +122,7 @@ type modelProfileRequest struct{ modelID string }
 
 func (request modelProfileRequest) GetRequest(method string) (*http.Request, error) {
 	if request.modelID == "" {
-		return nil, fmt.Errorf("ML model ID is empty")
+		return nil, errMLModelIDIsEmpty
 	}
 
 	result, err := http.NewRequestWithContext(
@@ -185,9 +185,13 @@ type modelProfile struct {
 	} `json:"nodes"`
 }
 
-// MarshalModelSearchBody encodes the pinned model lookup. ML Commons maps
-// the model name as analyzed text with an exact name.keyword subfield. The
-// query excludes model chunk documents that include chunk_number.
+// MarshalModelSearchBody encodes the pinned model lookup.
+//
+// ML Commons maps the model name as analyzed text with an exact
+// name.keyword subfield. The query excludes model chunk documents that
+// include chunk_number.
+//
+//	{"query": {}}
 func MarshalModelSearchBody() ([]byte, error) {
 	type termQuery struct {
 		Name string `json:"name.keyword"`
@@ -220,7 +224,7 @@ func MarshalModelSearchBody() ([]byte, error) {
 			Size  int         `json:"size"`
 		}{
 			Query: query,
-			Size:  100,
+			Size:  modelSearchSize,
 		},
 	)
 	if err != nil {
@@ -229,3 +233,5 @@ func MarshalModelSearchBody() ([]byte, error) {
 
 	return body, nil
 }
+
+const modelSearchSize = 100

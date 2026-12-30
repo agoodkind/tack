@@ -14,9 +14,10 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// Adapter owns three official OpenSearch clients. The main client sends every
-// request except the query predict and point in time creation. A second client
-// sends the query predict. A third client creates points in time.
+// Adapter owns three official OpenSearch clients. The main client sends
+// every request except the query predict and point in time creation. A
+// second client sends the query predict. A third client creates points in
+// time.
 type Adapter struct {
 	client *opensearch.Client
 	api    *opensearchapi.Client
@@ -31,6 +32,10 @@ type Adapter struct {
 }
 
 // New constructs the official client after validating native settings.
+//
+// The client uses the configured search endpoint.
+//
+//	Config{Endpoint: "https://search:9200"}
 func New(ctx context.Context, cfg Config) (*Adapter, error) {
 	if err := cfg.Validate(ctx); err != nil {
 		wrapped := fmt.Errorf("create OpenSearch client: %w", err)
@@ -100,6 +105,10 @@ func New(ctx context.Context, cfg Config) (*Adapter, error) {
 }
 
 // Close stops the transport resources of all three official clients.
+//
+// A successful shutdown returns nil.
+//
+//	nil
 func (a *Adapter) Close(ctx context.Context) error {
 	if err := errors.Join(
 		a.client.Close(),
@@ -120,6 +129,10 @@ func (a *Adapter) Close(ctx context.Context) error {
 }
 
 // CreateIndex creates one strict native semantic index.
+//
+// The index name identifies the new physical index.
+//
+//	"pages-v1"
 func (a *Adapter) CreateIndex(ctx context.Context, index string, spec IndexSpec) error {
 	if err := spec.Validate(ctx); err != nil {
 		wrapped := fmt.Errorf("validate OpenSearch index %q: %w", index, err)
@@ -187,11 +200,13 @@ func (a *Adapter) CreateIndex(ctx context.Context, index string, spec IndexSpec)
 	}
 
 	if response.Inspect().Response != nil && response.Inspect().Response.IsError() {
-		wrapped := fmt.Errorf(
-			"create OpenSearch index %q: %s",
-			index,
-			response.Inspect().Response.String(),
-		)
+		wrapped := &searchError{
+			message: fmt.Sprintf(
+				"create OpenSearch index %q: %s",
+				index,
+				response.Inspect().Response.String(),
+			),
+		}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.index.create_rejected",
@@ -206,9 +221,13 @@ func (a *Adapter) CreateIndex(ctx context.Context, index string, spec IndexSpec)
 }
 
 // SetReplicas changes the replica count without changing mappings.
+//
+// The new count applies to the specified physical index.
+//
+//	2
 func (a *Adapter) SetReplicas(ctx context.Context, index string, replicas int) error {
 	if replicas < 0 {
-		wrapped := errors.New("OpenSearch replicas must be nonnegative")
+		wrapped := errOpenSearchReplicasMustBeNonnegative
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.replicas.invalid",
@@ -258,11 +277,13 @@ func (a *Adapter) SetReplicas(ctx context.Context, index string, replicas int) e
 	}
 
 	if response.Inspect().Response != nil && response.Inspect().Response.IsError() {
-		wrapped := fmt.Errorf(
-			"set OpenSearch replicas for %q: %s",
-			index,
-			response.Inspect().Response.String(),
-		)
+		wrapped := &searchError{
+			message: fmt.Sprintf(
+				"set OpenSearch replicas for %q: %s",
+				index,
+				response.Inspect().Response.String(),
+			),
+		}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.replicas.update_rejected",
@@ -277,6 +298,10 @@ func (a *Adapter) SetReplicas(ctx context.Context, index string, replicas int) e
 }
 
 // IndexInfo reads mapping metadata used by the verification command.
+//
+// The result identifies the mapping for the requested index.
+//
+//	IndexInfo{}
 func (a *Adapter) IndexInfo(ctx context.Context, index string) (IndexInfo, error) {
 	response, err := a.api.Indices.GetMapping(
 		ctx,
@@ -313,7 +338,7 @@ func (a *Adapter) IndexInfo(ctx context.Context, index string) (IndexInfo, error
 
 	entry, ok := indices[index]
 	if !ok {
-		wrapped := fmt.Errorf("OpenSearch mapping %q is absent", index)
+		wrapped := &searchError{message: fmt.Sprintf("OpenSearch mapping %q is absent", index)}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.mapping.absent",
@@ -347,6 +372,10 @@ func (a *Adapter) IndexInfo(ctx context.Context, index string) (IndexInfo, error
 }
 
 // Ping verifies the configured endpoint through the official client.
+//
+// A successful check returns nil.
+//
+//	nil
 func (a *Adapter) Ping(ctx context.Context) error {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, "/", nil)
 	if err != nil {
@@ -374,7 +403,7 @@ func (a *Adapter) Ping(ctx context.Context) error {
 
 	if response.StatusCode >= http.StatusBadRequest {
 		_ = response.Body.Close()
-		wrapped := fmt.Errorf("ping OpenSearch: status %s", response.Status)
+		wrapped := &searchError{message: "ping OpenSearch: status " + response.Status}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.ping.rejected",

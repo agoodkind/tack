@@ -22,7 +22,8 @@ const (
 )
 
 // Public request validation, index resolution and action filters run before
-// the PIT action. An error from an internal PIT update does not prove refusal.
+// the PIT action. An error from an internal PIT update does not prove
+// refusal.
 func snapshotEffectRefused(response *opensearch.Response, err error) bool {
 	if response == nil || !response.IsError() {
 		return false

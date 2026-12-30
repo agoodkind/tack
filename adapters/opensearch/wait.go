@@ -19,16 +19,16 @@ const (
 	deployFailedModelState = "DEPLOY_FAILED"
 )
 
-// waitDeployedRecord reads the record of modelID while its state is DEPLOYING
-// or DEPLOY_FAILED, until modelTaskWait ends. ML Commons marks a deploy task
-// COMPLETED before it writes the final state to the model record, and its
-// sync-up job can write DEPLOY_FAILED to the record while a slow deploy runs. A
-// read directly after the task can return either earlier state. Every other
-// state is final for this task and ends the wait. A poll that status 429 rejects
-// or that exceeds its request timeout does not end the wait, as in
-// waitModelTask. It returns an error when modelTaskWait ends. After a final
-// state, the caller verifies the record and rejects any state other than
-// DEPLOYED.
+// waitDeployedRecord reads the record of modelID while its state is
+// DEPLOYING or DEPLOY_FAILED, until modelTaskWait ends. ML Commons marks a
+// deploy task COMPLETED before it writes the final state to the model
+// record, and its sync-up job can write DEPLOY_FAILED to the record while a
+// slow deploy runs. A read directly after the task can return either
+// earlier state. Every other state is final for this task and ends the
+// wait. A poll that status 429 rejects or that exceeds its request timeout
+// does not end the wait, as in waitModelTask. It returns an error when
+// modelTaskWait ends. After a final state, the caller verifies the record
+// and rejects any state other than DEPLOYED.
 func (a *Adapter) waitDeployedRecord(ctx context.Context, modelID string) error {
 	window := time.NewTimer(modelTaskWait)
 	defer window.Stop()
@@ -75,12 +75,14 @@ func (a *Adapter) waitDeployedRecord(ctx context.Context, modelID string) error 
 			return loggedModelError{err: wrapped}
 		case <-window.C:
 			wait.Stop()
-			wrapped := fmt.Errorf(
-				"OpenSearch model %s record stayed in a waiting state for %s; last state %q",
-				modelID,
-				modelTaskWait,
-				state,
-			)
+			wrapped := &searchError{
+				message: fmt.Sprintf(
+					"OpenSearch model %s record stayed in a waiting state for %s; last state %q",
+					modelID,
+					modelTaskWait,
+					state,
+				),
+			}
 			telemetry.L(ctx).ErrorContext(
 				ctx,
 				"search.model.deployed_record_timeout",
@@ -94,8 +96,9 @@ func (a *Adapter) waitDeployedRecord(ctx context.Context, modelID string) error 
 	}
 }
 
-// pollRecordState reads the model state once. It returns false without an error
-// when status 429 rejects the read or the read exceeds its request timeout.
+// pollRecordState reads the model state once. It returns false without an
+// error when status 429 rejects the read or the read exceeds its request
+// timeout.
 func (a *Adapter) pollRecordState(ctx context.Context, modelID string) (string, bool, error) {
 	var model registeredModel
 	response, err := opensearch.Execute(

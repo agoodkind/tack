@@ -4,7 +4,6 @@ package search
 import (
 	"context"
 	"crypto/x509"
-	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -28,6 +27,10 @@ type Config struct {
 }
 
 // Validate rejects incomplete or insecure native search settings.
+//
+// The endpoint must use HTTPS.
+//
+//	Config{Endpoint: "https://search:9200"}
 func (c Config) Validate(ctx context.Context) error {
 	parsed, err := url.Parse(c.Endpoint)
 	if err != nil {
@@ -42,28 +45,28 @@ func (c Config) Validate(ctx context.Context) error {
 	}
 
 	if parsed.Scheme != "https" || parsed.Host == "" {
-		return errors.New("search endpoint must be one https URL")
+		return errInvalidSearchEndpoint
 	}
 
 	if strings.TrimSpace(c.Username) == "" || c.Password == "" {
-		return errors.New("search credentials are required")
+		return errSearchCredentialsAreRequired
 	}
 
 	if c.RequestTimeout <= 0 || c.MaxRetries < 0 {
-		return errors.New("search timeout and retries must be valid")
+		return errSearchTimeoutAndRetriesMustBeValid
 	}
 
 	pool := x509.NewCertPool()
 	if !pool.AppendCertsFromPEM([]byte(c.CA)) {
-		return errors.New("search CA is invalid")
+		return errSearchCAIsInvalid
 	}
 
 	return nil
 }
 
 // retryStatuses are the response statuses the official client retries.
-// OpenSearch returns 429 when the ML Commons memory circuit breaker rejects a
-// request because JVM heap use exceeds its threshold.
+// OpenSearch returns 429 when the ML Commons memory circuit breaker rejects
+// a request because JVM heap use exceeds its threshold.
 var retryStatuses = []int{
 	http.StatusTooManyRequests,
 	http.StatusBadGateway,
@@ -79,9 +82,12 @@ func retryBackoff(attempt int) time.Duration {
 }
 
 // ClientConfig returns the official client settings for this configuration.
+//
 // The client sends every request to the one configured endpoint and never
 // discovers other cluster members, because the environment's proxy selects
 // the OpenSearch node.
+//
+//	opensearch.Config{}
 func (c Config) ClientConfig(observer opensearchtransport.ConnectionObserver) opensearch.Config {
 	discoverNodesOnStart := false
 	pass := c.Password
@@ -109,12 +115,13 @@ func (c Config) ClientConfig(observer opensearchtransport.ConnectionObserver) op
 	}
 }
 
-// predictClientConfig returns ClientConfig settings with RequestTimeout set to zero and
-// EnableRetryOnTimeout set to false. The caller's deadline bounds the predict call.
-// With MaxRetries set to zero, the client makes one attempt and does not retry any status.
-// With a positive MaxRetries, the client retries responses with statuses in retryStatuses
-// up to MaxRetries times and waits retryBackoff between attempts. A timeout does not trigger
-// a retry.
+// predictClientConfig returns ClientConfig settings with RequestTimeout set
+// to zero and EnableRetryOnTimeout set to false. The caller's deadline
+// bounds the predict call. With MaxRetries set to zero, the client makes
+// one attempt and does not retry any status. With a positive MaxRetries,
+// the client retries responses with statuses in retryStatuses up to
+// MaxRetries times and waits retryBackoff between attempts. A timeout does
+// not trigger a retry.
 func (c Config) predictClientConfig(
 	observer opensearchtransport.ConnectionObserver,
 ) opensearch.Config {
