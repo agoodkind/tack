@@ -12,8 +12,12 @@ import (
 )
 
 // ModifyPlan sets computed values from migration status and rejects invalid
-// versions. It uses refreshed state for an installation already in state and
+// versions.
+//
+// It uses refreshed state for an installation already in state and
 // reads live status without --execute for a new installation.
+//
+//	{"version": 3}
 func (r *schemaResource) ModifyPlan(
 	ctx context.Context,
 	req resource.ModifyPlanRequest,
@@ -44,12 +48,12 @@ func (r *schemaResource) ModifyPlan(
 		slog.ErrorContext(
 			ctx,
 			"schema.plan_rejected",
-			slog.Int64("version", target),
+			slog.Int64(versionAttribute, target),
 			slog.Int64("applied_version", status.AppliedVersion),
 			slog.String("err", problem),
 		)
 		resp.Diagnostics.AddAttributeError(
-			path.Root("version"),
+			path.Root(versionAttribute),
 			"Invalid tack_schema version",
 			problem,
 		)
@@ -67,7 +71,7 @@ func (r *schemaResource) ModifyPlan(
 	if target != status.AppliedVersion {
 		planned.Pending = types.ListUnknown(migrationObjectType)
 		resp.Diagnostics.AddAttributeWarning(
-			path.Root("version"),
+			path.Root(versionAttribute),
 			"Pending Tack migrations",
 			fmt.Sprintf(
 				"Apply runs these migrations in %s from version %d through version %d:\n%s",

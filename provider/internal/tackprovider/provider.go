@@ -43,8 +43,11 @@ type providerData struct {
 	operatorFlags []string
 }
 
-// New returns the Tack provider factory and supplies version to OpenTofu as the
-// provider version.
+// New returns the Tack provider factory.
+//
+// OpenTofu reads the supplied version from the provider metadata.
+//
+//	"1.0.0"
 func New(version string) func() provider.Provider {
 	return func() provider.Provider {
 		return &tackProvider{version: version}
@@ -158,17 +161,26 @@ func nodeConfigs(
 ) (map[string]transport.NodeConfig, error) {
 	nodeModels := make(map[string]nodeModel, len(nodesValue.Elements()))
 	if diags := nodesValue.ElementsAs(ctx, &nodeModels, false); diags.HasError() {
-		return nil, fmt.Errorf("read the nodes argument: %s", diagnosticsText(diags))
+		slog.ErrorContext(ctx, "provider.nodes_decode_failed", slog.Any("err", errReadNodes))
+
+		return nil, fmt.Errorf("%w: %s", errReadNodes, diagnosticsText(diags))
 	}
 
 	nodes := make(map[string]transport.NodeConfig, len(nodeModels))
 	for name, model := range nodeModels {
 		if model.Endpoint.IsUnknown() || model.APIToken.IsUnknown() || model.Insecure.IsUnknown() ||
 			model.NodeName.IsUnknown() {
+			slog.ErrorContext(
+				ctx,
+				"provider.node_unknown",
+				slog.String("node", name),
+				slog.Any("err", errUnknownNode),
+			)
+
 			return nil, fmt.Errorf(
-				"the endpoint, api_token, insecure, and node_name arguments of node %q must be known "+
-					"when the provider runs Configure",
+				"the endpoint, api_token, insecure, and node_name arguments of node %q %w",
 				name,
+				errUnknownNode,
 			)
 		}
 
@@ -184,7 +196,11 @@ func nodeConfigs(
 }
 
 func (p *tackProvider) Resources(_ context.Context) []func() resource.Resource {
-	return []func() resource.Resource{newSchemaResource}
+	return []func() resource.Resource{
+		func() resource.Resource {
+			return &schemaResource{data: nil}
+		},
+	}
 }
 
 func (p *tackProvider) DataSources(_ context.Context) []func() datasource.DataSource {

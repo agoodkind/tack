@@ -31,10 +31,6 @@ var (
 	_ resource.ResourceWithModifyPlan  = (*schemaResource)(nil)
 )
 
-func newSchemaResource() resource.Resource {
-	return &schemaResource{data: nil}
-}
-
 func (r *schemaResource) Metadata(
 	_ context.Context,
 	req resource.MetadataRequest,
@@ -50,11 +46,11 @@ func (r *schemaResource) Schema(
 ) {
 	migrationObject := schema.NestedAttributeObject{
 		Attributes: map[string]schema.Attribute{
-			"version": schema.Int64Attribute{
+			versionAttribute: schema.Int64Attribute{
 				Computed:    true,
 				Description: "This value identifies the migration version.",
 			},
-			"name": schema.StringAttribute{
+			nameAttribute: schema.StringAttribute{
 				Computed:    true,
 				Description: "This value specifies the migration file name.",
 			},
@@ -93,7 +89,7 @@ func (r *schemaResource) Schema(
 				},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"version": schema.Int64Attribute{
+			versionAttribute: schema.Int64Attribute{
 				Required:    true,
 				Description: "This value sets the target migration version. Refresh sets version to the applied version.",
 				Validators:  []validator.Int64{int64validator.AtLeast(1)},
@@ -152,6 +148,7 @@ func (r *schemaResource) ImportState(
 	node, vmid, installDir, err := parseSchemaID(req.ID)
 	if err != nil {
 		resp.Diagnostics.AddError("Invalid import ID", err.Error())
+
 		return
 	}
 

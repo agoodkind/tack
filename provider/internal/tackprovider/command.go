@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -51,7 +52,7 @@ func statusArgv(target schemaTarget, operatorFlags []string) []string {
 		"json",
 	}
 
-	return append(argv, operatorFlags...)
+	return slices.Concat(argv, operatorFlags)
 }
 
 // applyArgv returns migrate --execute with --to version and --expect-from
@@ -99,8 +100,7 @@ func (data *providerData) runCommand(
 			slog.String("guest", target.guest.String()),
 			slog.String("err", err.Error()),
 		)
-		var unreachable *transport.UnreachableError
-		if errors.As(err, &unreachable) {
+		if _, unreachable := errors.AsType[*transport.UnreachableError](err); unreachable {
 			diags.AddError(
 				"Cannot contact the Tack guest",
 				fmt.Sprintf("The provider cannot run %s: %s", quoted, err.Error()),
@@ -118,7 +118,7 @@ func (data *providerData) runCommand(
 	}
 
 	if result.ExitCode != 0 {
-		err := fmt.Errorf("command exited with code %d", result.ExitCode)
+		err := fmt.Errorf("%w %d", errCommandExitedWithCode, result.ExitCode)
 		slog.ErrorContext(
 			ctx,
 			"schema.command_failed",

@@ -56,14 +56,11 @@ func decodeStatus(ctx context.Context, stdout []byte) (schemaStatus, error) {
 	}
 
 	if _, err := decoder.Token(); !errors.Is(err, io.EOF) {
-		return schemaStatus{}, fmt.Errorf(
-			"stdout contains additional data after the status document (%d bytes total)",
-			len(stdout),
-		)
+		return schemaStatus{}, fmt.Errorf("%w (%d bytes total)", errTrailingStatusData, len(stdout))
 	}
 
 	if envelope.Result == nil {
-		return schemaStatus{}, errors.New("the status document does not contain a result member")
+		return schemaStatus{}, errMissingResult
 	}
 
 	return *envelope.Result, nil
