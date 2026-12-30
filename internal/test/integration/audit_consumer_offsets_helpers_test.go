@@ -13,10 +13,10 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // produceAuditEvents records count read events through the production

@@ -10,10 +10,10 @@ import (
 	"strings"
 	"time"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )

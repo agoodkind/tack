@@ -21,13 +21,13 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/twmb/franz-go v1.22.5
-	github.com/twmb/franz-go/pkg/kfake v0.0.0-20260504210720-963be6fd5989
 	github.com/twmb/franz-go/pkg/kmsg v1.15.3
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
+	goodkind.io/tack/adapters/kafka v0.0.0
 	goodkind.io/tack/adapters/mcp v0.0.0
 	goodkind.io/tack/adapters/opensearch v0.0.0
 	goodkind.io/tack/adapters/tidb v0.0.0
@@ -113,6 +113,8 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 )
+
+replace goodkind.io/tack/adapters/kafka => ./adapters/kafka
 
 replace goodkind.io/tack/adapters/mcp => ./adapters/mcp
 

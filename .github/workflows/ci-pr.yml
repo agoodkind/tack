@@ -46,6 +46,17 @@ jobs:
       cgo: false
       timeout_minutes: 10
 
+  kafka:
+    name: Kafka
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: adapters/kafka
+      go_version_file: adapters/kafka/go.mod
+      job_layout: single
+      cgo: false
+      timeout_minutes: 10
+
   tidb:
     name: TiDB
     uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main

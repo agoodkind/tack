@@ -1,0 +1,42 @@
+batch_recorder.go:86:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+batch_recorder.go:30:6: variable name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+batch_recorder.go:60:4: continue with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+buffered_recorder_test.go:38:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+buffered_wait_test.go:27:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:101:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit consumer: yugabyte DSN required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:151:2: variable name 'c' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:170:3: variable name 'n' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:212:22: Magic number: 250, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:216:25: Magic number: 60, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:228:25: Magic number: 24, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:310:8: variable name 'fe' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:799:2: parameter name 'p' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:414:66: Magic number: 5, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:438:38: parameter name 'n' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:521:2: parameter name 'tp' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:510:4: continue with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:524:2: variable name 'tx' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:614:2: variable name 'pe' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:824:39: parameter name 'tx' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer.go:97:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit consumer: brokers required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer_fetches.go:36:6: variable name 'tp' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer_fetches.go:55:4: continue with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer_fetches.go:87:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer_fetches.go:95:19: Magic number: 2, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+consumer_startup.go:17:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+dlq_key.go:125:2: parameter name 'tx' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:109:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit kafka topic %s: reports no partitions\", k.topic)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:140:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit kafka topic %s partition %d: no leader\",\n\tk.topic,\n\tpartition.Partition,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:161:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit kafka topic %s partition %d: %d in-sync replicas, below the topic minimum of %d\",\n\tk.topic,\n\tpartition.Partition,\n\tlen(partition.ISR),\n\tminInSync,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:250:8: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit kafka topic %s: cluster reported no %s\",\n\tk.topic,\n\tminInSyncReplicasConfig,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:30:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_ready.go:61:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit kafka topic %s: cluster returned no metadata for it\", k.topic)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:208:20: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:222:1: godoc line is too long (84 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:274:6: variable name 'p' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:60:24: Magic number: 15, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:75:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit kafka: at least one broker required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:79:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit kafka: topic required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:89:22: Magic number: 5, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+kafka_recorder.go:96:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+relay_parts.go:157:1: godoc line is too long (84 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z

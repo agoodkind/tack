@@ -6,9 +6,9 @@ import (
 	"fmt"
 	"log/slog"
 
+	audit "goodkind.io/tack/adapters/kafka"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	coreaudit "goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/audit"
 )
 
 // NewTiDBConsumer resumes the Kafka projector from TiDB checkpoints.

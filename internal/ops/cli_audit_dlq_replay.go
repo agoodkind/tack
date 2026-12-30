@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"strings"
 
-	"goodkind.io/tack/internal/audit"
+	audit "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )
