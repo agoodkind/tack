@@ -21,26 +21,22 @@ var (
 	errPropertyIndexNameType  = errors.New("property index property name is not a string")
 )
 
-// ParentPropertyIndexPage reports one bounded page of legacy property indexes.
-// Removed counts parent_id keys that the page removes when write is true.
-// Next selects the following page, including pages without matching keys.
+// ParentPropertyIndexPage reports one bounded page of legacy property
+// indexes. Removed counts parent_id keys that the page removes when write is
+// true. Next selects the following page, including pages without matching
+// keys.
 type ParentPropertyIndexPage struct {
 	Removed int
 	Next    string
 }
 
-// RetireParentPropertyIndexes scans property indexes across every organization.
+// RetireParentPropertyIndexes scans property indexes across every
+// organization.
 //
-// It counts parent_id keys and clears them when write is true, including stale
-// values that the primary node and read view no longer store.
+// It counts parent_id keys and clears them when write is true, including
+// stale values that the primary node and read view no longer store.
 //
-// For example, a dry run starts with an empty cursor and reads the page counts:
-//
-//	page, err := store.RetireParentPropertyIndexes(ctx, "", false)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(page.Removed, page.Next)
+//   - A dry run can count 3 stale entries without clearing them.
 func (s *NodeStore) RetireParentPropertyIndexes(
 	ctx context.Context,
 	cursor string,
@@ -51,6 +47,43 @@ func (s *NodeStore) RetireParentPropertyIndexes(
 	page, operationErr := s.retireParentPropertyIndexes(ctx, cursor, write)
 
 	return page, operationErr
+}
+
+func legacyParentIndexKey(ctx context.Context, key fdb.Key) (bool, error) {
+	const operation = "decode property index key for parent retirement"
+	values, err := tuple.Unpack(stripPrefix(key))
+	if err != nil {
+		return false, nodeOperationFailure(ctx, operation, err)
+	}
+
+	if len(values) != parentPropertyIndexTupleSize {
+		return false, nodeOperationFailure(
+			ctx,
+			operation,
+			fmt.Errorf(
+				"got %d tuple elements, want %d: %w",
+				len(values),
+				parentPropertyIndexTupleSize,
+				errPropertyIndexTupleSize,
+			),
+		)
+	}
+
+	propertyName, isText := values[parentPropertyNamePosition].(string)
+	if !isText {
+		return false, nodeOperationFailure(
+			ctx,
+			operation,
+			fmt.Errorf(
+				"element %d has type %T: %w",
+				parentPropertyNamePosition,
+				values[parentPropertyNamePosition],
+				errPropertyIndexNameType,
+			),
+		)
+	}
+
+	return propertyName == legacyParentProperty, nil
 }
 
 func (s *NodeStore) retireParentPropertyIndexes(
@@ -104,41 +137,4 @@ func (s *NodeStore) retireParentPropertyIndexes(
 	}
 
 	return page, nil
-}
-
-func legacyParentIndexKey(ctx context.Context, key fdb.Key) (bool, error) {
-	const operation = "decode property index key for parent retirement"
-	values, err := tuple.Unpack(stripPrefix(key))
-	if err != nil {
-		return false, nodeOperationFailure(ctx, operation, err)
-	}
-
-	if len(values) != parentPropertyIndexTupleSize {
-		return false, nodeOperationFailure(
-			ctx,
-			operation,
-			fmt.Errorf(
-				"got %d tuple elements, want %d: %w",
-				len(values),
-				parentPropertyIndexTupleSize,
-				errPropertyIndexTupleSize,
-			),
-		)
-	}
-
-	propertyName, isText := values[parentPropertyNamePosition].(string)
-	if !isText {
-		return false, nodeOperationFailure(
-			ctx,
-			operation,
-			fmt.Errorf(
-				"element %d has type %T: %w",
-				parentPropertyNamePosition,
-				values[parentPropertyNamePosition],
-				errPropertyIndexNameType,
-			),
-		)
-	}
-
-	return propertyName == legacyParentProperty, nil
 }

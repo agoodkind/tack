@@ -10,9 +10,24 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
+func matchPropFilters(view *node.View, filters []node.PropertyMatch) bool {
+	for _, filter := range filters {
+		got, found := view.Props[filter.PropName]
+		if !found {
+			return false
+		}
+
+		if !bytes.Equal(got, filter.Value) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // forEachViewBatch steps through bounded readPageBatch transactions in key
-// order, delivering each matching view to emit until all pages finish or emit
-// returns false.
+// order, delivering each matching view to emit until all pages finish or
+// emit returns false.
 func (s *ViewStore) forEachViewBatch(
 	ctx context.Context,
 	query node.ListQuery,
@@ -55,19 +70,4 @@ func (s *ViewStore) forEachViewBatch(
 
 		begin = fdb.FirstGreaterThan(lastKey)
 	}
-}
-
-func matchPropFilters(view *node.View, filters []node.PropertyMatch) bool {
-	for _, filter := range filters {
-		got, found := view.Props[filter.PropName]
-		if !found {
-			return false
-		}
-
-		if !bytes.Equal(got, filter.Value) {
-			return false
-		}
-	}
-
-	return true
 }

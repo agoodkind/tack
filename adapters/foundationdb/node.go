@@ -27,8 +27,11 @@ type NodeStore struct {
 	sequenceLocks *sequenceLockSet
 }
 
-// NewNodeStore creates the node store. It schedules no search work until
-// [Stores.EnableSearchWork] runs.
+// NewNodeStore creates the node store.
+//
+// It schedules no search work until [Stores.EnableSearchWork] runs.
+//
+//   - A new store can save a node without scheduling search work.
 func NewNodeStore(db fdb.Database, source clock.Clock) *NodeStore {
 	return &NodeStore{
 		db:            db,
@@ -40,33 +43,59 @@ func NewNodeStore(db fdb.Database, source clock.Clock) *NodeStore {
 }
 
 // Get resolves the node by ID through its global resolution record.
-func (s *NodeStore) Get(ctx context.Context, orgID, nodeID uuid.UUID) (n *node.Node, err error) {
-	defer telemetry.FDBOp(ctx, "store.node.get")(&err)
+//
+// The caller must supply the organization that owns the node.
+//
+//   - A node in another organization returns nil.
+func (s *NodeStore) Get(ctx context.Context, orgID, nodeID uuid.UUID) (*node.Node, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node.get")(&operationErr)
+	n, operationErr := s.get(ctx, orgID, nodeID)
+
+	return n, operationErr
+}
+
+// Set stores a node and its view.
+//
+// When search work is enabled, the same transaction also schedules search
+// work for the node.
+//
+//   - A name change updates both the primary record and its view.
+func (s *NodeStore) Set(ctx context.Context, current *node.Node, view *node.View) error {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node.set")(&operationErr)
+	operationErr = s.set(ctx, current, view)
+
+	return operationErr
+}
+
+func (s *NodeStore) get(ctx context.Context, orgID, nodeID uuid.UUID) (*node.Node, error) {
+	var err error
 	var encoded []byte
 	err = runNodeReadTransaction(
 		ctx,
 		s.db,
 		"node.get",
-		func(tr fdb.Transaction) error {
-			resolveBytes, readErr := tr.Get(fdb.Key(nodeResolveKey(nodeID))).Get()
-			if readErr != nil || len(resolveBytes) == 0 {
+		func(transaction fdb.Transaction) error {
+			resolve, readErr := readResolution(ctx, transaction, nodeID)
+			if readErr != nil {
 				return readErr
 			}
 
-			var resolve node.Resolve
-			if decodeErr := json.Unmarshal(resolveBytes, &resolve); decodeErr != nil {
-				return fmt.Errorf("unmarshal resolve: %w", decodeErr)
-			}
+			if resolve == nil || resolve.OrgID != orgID {
+				encoded = nil
 
-			if resolve.OrgID != orgID {
 				return nil
 			}
 
-			encoded, readErr = tr.Get(
+			encoded, readErr = transaction.Get(
 				fdb.Key(nodeInstanceKey(orgID, resolve.NodeType, nodeID)),
 			).Get()
+			if readErr != nil {
+				return nodeOperationFailure(ctx, "read node "+nodeID.String(), readErr)
+			}
 
-			return readErr
+			return nil
 		},
 	)
 	if err != nil {
@@ -103,73 +132,4 @@ func (s *NodeStore) Get(ctx context.Context, orgID, nodeID uuid.UUID) (n *node.N
 	}
 
 	return &current, nil
-}
-
-// Set stores a node and its view. When search work is enabled, the same
-// transaction also schedules search work for the node.
-func (s *NodeStore) Set(ctx context.Context, current *node.Node, view *node.View) (err error) {
-	defer telemetry.FDBOp(ctx, "store.node.set")(&err)
-	changes, err := beginMutationAudit(ctx, current.OrgID)
-	if err != nil {
-		return err
-	}
-
-	err = runNodeMutation(
-		ctx,
-		s.db,
-		"set node "+current.ID.String(),
-		func(tr fdb.Transaction) error {
-			changes.startAttempt()
-			strict, err := s.fenceAttempt(ctx, tr, current.OrgID, current.ID)
-			if err != nil {
-				return err
-			}
-
-			source, err := tr.Get(
-				fdb.Key(nodeInstanceKey(current.OrgID, current.NodeType, current.ID)),
-			).Get()
-			if err != nil {
-				return searchReadFailure(ctx, "read node "+current.ID.String(), err)
-			}
-
-			encoded, err := writeNodeRecords(ctx, tr, current, view)
-			if err != nil {
-				return err
-			}
-
-			if err := checkStrictRecord(ctx, tr, strict, current); err != nil {
-				return err
-			}
-
-			if s.searchWork {
-				if _, err := scheduleSearchChange(
-					ctx,
-					tr,
-					s.clock.Now(),
-					current.OrgID,
-					current.ID,
-					searchChangeContent,
-				); err != nil {
-					return err
-				}
-			}
-
-			if err := changes.record(nodeTarget(current), source, encoded); err != nil {
-				return nodeOperationFailure(
-					ctx,
-					"record the change of node "+current.ID.String(),
-					err,
-				)
-			}
-
-			return changes.append(ctx, tr)
-		},
-	)
-	if err != nil {
-		return err
-	}
-
-	changes.finish(ctx)
-
-	return nil
 }

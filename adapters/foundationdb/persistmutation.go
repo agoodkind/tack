@@ -70,9 +70,8 @@ func checkMutationSchema(
 
 // writeMutation writes the records, property indexes, reference claims,
 // relationships, idempotency record, and search work for result inside
-// transaction.
-// It records the node change and each relationship change in changes and
-// returns the node record bytes that it wrote.
+// transaction. It records the node change and each relationship change in
+// changes and returns the node record bytes that it wrote.
 func (s *NodeStore) writeMutation(
 	ctx context.Context,
 	transaction fdb.Transaction,

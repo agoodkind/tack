@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-// readOutgoingSnapshots reads relationships of relationType from nodeID inside
-// transaction, bounded by node.MutationEdgeLimit.
+// readOutgoingSnapshots reads relationships of relationType from nodeID
+// inside transaction, bounded by node.MutationEdgeLimit.
 func readOutgoingSnapshots(
 	ctx context.Context,
 	transaction fdb.Transaction,
@@ -26,10 +26,10 @@ func readOutgoingSnapshots(
 	return decodeRelationshipSnapshots(ctx, items)
 }
 
-// readBoundedOutgoingSnapshots reads outgoing relationships from nodeID inside
-// transaction, bounded by node.MutationEdgeLimit. When the outgoing count
-// exceeds the limit, it reports true and returns only outgoing child_of
-// relationships so ParentID and parent updates stay exact.
+// readBoundedOutgoingSnapshots reads outgoing relationships from nodeID
+// inside transaction, bounded by node.MutationEdgeLimit. When the outgoing
+// count exceeds the limit, it reports true and returns only outgoing
+// child_of relationships so ParentID and parent updates stay exact.
 func readBoundedOutgoingSnapshots(
 	ctx context.Context,
 	transaction fdb.Transaction,
@@ -123,9 +123,8 @@ func decodeRelationshipSnapshots(
 }
 
 // readIncomingSnapshots reads relationships to nodeID inside transaction. If
-// their
-// count exceeds node.MutationEdgeLimit, it reports true and does not return
-// relationships. readDeleteEdges reads more than that limit.
+// their count exceeds node.MutationEdgeLimit, it reports true and does not
+// return relationships. readDeleteEdges reads more than that limit.
 func readIncomingSnapshots(
 	ctx context.Context,
 	transaction fdb.Transaction,

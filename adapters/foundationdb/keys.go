@@ -1,86 +1,85 @@
 package foundationdb
 
-// FDB key space. Everything is expressed through one of a small set of generic
-// patterns; nothing in the key space privileges a specific concept (no
-// assignment keys, no label keys, no comment keys, etc.).
-//
-// All keys use the tuple layer. orgID sits early in the tuple for tenant
-// locality.
+// FoundationDB uses generic tuple keys for all node types. Most keys
+// put orgID near the start to keep each tenant's records together.
 const (
 	// Primary node storage.
-	// (node_instance, orgID, nodeType, nodeID) -> Node JSON
+	// (node_instance, orgID, nodeType, nodeID) -> Node JSON.
 	keyNodeInstance = "node_instance"
 
 	// Materialized read view. Mirrors node_instance key structure.
-	// (node_view, orgID, nodeType, nodeID) -> NodeView JSON
+	// (node_view, orgID, nodeType, nodeID) -> NodeView JSON.
 	keyNodeView = "node_view"
 
 	// Global resolution record; NOT org-scoped. Keyed by nodeID only so any
 	// caller can resolve an entity without knowing its org upfront.
-	// (node_resolve, nodeID) -> NodeResolve JSON
+	// (node_resolve, nodeID) -> NodeResolve JSON.
 	keyNodeResolve = "node_resolve"
 
 	// Secondary index for indexed PropertyDefs. Sorted by encoded value so
 	// filtered range scans are cheap.
-	// (node_by_property, orgID, nodeType, propName, encodedValue, nodeID) -> nil
+	// (node_by_property, orgID, nodeType, propName, encodedValue, nodeID)
+	// -> nil.
 	keyNodeByProperty = "node_by_property"
 
 	// Forward node reference uniqueness index.
-	// (node_reference, orgID, templateName, encoded) -> nodeID
+	// (node_reference, orgID, templateName, encoded) -> nodeID.
 	keyNodeReference = "node_reference"
 
 	// Reverse node reference ownership index.
-	// (node_reference_owned, orgID, nodeID, templateName) -> encoded
+	// (node_reference_owned, orgID, nodeID, templateName) -> encoded.
 	keyNodeReferenceOwned = "node_reference_owned"
 
 	// Forward relationship.
-	// (relationship, orgID, sourceID, relationType, targetID) -> metadata JSON
+	// (relationship, orgID, sourceID, relationType, targetID) -> metadata JSON.
 	keyRelationship = "relationship"
 
 	// Reverse relationship for lookups by target.
-	// (relationship_reverse, orgID, targetID, relationType, sourceID) -> nil
+	// (relationship_reverse, orgID, targetID, relationType, sourceID) -> nil.
 	keyRelationshipReverse = "relationship_reverse"
 
 	// Atomic sequence counters keyed by (orgID, scopeNodeID, nodeType).
-	// scopeNodeID is the container that defines uniqueness (typically a project).
-	// (sequence, orgID, scopeNodeID, nodeType) -> int64
+	// scopeNodeID is the container that defines uniqueness (typically a
+	// project).
+	// (sequence, orgID, scopeNodeID, nodeType) -> int64.
 	keySequence = "sequence"
 
 	// NodeType configuration records.
-	// (node_type_def, orgID, typeID) -> NodeType JSON
+	// (node_type_def, orgID, typeID) -> NodeType JSON.
 	keyNodeTypeDef = "node_type_def"
 
 	// PropertyDef records.
-	// (property_def, orgID, defID) -> PropertyDef JSON
+	// (property_def, orgID, defID) -> PropertyDef JSON.
 	keyPropertyDef = "property_def"
 
 	// The metadata lookup indexes map a type key or property name to record
 	// IDs. The transaction that writes a record also writes its index entry.
 	// (node_type_by_key, orgID, typeKey, typeID) -> nil
-	// (property_def_by_name, orgID, name, defID) -> nil
+	// (property_def_by_name, orgID, name, defID) -> nil.
 	keyNodeTypeByKey     = "node_type_by_key"
 	keyPropertyDefByName = "property_def_by_name"
 
 	// Idempotency key index. The value is an IdempotencyRecord JSON payload.
 	// Older records may contain only the raw nodeID bytes.
-	// (idempotency_key, orgID, key) -> IdempotencyRecord JSON
+	// (idempotency_key, orgID, key) -> IdempotencyRecord JSON.
 	keyIdempotency = "idempotency_key"
 
 	// Operator-command audit outbox. It is deliberately not org-scoped so the
 	// relay can drain every org in commit order.
-	// (ops_outbox, versionstamp) -> audit event JSON
+	// (ops_outbox, versionstamp) -> audit event JSON.
 	keyOpsOutbox = "ops_outbox"
 
 	// The strict validation keys store the global activation record and write
 	// fence bucket epochs. Neither key family uses an organization scope.
 	// (strict_activation) -> StrictActivation JSON
-	// (write_fence, bucket) -> little-endian int64 epoch that atomic adds increment
+	// (write_fence, bucket) -> little-endian int64 epoch that atomic adds
+	// increment.
 	keyStrictActivation = "strict_activation"
 	keyWriteFence       = "write_fence"
 
 	// The relay lease key family stores the owner ID and the expiry in
 	// FoundationDB read versions.
-	// (ops_outbox_relay_lease) -> relay lease record JSON
+	// (ops_outbox_relay_lease) -> relay lease record JSON.
 	keyOpsOutboxRelayLease = "ops_outbox_relay_lease"
 
 	// keyAuditReadPending stores pending reads by eventID. These key families
@@ -89,7 +88,7 @@ const (
 	// (audit_read_pending, eventID) -> pending read record JSON
 	// (audit_read_expiry, bucket, deadline, eventID) -> nil
 	// (audit_read_receipt, eventID) -> terminal receipt JSON
-	// (audit_read_cleanup, bucket, published, eventID) -> nil
+	// (audit_read_cleanup, bucket, published, eventID) -> nil.
 	keyAuditReadPending = "audit_read_pending"
 	keyAuditReadExpiry  = "audit_read_expiry"
 	keyAuditReadReceipt = "audit_read_receipt"
@@ -97,14 +96,12 @@ const (
 
 	// Subtree delete jobs. The family is not org-scoped. A runner in any
 	// process lists every unfinished job of every organization.
-	// (node_delete_job, jobID) -> SubtreeDeleteJob JSON
+	// (node_delete_job, jobID) -> SubtreeDeleteJob JSON.
 	keyNodeDeleteJob = "node_delete_job"
 
-	// The repair checkpoint family stores one checkpoint per repair ID and uses
-	// only the repair ID in its key because later runs cannot read the organization
-	// ID from a node's resolution record after a repair deletes the node and that
-	// record.
-	// (repair_checkpoint, repairID) -> RepairCheckpoint JSON
+	// A repair can delete the resolution record that identifies the
+	// organization, so checkpoints use only the repair ID.
+	// (repair_checkpoint, repairID) -> RepairCheckpoint JSON.
 	keyRepairCheckpoint = "repair_checkpoint"
 
 	// The search keys store durable search work and search state. Work, age,
@@ -118,13 +115,15 @@ const (
 	// (search_claim, class, bucket, orgID, nodeID) -> lease record JSON
 	// (search_cursor, class, orgID, nodeID) -> progress record JSON; the
 	//   rescan class stores its scan state here under the nil node ID
-	// (search_issued, orgID, nodeID, revision, ordinal, projection) -> document ID
+	// (search_issued, orgID, nodeID, revision, ordinal, projection) ->
+	// document ID
 	// (search_access, orgID, nodeID) -> recorded access state JSON
 	// (search_fanout, orgID, deletedNodeID, counterpartID) -> nil
 	// (search_error, class, orgID, nodeID) -> last failure message
 	// (search_attempt, class, orgID, nodeID) -> counted failures of the class
 	//   since its last finished item
-	// (search_pending_write, class, orgID, nodeID, documentID, index) -> pending page write
+	// (search_pending_write, class, orgID, nodeID, documentID, index) ->
+	// pending page write
 	//   record JSON
 	// (search_exclusion, orgID, nodeID) -> exclusion record JSON of a node
 	//   that search does not index
@@ -142,7 +141,8 @@ const (
 	//   definition or node type change increments it
 	// (search_rollout, authorityID) -> access policy rollout record JSON
 	// (search_rollout_generation, authorityID) -> rollout work generation
-	// (search_permission_event, authorityID) -> resource permission event counter
+	// (search_permission_event, authorityID) -> resource permission event
+	// counter
 	// (search_rebuild) -> the one index replacement record JSON; its presence
 	//   is the environment's replacement lease
 	// (search_rebuild_generation) -> rebuild work generation
