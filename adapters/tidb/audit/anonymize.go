@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -10,8 +9,11 @@ import (
 	coreaudit "goodkind.io/tack/core/audit"
 )
 
-// PlanActorRedaction reports what RedactActorInOrg would erase and changes
-// nothing.
+// PlanActorRedaction reports what RedactActorInOrg would erase.
+//
+// The preview leaves every payload intact.
+//
+//	ActorRedaction{}
 func PlanActorRedaction(
 	ctx context.Context,
 	reader *Reader,
@@ -22,11 +24,14 @@ func PlanActorRedaction(
 	return redactActorInOrg(ctx, reader, redactor, orgID, actorID, false)
 }
 
-// RedactActorInOrg erases audit.pii payloads for actorID as an event actor or
-// protected value subject within orgID. The hash chain covers references
-// rather than payloads and remains valid after redaction.
-// Redaction does not erase copies in audit.events_dlq,
+// RedactActorInOrg erases audit.pii payloads for actorID as an event actor
+// or protected value subject within orgID.
+//
+// The hash chain covers references rather than payloads and remains valid
+// after redaction. Redaction does not erase copies in audit.events_dlq,
 // audit.event_assembly_parts, Kafka, or outbox rows.
+//
+//	ActorRedaction{}
 func RedactActorInOrg(
 	ctx context.Context,
 	reader *Reader,
@@ -46,11 +51,11 @@ func redactActorInOrg(
 	apply bool,
 ) (coreaudit.ActorRedaction, error) {
 	if reader == nil {
-		return coreaudit.ActorRedaction{}, errors.New("audit redact actor: reader required")
+		return coreaudit.ActorRedaction{}, errAuditRedactActorReaderRequired
 	}
 
 	if redactor == nil {
-		return coreaudit.ActorRedaction{}, errors.New("audit redact actor: redactor required")
+		return coreaudit.ActorRedaction{}, errAuditRedactActorRedactorRequired
 	}
 
 	result := coreaudit.ActorRedaction{

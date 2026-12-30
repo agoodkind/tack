@@ -20,15 +20,7 @@ type UserRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
-// Example:
-//
-//	defer database.Close()
-//	users := NewUserRepo(database)
-//	created, err := users.Create(ctx, record)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(created.ID)
+//	&UserRepo{}
 func NewUserRepo(db *sql.DB) *UserRepo {
 	return &UserRepo{db: db}
 }

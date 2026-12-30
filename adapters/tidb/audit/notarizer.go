@@ -45,7 +45,11 @@ type NotarizerConfig struct {
 	Period time.Duration
 }
 
-// Start launches the notarizer loop. Idempotent calls return immediately.
+// Start launches the notarizer loop.
+//
+// Repeated calls return immediately.
+//
+//	"audit.notarizer"
 func (n *Notarizer) Start(ctx context.Context) {
 	go func() {
 		defer func() {
@@ -57,27 +61,11 @@ func (n *Notarizer) Start(ctx context.Context) {
 	}()
 }
 
-func (n *Notarizer) loop(ctx context.Context) {
-	ctx = telemetry.WithTraceLogger(ctx, slog.String("worker", "audit.notarizer"))
-	defer close(n.stopped)
-	t := time.NewTicker(n.period)
-	defer t.Stop()
-	// Attempt the first notarization before waiting for the ticker.
-	n.runOnce(ctx)
-
-	for {
-		select {
-		case <-n.stop:
-			return
-		case <-ctx.Done():
-			return
-		case <-t.C:
-			n.runOnce(ctx)
-		}
-	}
-}
-
-// Close stops the loop. Idempotent.
+// Close stops the notarizer loop.
+//
+// Repeated calls leave the loop stopped.
+//
+//	nil
 func (n *Notarizer) Close() error {
 	select {
 	case <-n.stop:
@@ -91,8 +79,32 @@ func (n *Notarizer) Close() error {
 }
 
 // LastNotarizedUnix returns the unix-second timestamp of the most recent
-// successful run. Zero means no run has succeeded yet.
+// successful run.
+//
+// Zero means no run has succeeded yet.
+//
+//	1735689600
 func (n *Notarizer) LastNotarizedUnix() int64 { return n.lastAt.Load() }
+
+func (n *Notarizer) loop(ctx context.Context) {
+	ctx = telemetry.WithTraceLogger(ctx, slog.String("worker", "audit.notarizer"))
+	defer close(n.stopped)
+	ticker := time.NewTicker(n.period)
+	defer ticker.Stop()
+	// Attempt the first notarization before waiting for the ticker.
+	n.runOnce(ctx)
+
+	for {
+		select {
+		case <-n.stop:
+			return
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+			n.runOnce(ctx)
+		}
+	}
+}
 
 func (n *Notarizer) runOnce(ctx context.Context) {
 	ctx, span := telemetry.StartSpan(
@@ -124,6 +136,7 @@ func (n *Notarizer) runOnce(ctx context.Context) {
 				slog.String("org_id", orgID.String()),
 				slog.String("err", err.Error()),
 			)
+
 			continue
 		}
 

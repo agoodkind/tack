@@ -17,10 +17,13 @@ const notarizationSignerQuery = `
 `
 
 // VerifySigners reads notarizations at or after Since with the reader role.
-// It rejects signing_key identifiers outside the set and reports their claimed
-// hosts. It verifies local signatures cryptographically. Other allowed
-// identifiers fail the report as unverified unless the operator acknowledges
-// them. The scan does not write to the ledger.
+//
+// It rejects signing_key identifiers outside the set and reports their
+// claimed hosts. It verifies local signatures cryptographically. Other
+// allowed identifiers fail the report as unverified unless the operator
+// acknowledges them. The scan does not write to the ledger.
+//
+//	SignerCheck{}
 func (r *Reader) VerifySigners(
 	ctx context.Context,
 	check coreaudit.SignerCheck,
@@ -57,6 +60,7 @@ func (r *Reader) VerifySigners(
 			&entry.SigningHost,
 		); err != nil {
 			slog.ErrorContext(ctx, "audit.signers.scan_row_failed", slog.String("err", err.Error()))
+
 			return nil, fmt.Errorf("read a notarization row: %w", err)
 		}
 
@@ -65,6 +69,7 @@ func (r *Reader) VerifySigners(
 
 	if err := rows.Err(); err != nil {
 		slog.ErrorContext(ctx, "audit.signers.scan_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("scan audit.notarizations: %w", err)
 	}
 

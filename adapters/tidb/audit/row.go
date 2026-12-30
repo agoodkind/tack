@@ -36,6 +36,7 @@ func readAuditRow(rows *sql.Rows) (coreaudit.Row, error) {
 		&row.IdempotencyKey,
 	); err != nil {
 		slog.Error("audit.row.scan_failed", slog.String("err", err.Error()))
+
 		return row, fmt.Errorf("audit row scan: %w", err)
 	}
 

@@ -8,8 +8,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// PIIRefsForSubject lists audit.pii references for subjectID within orgID,
-// including references to redacted rows.
+// PIIRefsForSubject lists references for subjectID within orgID.
+//
+// The result includes references to rows after redaction.
+//
+//	[]uuid.UUID{}
 func (r *Redactor) PIIRefsForSubject(
 	ctx context.Context,
 	orgID uuid.UUID,

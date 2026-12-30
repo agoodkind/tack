@@ -72,6 +72,10 @@ func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]coreaudit.De
 }
 
 // SummarizeDeadLetters groups the dead-letter table by failure text.
+//
+// Each distinct failure produces one summary.
+//
+//	[]DeadLetterSummary{}
 func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]coreaudit.DeadLetterSummary, error) {
 	if !r.configured() {
 		return nil, errReaderNotConfigured

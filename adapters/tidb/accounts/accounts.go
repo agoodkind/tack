@@ -54,14 +54,10 @@ type Repositories struct {
 
 // Open connects to the TiDB account database.
 //
-// The returned repositories share one pool for the command, and callers release
-// that pool with Close when the command finishes.
+// The returned repositories share one pool for the command, and callers
+// release that pool with Close when the command finishes.
 //
-//	repos, err := accounts.Open(ctx, cfg)
-//	if err != nil {
-//		return err
-//	}
-//	defer repos.Close()
+//	Repositories{}
 func Open(ctx context.Context, cfg *config.Config) (*Repositories, error) {
 	pool, err := tidb.NewPool(ctx, cfg.DatabaseURL)
 	if err != nil {

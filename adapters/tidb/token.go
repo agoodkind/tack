@@ -22,15 +22,7 @@ type TokenRepo struct {
 //
 // The caller owns and closes the supplied pool.
 //
-// Example:
-//
-//	defer database.Close()
-//	tokens := NewTokenRepo(database)
-//	record, err := tokens.Validate(ctx, rawToken)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(record.ID)
+//	&TokenRepo{}
 func NewTokenRepo(db *sql.DB) *TokenRepo {
 	return &TokenRepo{db: db}
 }

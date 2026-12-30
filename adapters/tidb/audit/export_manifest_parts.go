@@ -12,6 +12,10 @@ import (
 
 // ManifestParts reads one event's read manifest parts for one organization
 // in index order.
+//
+// The first part precedes all later parts in the result.
+//
+//	[]ManifestPart{}
 func (r *Reader) ManifestParts(
 	ctx context.Context,
 	orgID uuid.UUID,

@@ -3,7 +3,6 @@ package audit
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -14,9 +13,12 @@ import (
 )
 
 // PIIRefsForActor returns every audit.pii reference that an event in orgID
-// recorded for actorID. The reader role can SELECT from audit.events; the
-// redactor role cannot. The redactor receives references without reading the
-// ledger.
+// recorded for actorID.
+//
+// The reader role can SELECT from audit.events; the redactor role cannot.
+// The redactor receives references without reading the ledger.
+//
+//	[]uuid.UUID{}
 func (r *Reader) PIIRefsForActor(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -33,15 +35,15 @@ func (r *Reader) PIIRefsForActor(
 	)
 	defer span.End()
 	if !r.configured() {
-		return nil, errors.New("audit reader not configured")
+		return nil, errAuditReaderNotConfigured
 	}
 
 	if orgID == uuid.Nil {
-		return nil, errors.New("audit pii refs: org_id required")
+		return nil, errMissingOrgID
 	}
 
 	if actorID == uuid.Nil {
-		return nil, errors.New("audit pii refs: actor_id required")
+		return nil, errMissingActorID
 	}
 
 	rows, err := r.queryLedger(
@@ -56,6 +58,7 @@ func (r *Reader) PIIRefsForActor(
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.pii_refs.query_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("audit pii refs for actor %s in org %s: %w", actorID, orgID, err)
 	}
 	defer rows.Close()

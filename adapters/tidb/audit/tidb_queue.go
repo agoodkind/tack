@@ -142,17 +142,13 @@ func NewTiDBOutbox(pool *sql.DB) *TiDBOutbox {
 	return &TiDBOutbox{pool: pool}
 }
 
-// WriteOutbox inserts event into audit.pending_events on its own connection.
+// WriteOutbox inserts event into audit.pending_events on its own
+// connection.
 //
 // Each call delegates to WriteTiDBEvent so callers do not need to manage a
 // separate transaction for standalone operator audit records.
 //
-// Example:
-//
-//	outbox := audit.NewTiDBOutbox(pool)
-//	if err := outbox.WriteOutbox(ctx, event); err != nil {
-//		return err
-//	}
+//	Event{Verb: "issue.created"}
 func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event coreaudit.Event) error {
 	return WriteTiDBEvent(ctx, o.pool, event)
 }
@@ -164,13 +160,7 @@ func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event coreaudit.Event) err
 // idempotent, while any other database error returns false and the wrapped
 // error.
 //
-// Example:
-//
-//	inserted, err := outbox.WriteOutboxIfAbsent(ctx, event)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(inserted) // true on first insert, false on duplicate
+//	true
 func (o *TiDBOutbox) WriteOutboxIfAbsent(ctx context.Context, event coreaudit.Event) (bool, error) {
 	err := WriteTiDBEvent(ctx, o.pool, event)
 	if isTiDBOutboxDuplicate(err) {
