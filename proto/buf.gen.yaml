@@ -1,6 +1,6 @@
 version: v2
 inputs:
-  - directory: proto
+  - directory: .
 plugins:
   - remote: buf.build/protocolbuffers/go:v1.36.12
     out: gen

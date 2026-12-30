@@ -29,6 +29,16 @@ jobs:
       go_version_file: provider/go.mod
       timeout_minutes: 10
 
+  proto:
+    name: Proto
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: proto
+      go_version_file: proto/go.mod
+      cgo: false
+      timeout_minutes: 10
+
   images:
     name: Images
     uses: ./.github/workflows/_images.yml
