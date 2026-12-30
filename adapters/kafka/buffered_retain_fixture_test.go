@@ -15,8 +15,8 @@ import (
 	"github.com/twmb/franz-go/pkg/kfake"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const retainTopic = "audit.events.v1"

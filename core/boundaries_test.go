@@ -15,7 +15,7 @@ func TestCoreImportBoundaries(t *testing.T) {
 
 	forbiddenCorePrefixes := []string{
 		"goodkind.io/tack/internal/adapters",
-		"goodkind.io/tack/internal/audit",
+		"goodkind.io/tack/adapters/kafka",
 		"goodkind.io/tack/internal/auditconsumer",
 		"goodkind.io/tack/internal/auditrelay",
 		"goodkind.io/tack/internal/ops",

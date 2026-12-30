@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
+	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/adapters/foundationdb"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // Config provides the dependencies for the relay.

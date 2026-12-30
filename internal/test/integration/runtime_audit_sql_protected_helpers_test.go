@@ -8,9 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
+	audit "goodkind.io/tack/adapters/kafka"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )

@@ -3,8 +3,8 @@ package integration_test
 import (
 	"testing"
 
+	audit "goodkind.io/tack/adapters/kafka"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
-	"goodkind.io/tack/internal/audit"
 )
 
 // topicConsumed reports whether the consumer group's committed offsets match the
