@@ -83,6 +83,7 @@ func TestMetadataCommandExtendsAmbiguousAbbreviation(t *testing.T) {
 		prefix := hash.String()[:prefixLength]
 		if earlier, found := seen[prefix]; found {
 			left, right = earlier, attempt
+
 			break
 		}
 

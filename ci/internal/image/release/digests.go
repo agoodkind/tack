@@ -63,9 +63,7 @@ type digestInputs struct {
 // A valid SHA contains exactly 40 characters from "0" through "9" or "a"
 // through "f".
 //
-//	if !release.IsCommitSHA(commitSHA) {
-//		return errors.New("invalid commit SHA")
-//	}
+//	0123456789abcdef0123456789abcdef01234567
 func IsCommitSHA(value string) bool {
 	return commitSHAPattern.MatchString(value)
 }

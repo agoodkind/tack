@@ -48,13 +48,9 @@ func newOperationError(operation string, err error) error {
 
 // NewCommand returns the ci-image command.
 //
-// The command registers subcommands that run image build operations
-// implemented in packages under internal/ci/image.
+// Each subcommand runs one image build operation.
 //
-//	if err := image.NewCommand().Execute(); err != nil {
-//		slog.Error("ci-image.failed", slog.String("error", err.Error()))
-//		os.Exit(1)
-//	}
+//	ci-image digest
 func NewCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           commandName,

@@ -25,14 +25,11 @@ var (
 	errMissingFixture = errors.New("chart fixture values.yaml is required")
 )
 
-// Lint prepares upstream dependencies for chartName and runs Helm lint using
-// the chart fixture under deploy/charts/fixtures/<chart>/values.yaml.
+// Lint prepares upstream dependencies for chartName and runs Helm lint.
 //
-// Example:
+// Helm reads the fixture for the selected chart from the values file.
 //
-//	if err := charts.Lint(ctx, "tack"); err != nil {
-//		return err
-//	}
+//	"tack"
 func Lint(ctx context.Context, chartName string) error {
 	chartDir, err := resolveChartDir(chartName)
 	if err != nil {

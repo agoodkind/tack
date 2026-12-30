@@ -41,11 +41,9 @@ var (
 
 // Run executes the ci-charts CLI and returns any command error.
 //
-// Example:
+// Run logs each command failure before returning it.
 //
-//	if err := charts.Run(); err != nil {
-//		os.Exit(1)
-//	}
+//	ci-charts lint --chart tack
 func Run() error {
 	if err := NewCommand().Execute(); err != nil {
 		slog.Error("ci-charts.execute_failed", slog.Any("err", err))
@@ -59,12 +57,9 @@ func Run() error {
 // NewCommand returns the ci-charts root command with subcommands for linting,
 // packaging, pushing, and annotating Tack Helm chart releases.
 //
-// Example:
+// Each subcommand accepts its own chart or release arguments.
 //
-//	if err := charts.NewCommand().Execute(); err != nil {
-//		slog.Error("ci-charts.failed", slog.String("error", err.Error()))
-//		os.Exit(1)
-//	}
+//	ci-charts package --help
 func NewCommand() *cobra.Command {
 	root := &cobra.Command{
 		Use:           commandName,

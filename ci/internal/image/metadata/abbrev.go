@@ -108,6 +108,7 @@ func abbreviateCommit(repository *git.Repository, root, commit string) (string, 
 	var hashes []string
 	err = objects.ForEach(func(object plumbing.EncodedObject) error {
 		hashes = append(hashes, object.Hash().String())
+
 		return nil
 	})
 	if err != nil {
@@ -120,7 +121,8 @@ func abbreviateCommit(repository *git.Repository, root, commit string) (string, 
 	}
 
 	if length == 0 {
-		length = max((bits.Len(uint(len(hashes)))+1)/2, minimumShortCommitLength)
+		const abbreviationDivisor = 2
+		length = max((bits.Len(uint(len(hashes)))+1)/abbreviationDivisor, minimumShortCommitLength)
 	}
 
 	for ; length < len(commit); length++ {

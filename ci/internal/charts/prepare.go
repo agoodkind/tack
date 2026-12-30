@@ -44,14 +44,11 @@ var (
 )
 
 // Prepare downloads and verifies any pinned upstream assets declared in a
-// chart's upstream.sha256 file. Charts without upstream.sha256 succeed without
-// network access.
+// chart's upstream.sha256 file.
 //
-// Example:
+// Charts without upstream.sha256 succeed without network access.
 //
-//	if err := charts.Prepare(ctx, "foundationdb-operator"); err != nil {
-//		return err
-//	}
+//	"foundationdb-operator"
 func Prepare(ctx context.Context, chartName string) error {
 	chartDir, err := resolveChartDir(chartName)
 	if err != nil {

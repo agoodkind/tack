@@ -24,14 +24,12 @@ var (
 	errMissingOutputDir = errors.New("output directory is required")
 )
 
-// Package prepares upstream dependencies for chartName, builds a SHA-versioned
-// archive in outputDir, and writes a matching .sha256 file.
+// Package builds a chart archive in outputDir.
 //
-// Example:
+// It prepares upstream dependencies and writes a matching .sha256 file.
+// The commit SHA determines the chart version.
 //
-//	if err := charts.Package(ctx, "tack", commitSHA, outputDir); err != nil {
-//		return err
-//	}
+//	"tack"
 func Package(ctx context.Context, chartName, commitSHA, outputDir string) error {
 	chartDir, err := resolveChartDir(chartName)
 	if err != nil {
