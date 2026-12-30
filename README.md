@@ -4,11 +4,6 @@ Tack is a horizontally scalable, multi-tenant project management platform: a
 replacement for Plane CE, Linear, and Jira. It is not a personal tool or a
 prototype.
 
-## Design philosophy
-
-[AGENTS.md](AGENTS.md) defines the binding architecture and rules and takes
-precedence over this README. [docs/](docs/) contains design documents and runbooks.
-
 ### Everything is a node
 
 Every entity (org, workspace, project, state, label, issue, epic, cycle, module,
