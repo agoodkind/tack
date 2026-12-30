@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/searchaccess"
-	"goodkind.io/tack/internal/audit"
 )
 
 // addSearchControlCases adds the provision, settings, access rollout, and

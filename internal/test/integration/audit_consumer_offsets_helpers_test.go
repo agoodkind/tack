@@ -13,17 +13,18 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // produceAuditEvents records count read events through the production
 // Kafka recorder and closes it, which flushes every record.
 func produceAuditEvents(t *testing.T, cfg *config.Config, count int) {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
-		Brokers:        audit.SplitBrokers(cfg.AuditKafkaBrokers),
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
+		Brokers:        auditadapter.SplitBrokers(cfg.AuditKafkaBrokers),
 		Topic:          cfg.AuditKafkaTopic,
 		ClientID:       "tack-offsets-test",
 		ProduceTimeout: 30 * time.Second,

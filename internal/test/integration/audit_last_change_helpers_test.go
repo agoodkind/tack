@@ -8,8 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // lastChangeRelationType is the relation type of the relationships that the
@@ -109,7 +110,7 @@ func legacyFixtureEvent(t *testing.T, orgID uuid.UUID, occurredAt time.Time) aud
 // recorder and returns its event ID.
 func recordLegacyEvent(t *testing.T, ledger *nodeAuditLedger, event audit.Event) uuid.UUID {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers: []string{
 			ledger.cfg.AuditKafkaBrokers,
 		},

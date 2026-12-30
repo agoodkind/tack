@@ -4,11 +4,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/test/integration"
 )
 

@@ -12,10 +12,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/schemastatus"
 	"goodkind.io/tack/internal/testenv"
 )

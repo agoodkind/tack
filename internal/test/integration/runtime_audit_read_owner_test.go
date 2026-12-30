@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // TestRuntimeAuditReadStaleOwner recovers an expired read in a second operating system

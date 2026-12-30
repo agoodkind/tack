@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // RunAudited records an operator command before running it. A command that

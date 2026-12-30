@@ -9,7 +9,7 @@ import (
 	"log/slog"
 	"os"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 var (

@@ -11,8 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // Config provides the dependencies for the relay.
@@ -55,7 +56,7 @@ type Opened struct {
 	// Relay drains both operator outboxes.
 	Relay *audit.Relay
 	// Recorder produces the relayed events to Kafka.
-	Recorder *audit.KafkaRecorder
+	Recorder *auditadapter.KafkaRecorder
 }
 
 type foundationDBOutbox struct {
@@ -170,8 +171,8 @@ func openFoundationDBOutbox(cfg Config) (foundationDBOutbox, error) {
 	return foundationDBOutbox{store: stores.OpsOutbox.Leased(uuid.New(), leaseDuration)}, nil
 }
 
-func newRelayRecorder(cfg Config) (*audit.KafkaRecorder, error) {
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+func newRelayRecorder(cfg Config) (*auditadapter.KafkaRecorder, error) {
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers:        cfg.Brokers,
 		Topic:          cfg.Topic,
 		ClientID:       "tack-audit-relay",

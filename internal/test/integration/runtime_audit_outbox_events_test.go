@@ -6,7 +6,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // readOutboxEvents returns the audit.pending_events events of verb by actor in

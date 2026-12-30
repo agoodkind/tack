@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // sessionChanges returns the change rows of verb on nodeType targets of

@@ -5,8 +5,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/version"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"

@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // AuditReadTargets identifies each diagnostic record by its storage key in output order.

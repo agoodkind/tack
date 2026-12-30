@@ -9,7 +9,7 @@ import (
 	"slices"
 	"syscall"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // datagenVerbs returns the datagen audit verbs that permit ignoring SIGHUP.

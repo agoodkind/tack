@@ -7,10 +7,11 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -19,7 +20,7 @@ import (
 const auditUnavailableResponse = `{"error":"audit recording unavailable"}`
 
 type tiDBOutboxRecorder struct {
-	outbox *audit.TiDBOutbox
+	outbox *auditadapter.TiDBOutbox
 }
 
 func (recorder tiDBOutboxRecorder) Record(ctx context.Context, event audit.Event) error {
@@ -49,7 +50,9 @@ func TestRuntimeAuditTokenUseRefusedWhenRecordingFails(t *testing.T) {
 	refusingAuth := auth.Bearer(
 		tidb.NewTokenRepo(stack.admin),
 		tidb.NewOrgMemberRepo(stack.admin),
-		audit.CanonicalRecorder{Inner: tiDBOutboxRecorder{outbox: audit.NewTiDBOutbox(barePool)}},
+		audit.CanonicalRecorder{
+			Inner: tiDBOutboxRecorder{outbox: auditadapter.NewTiDBOutbox(barePool)},
+		},
 	)
 	refusingHandler := telemetry.RequestLogger(
 		server.graph.Requests.MCP(refusingAuth, server.graph.MCPHandler),

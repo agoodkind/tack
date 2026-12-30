@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/audit"
 )
 
 // authzFixture is one caller in org A facing a workspace and project of org A

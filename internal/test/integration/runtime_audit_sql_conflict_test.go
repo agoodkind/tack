@@ -7,10 +7,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
 )
 
 const (

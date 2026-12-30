@@ -12,8 +12,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
 )
 
 // auditReadTransactionTimeout limits one read lifecycle transaction.

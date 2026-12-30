@@ -3,7 +3,7 @@ package integration_test
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 

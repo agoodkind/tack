@@ -12,8 +12,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/testenv"
@@ -40,7 +41,7 @@ func TestExportRecordsRequestedSelection(t *testing.T) {
 				})
 				var output bytes.Buffer
 				factory.Out, factory.Err = &output, &output
-				factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+				factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
 				registry := clispec.NewRegistry()
 				registerAudit(registry, factory)
 				root := &cobra.Command{Use: "server", SilenceErrors: true, SilenceUsage: true}

@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/auth"
 )
 
 func TestResolveScopeAcceptsSequenceReference(t *testing.T) {

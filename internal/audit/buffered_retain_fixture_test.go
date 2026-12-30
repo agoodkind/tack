@@ -15,7 +15,8 @@ import (
 	"github.com/twmb/franz-go/pkg/kfake"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const retainTopic = "audit.events.v1"
@@ -90,9 +91,9 @@ func refuseProduces(cluster *kfake.Cluster) func() {
 	}
 }
 
-func newRetainKafka(t *testing.T, cluster *kfake.Cluster) *audit.KafkaRecorder {
+func newRetainKafka(t *testing.T, cluster *kfake.Cluster) *auditadapter.KafkaRecorder {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers:        cluster.ListenAddrs(),
 		Topic:          retainTopic,
 		ClientID:       "tack-audit-retain-test",

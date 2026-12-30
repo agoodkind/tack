@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // exportTamper is one edit to the exported row with ID eventID and the

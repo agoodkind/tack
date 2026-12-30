@@ -5,7 +5,7 @@ import (
 	"maps"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
 )

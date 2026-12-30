@@ -11,7 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -121,7 +122,7 @@ func sqlOutboxEvents(t *testing.T, pool *sql.DB, id uuid.UUID) []audit.Event {
 // to the test Kafka topic until the test ends.
 func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers: []string{
 			testenv.Kafka(t),
 		},
@@ -133,7 +134,7 @@ func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 		t.Fatalf("NewKafkaRecorder error = %v, want nil", err)
 	}
 
-	relay, err := audit.NewTiDBRelay(
+	relay, err := auditadapter.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

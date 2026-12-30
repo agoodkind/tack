@@ -621,3 +621,398 @@ version/version.go:34:6: symbol should have a godoc ("Dirty") (godoclint)	# gola
 version/version.go:36:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
 version/version.go:49:10: string `unknown` has 3 occurrences, make it a constant (goconst)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
 version/version.go:52:2: variable name 'f' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_contract.go:90:20: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/event_parts.go:39:23: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/export_rowhash.go:183:9: audit.Event is missing field Protected (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/node_history.go:39:23: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/legacy_job_operation.go:60:18: audit.EventContext is missing fields APITokenID, CommitVersion, AuditFormatVersion, OperationClass, Phase, OperationID, ParentOperationID, StartedAt, CompletedAt, Target, Read, CommittedSteps, Selection, HTTPMethod, RequestPath (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/memory.go:19:52: audit.MemoryRecorder is missing fields mu, events (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/mutation_context.go:56:3: audit.EventContext is missing fields APITokenID, CommitVersion, AuditFormatVersion, OperationClass, Phase, OperationID, ParentOperationID, StartedAt, CompletedAt, Target, Read, CommittedSteps, Selection, HTTPMethod, RequestPath (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/mutation_context.go:244:9: audit.Event is missing field Protected (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/mutation_event.go:56:12: audit.Change is missing field Protected (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/ops.go:96:28: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/provenance.go:26:27: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/query_filter.go:75:14: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/recorder.go:41:29: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/relay.go:70:47: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/resource_target.go:34:9: audit.Target is missing field OwnerID (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/row.go:44:31: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/middleware.go:160:13: audit.Actor is missing fields Email, Name, SessionID, IP, UserAgent, RequestID (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/token_cache.go:29:25: struct tag "exhaustruct" is not supported anymore, use comment directives (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/token_cache.go:54:10: auth.CachedTokenValidator is missing field members (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/token_used_event.go:34:9: audit.Target is missing field OwnerID (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/token_used_event.go:73:9: audit.Event is missing field Protected (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+auth/token_used_event.go:84:12: audit.EventContext is missing fields CommitVersion, ParentOperationID, Read, CommittedSteps, Selection, HTTPMethod, RequestPath (exhaustruct_v5)	# golangci-lint:first_added=2026-11-08T07:31:29Z last_seen=2026-12-10T04:59:49Z
+audit/buffered_flusher.go:68:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_recorder.go:174:63: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_recorder.go:95:2: variable name 'b' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_room.go:33:31: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_room.go:67:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_shutdown.go:47:4: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_wait.go:71:62: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/buffered_wait.go:65:4: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:139:2: variable name 'h' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:80:12: error returned from external package is unwrapped: sig: func encoding/json.Marshal(v any) ([]byte, error) (wrapcheck)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:28:15: error returned from external package is unwrapped: sig: func encoding/json.Unmarshal(data []byte, v any) error (wrapcheck)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:39:40: parameter name 'v' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:40:9: variable name 't' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:73:7: variable name 'k' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/canonical.go:92:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"canonicalJSON: unsupported type %T\", v)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/change_event.go:14:2: godoc line is too long (88 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/change_event.go:16:2: godoc line is too long (95 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/change_event.go:35:1: godoc line is too long (82 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/change_event.go:54:1: godoc line is too long (81 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/change_event.go:57:1: godoc line is too long (79 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/prepare.go:853:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/prepare.go:728:6: variable name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+audit/prepare.go:740:40: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/digest.go:877:22: parameter name 'in' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/digest.go:927:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"unsupported audit hash version %d\", in.Version)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/digest.go:965:2: there must be an empty line separating embedded fields from regular fields (embeddedstructfieldcheck)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/context.go:159:56: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/context.go:191:4: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/context.go:47:42: parameter name 's' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/context_test.go:40:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/coverage_test.go:39:4: continue with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/dlq.go:120:1: The line is 121 characters long, which exceeds the maximum of 120 characters. (lll)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/dlq.go:79:44: parameter name 'tx' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/dlq.go:43:24: Magic number: 2, in <condition> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/origin.go:57:19: Magic number: 3, in <condition> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/origin.go:58:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"dead-letter key %q: want topic/partition/offset\", value)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:133:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"has read targets without read evidence\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:149:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"has read evidence that does not match its read targets\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:158:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:32:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:33:1: godoc line is too long (86 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:54:26: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"encode audit event: event ID is missing\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts.go:58:26: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"encode audit event %s: %s\", event.EventID, err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:119:1: godoc line is too long (83 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:120:1: godoc line is too long (92 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:165:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:128:20: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit event %s: a single record requires exactly one part\",\n\te.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:136:20: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit event %s: %s\", e.EventID, err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:144:1: godoc line is too long (79 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:145:1: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:151:27: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"decode envelope: %s\", err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:155:27: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"unexpected data after the event envelope\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:202:36: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"decode audit transport message: %s\",\n\terr.Error(),\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:209:36: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit transport message %s uses unsupported format version %d\",\n\tmessage.EventID,\n\tmessage.FormatVersion,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:217:36: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit transport message %s has unsupported kind %q\",\n\tmessage.EventID,\n\tmessage.Message,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:226:36: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit transport message %s has an invalid event ID, part count, or transport digest\",\n\tmessage.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_parts_wire.go:243:30: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit event header is not a manifest message\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:103:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit change %s: %s\", change.EventID, err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:107:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit change %s: record requires an old or new value\", change.EventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:112:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit change %s: change value must be valid JSON\", change.EventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:123:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 2 event requires an event ID, a verb, and an occurrence time\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:125:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 2 event requires an org ID, an operation ID, and a start time\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:127:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 2 event requires a target\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:129:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 2 event: outcome required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:141:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"event entity type and ID must match the target kind and ID\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:162:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"operation class %q is unsupported\", class)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:166:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"phase %q is invalid for operation class %s\", phase, class)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:171:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"intent phase event requires the pending outcome\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:178:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"outcome %q is not a terminal outcome\", outcome)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:182:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"change phase event requires the completed outcome\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:192:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"only read class events can set read evidence\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:198:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"change phase event requires an old or new value\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:205:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"read class event cannot set a delta\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:210:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"completed or partially completed read requires read evidence\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:44:9: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit format version %d is unsupported\", event.Context.AuditFormatVersion)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:48:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit event %s: %s\", event.EventID, err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:60:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit spec: definition requires a verb\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:62:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit spec %s: definition requires a target extractor\", spec.Verb)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:64:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit spec %s: definition requires a safe input selector\", spec.Verb)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:70:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit spec %s: read definition cannot set Mutates or Atomic\",\n\tspec.Verb,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:77:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit spec %s: %s definition requires Mutates and cannot set Reads\",\n\tspec.Verb,\n\tspec.Class,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:85:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit spec %s: external definition cannot set Atomic\", spec.Verb)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:88:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit spec %s: operation class %q is unsupported\", spec.Verb, spec.Class)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate.go:99:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit change: record change requires an event ID\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:100:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"format 2 outcome %q does not allow CommittedSteps\", outcome)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:107:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit does not define outcome %q\", outcome)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:113:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\n\t\"read evidence requires a valid payload SHA-256 digest and a payload format\",\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:120:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\n\t\"read evidence with returned identities requires a valid manifest SHA-256 digest\",\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:18:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"unauthenticated actor requires a nil actor ID and the system org\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:25:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 2 event requires a known actor kind and a non-nil actor ID\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:35:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"node target requires ID and NodeType\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:39:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"relationship target requires SourceID, TargetID, and RelationType\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:43:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"resource target requires URI\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:47:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"external target requires Reference\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:50:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"target kind %q is unsupported\", target.Kind)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:54:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"only a resource target can state an owner\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:64:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\n\t\"terminal events require a completion time and pending events cannot set one\",\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:70:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"completion time cannot precede the start time\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:75:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"outcome %q requires an error exactly when it is unsuccessful\",\n\tevent.Outcome,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:82:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"unsuccessful event error requires a code\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_fields.go:92:11: do not define dynamic errors, use wrapped static errors instead: "errors.New(\n\t\"format 2 outcome partially_completed requires at least one committed step in CommittedSteps\",\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_legacy.go:14:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 0 event cannot set format 2 context fields\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_legacy.go:18:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"format 0 event cannot set format 2 outcome %q\", event.Outcome)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_legacy.go:22:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 0 event cannot use the unauthenticated actor kind\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/event_validate_legacy.go:26:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"format 0 event cannot set protected values\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export.go:119:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export.go:203:17: Error return value of `encoding/json.Marshal` is not checked: unsafe type `github.com/google/uuid.UUID` found (errchkjson)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/export.go:80:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit export: reader required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export.go:84:15: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit export: signing key required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_bundle.go:130:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_bundle.go:62:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_bundle.go:83:14: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"verify manifest: events_file %q is not a file name inside the bundle\",\n\tname,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_concurrent_test.go:153:5: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_durable.go:69:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_manifest_parts.go:131:1: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_open.go:16:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_open.go:61:14: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"bundle rows %s is not a regular file: mode %s\", path, info.Mode())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_reclaim.go:120:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_reclaim.go:157:4: continue with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_reclaim.go:60:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:116:16: string `hash mismatch` has 3 occurrences, make it a constant (goconst)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:235:7: Magic number: 2, in <case> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:237:7: Magic number: 3, in <case> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:239:7: Magic number: 4, in <case> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:241:7: Magic number: 5, in <case> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash.go:243:7: Magic number: 6, in <case> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rowhash_token.go:30:17: string `hash mismatch` has 3 occurrences, make it a constant (goconst)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rows.go:121:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_rows.go:38:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/export_test.go:818:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify.go:134:9: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"bundle %s failed verification: %s\",\n\tr.BundleDir,\n\tstrings.Join(failures, \"; \"),\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify.go:201:2: variable name 'mf' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify.go:240:2: parameter name 'mf' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify.go:257:63: Magic number: 20, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify_manifest.go:25:6: variable name 'mf' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/export_verify_manifest.go:51:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"verify manifest: %s exceeds %d bytes\", path, maxManifestBytes)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external.go:125:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\n\t\"external intent requires format 2, the external class, and the intent phase\",\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external.go:54:37: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit outbox is nil\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external_outcome.go:86:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external_steps.go:111:1: unexported method "intentEvent" for struct "stepRecorder" should be placed after the exported method "FinishStep" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external_steps.go:125:1: unexported method "noteBegun" for struct "stepRecorder" should be placed after the exported method "FinishStep" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external_steps.go:90:4: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"step requires a target\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/external_steps.go:157:4: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"step %s did not begin in this attempt\", targetLabel(*step.Context.Target))" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/partition.go:257:25: Magic number: 18, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/partition.go:259:33: Magic number: 8, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/partition.go:259:54: Magic number: 0xFF, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/last_change.go:104:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"field path %q has a ~ that does not start ~0 or ~1\", path)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/last_change.go:95:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"field path %q must start with /\", path)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/last_change_derive.go:77:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/last_change_order.go:23:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/legacy_job_operation.go:16:1: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/legacy_job_operation.go:21:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:24:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"event %s declares oversized read evidence\", eventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:30:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"event %s declares an invalid audit format\", eventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:38:16: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"event %s does not declare valid read evidence\", eventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:54:16: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"event %s declares invalid read evidence\", eventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:57:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"event %s declares invalid read evidence for its audit format\",\n\teventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:64:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"event %s did not record read evidence; manifest verification is unavailable\",\n\teventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/manifest_declaration.go:71:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"event %s did not record a manifest declaration; manifest verification is unavailable\",\n\teventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:19:1: exported: exported function NewMemoryRecorder should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:19:6: symbol should have a godoc ("NewMemoryRecorder") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:21:1: exported: exported method MemoryRecorder.Record should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:55:21: symbol should have a godoc ("Record") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:21:52: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:55:1: exported: exported method NoopRecorder.Record should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/memory.go:58:2: Line contains TODO/BUG/FIXME: "bug rather than a backend failure, so a ..." (godox)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_context.go:109:1: godoc line is too long (96 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_context.go:50:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_context.go:75:1: godoc line is too long (82 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_context.go:23:1: godoc line is too long (92 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_context.go:73:1: godoc line is too long (83 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_event.go:111:1: godoc line is too long (87 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_event.go:37:1: godoc line is too long (79 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_event.go:47:1: godoc line is too long (85 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_event.go:77:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/mutation_event.go:76:1: godoc line is too long (82 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:21:19: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit signing key: not PEM\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:29:2: variable name 'ok' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:31:19: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit signing key: not ed25519\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:36:19: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit signing key: public half is not ed25519\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:47:10: error returned from external package is unwrapped: sig: func crypto/ed25519.GenerateKey(random io.Reader) (crypto/ed25519.PublicKey, crypto/ed25519.PrivateKey, error) (wrapcheck)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:52:10: error returned from external package is unwrapped: sig: func crypto/x509.MarshalPKCS8PrivateKey(key any) ([]byte, error) (wrapcheck)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_key.go:60:9: error returned from external package is unwrapped: sig: func os.WriteFile(name string, data []byte, perm os.FileMode) error (wrapcheck)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:25:6: variable name 'h' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:29:44: G115: integer overflow conversion int16 -> uint16 (gosec)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:30:45: G115: integer overflow conversion int64 -> uint64 (gosec)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:45:21: Error return value of `encoding/json.Marshal` is not checked: unsafe type `any` found (errchkjson)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:53:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:58:44: Magic number: 2, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/notarizer_merkle.go:59:7: variable name 'i' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/operator_read.go:37:1: godoc line is too long (81 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/operator_read.go:49:36: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit read store is nil\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/ops_context.go:19:1: godoc line is too long (79 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/ops_context.go:33:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:116:17: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"delta has an invalid protected reference\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:120:17: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"delta repeats protected reference %s\", ref)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:171:48: parameter name 'tx' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:59:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"protected values require a target\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:63:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"delta has %d protected references for %d protected values\",\n\tlen(references),\n\tlen(event.Protected),\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:73:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"protected value %s subject %s does not match target subject %s\",\n\tvalue.Ref,\n\tvalue.SubjectID,\n\tprotectedSubject(*event.Context.Target),\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:80:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"protected value %s does not have a reference in the delta\",\n\tvalue.Ref,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/protected_values.go:85:11: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"protected value %s is not valid JSON\", value.Ref)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/provenance.go:23:27: tag is not aligned, should be: exhaustruct:"optional"          json:"agent_name,omitempty" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/provenance.go:24:27: tag is not aligned, should be: exhaustruct:"optional"          json:"agent_id,omitzero" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/provenance.go:25:27: tag is not aligned, should be: exhaustruct:"optional"          json:"agent_session_id,omitempty" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/provenance.go:58:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:106:1: godoc line is too long (94 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:107:1: godoc line is too long (104 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:12:1: godoc line is too long (91 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:59:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:56:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_collector.go:84:1: godoc line is too long (105 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:105:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit read admission: event ID and owner must not be nil\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:107:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit read admission %s: template event ID differs from the token\",\n\tadmission.Token.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:112:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit read admission %s: template requires format 2\", template.EventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:114:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit read admission %s: template requires the read class and phase\",\n\ttemplate.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:119:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"audit read admission %s: template requires an organization, an operation, and a start time\",\n\ttemplate.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:124:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit read admission %s: template requires a target\", template.EventID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:150:26: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"check audit read %s: only recovery saves the incomplete outcome\",\n\tfinal.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:157:26: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"check audit read %s: %s\", final.EventID, err.Error())" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:166:26: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"check audit read %s: digest differs from the encoded event\",\n\tfinal.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:175:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:29:2: godoc line is too long (83 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:42:2: godoc line is too long (94 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:61:1: godoc line is too long (82 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:90:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_lifecycle.go:99:1: godoc line is too long (85 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_manifest.go:80:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_manifest.go:85:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"read target of %d bytes exceeds the part size limit\", len(encoded))" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:52:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:108:1: godoc line is too long (89 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:120:15: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"renew audit read %s: renewal stopped unexpectedly\",\n\ttoken.EventID,\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:12:1: godoc line is too long (81 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:131:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:13:1: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/read_recovery.go:36:35: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\n\t\"recover audit read %s: %s\",\n\ttemplate.EventID,\n\terr.Error(),\n)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/query_filter.go:100:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit query: oldest and latest required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/query_filter.go:92:10: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"audit query: nil_org set beside org %s\", f.OrgID)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/query_filter.go:96:10: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"audit query: org_id required\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/pagination.go:100:26: do not define dynamic errors, use wrapped static errors instead: "errors.New(\"cursor is not a next_cursor from a previous page\")" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:122:36: tag is not aligned, should be: json:"operation_class,omitzero"      exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:123:36: tag is not aligned, should be: json:"phase,omitzero"                exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:124:36: tag is not aligned, should be: json:"operation_id,omitzero"         exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:125:36: tag is not aligned, should be: json:"parent_operation_id,omitzero"  exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:126:36: tag is not aligned, should be: json:"started_at,omitzero"           exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:127:36: tag is not aligned, should be: json:"completed_at,omitzero"         exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:128:36: tag is not aligned, should be: json:"target,omitempty"              exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:129:36: tag is not aligned, should be: json:"read,omitempty"                exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:130:36: tag is not aligned, should be: json:"committed_steps,omitempty"     exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:134:29: tag is not aligned, should be: json:"selection,omitempty"    exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:135:29: tag is not aligned, should be: json:"http_method,omitempty"  exhaustruct:"optional" (tagalign)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:139:6: exported: exported type Source should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:139:6: symbol should have a godoc ("Source") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:142:2: exported: exported const SourceMCP should have comment (or a comment on this block) or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:142:2: symbol should have a godoc ("SourceMCP") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:143:2: symbol should have a godoc ("SourceRPC") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:144:2: symbol should have a godoc ("SourceSystem") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:145:2: symbol should have a godoc ("SourceMigration") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:146:2: symbol should have a godoc ("SourceSeed") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:159:6: exported: exported type Outcome should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:159:6: symbol should have a godoc ("Outcome") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:162:2: exported: exported const OutcomeOK should have comment (or a comment on this block) or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:162:2: symbol should have a godoc ("OutcomeOK") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:163:2: symbol should have a godoc ("OutcomeError") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:189:6: exported: exported type EventError should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:189:6: symbol should have a godoc ("EventError") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:65:6: exported: exported type ActorType should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:65:6: symbol should have a godoc ("ActorType") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:68:2: exported: exported const ActorUser should have comment (or a comment on this block) or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:68:2: symbol should have a godoc ("ActorUser") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:69:2: symbol should have a godoc ("ActorService") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:70:2: symbol should have a godoc ("ActorSystem") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/recorder.go:71:2: symbol should have a godoc ("ActorToken") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/relay.go:108:22: Magic number: 250, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay.go:187:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_foundationdb.go:123:4: break with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:115:1: godoc line is too long (91 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:116:1: godoc line is too long (87 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:15:1: godoc line is too long (85 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:18:1: godoc line is too long (79 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:184:44: Magic number: 2, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:187:42: Magic number: 8, in <operation> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:187:71: Magic number: 0xFF, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:23:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_parts.go:59:1: godoc line is too long (90 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_reads.go:60:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/relay_reads.go:66:1: godoc line is too long (81 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/relay_reads.go:76:1: godoc line is too long (78 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/request_verbs.go:10:2: godoc line is too long (84 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/request_verbs.go:13:2: godoc line is too long (81 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/request_verbs.go:6:2: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/request_verbs.go:8:2: godoc line is too long (96 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/signers.go:20:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/signers.go:50:3: variable name 'id' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/signers.go:57:5: do not define dynamic errors, use wrapped static errors instead: "fmt.Errorf(\"signer set entry %q: want ed25519: followed by sixteen hex digits\", id)" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/signers_report.go:88:9: do not define dynamic errors, use wrapped static errors instead: "errors.New(strings.Join(failures, \"; \"))" (err113)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/unknown_signers.go:156:2: parameter name 'at' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/spill.go:131:1: unexported method "noteRecovered" for struct "SpillRecorder" should be placed after the exported method "Close" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/spill.go:76:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/spill.go:72:52: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/spill.go:72:1: unexported method "spill" for struct "SpillRecorder" should be placed after the exported method "Close" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:135:1: The line is 130 characters long, which exceeds the maximum of 120 characters. (lll)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:52:2: G101: Potential hardcoded credentials (gosec)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:159:2: godoc line is too long (80 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:17:2: exported: comment on exported const VerbNodeCreate should be of the form "VerbNodeCreate ..." (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:17:2: godoc should start with symbol name ("VerbNodeCreate") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:19:2: exported: exported const VerbNodeUpdate should have comment (or a comment on this block) or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:19:2: symbol should have a godoc ("VerbNodeUpdate") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:20:2: symbol should have a godoc ("VerbNodeDelete") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:21:2: symbol should have a godoc ("VerbRelationshipAdd") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:22:2: symbol should have a godoc ("VerbRelationshipRemove") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:26:2: symbol should have a godoc ("VerbPropertyDefCreate") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:27:2: symbol should have a godoc ("VerbPropertyDefUpdate") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:28:2: symbol should have a godoc ("VerbPropertyDefDelete") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:29:2: symbol should have a godoc ("VerbNodeTypeCreate") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:30:2: symbol should have a godoc ("VerbNodeTypeUpdate") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:312:1: exported: exported function IsRead should have comment or be unexported (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:312:6: symbol should have a godoc ("IsRead") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:40:2: symbol should have a godoc ("VerbOrgMemberAdd") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:41:2: symbol should have a godoc ("VerbOrgMemberRemove") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:42:2: symbol should have a godoc ("VerbOrgMemberRoleSet") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:46:2: exported: comment on exported const VerbAuthLoginSucceeded should be of the form "VerbAuthLoginSucceeded ..." (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:46:2: godoc should start with symbol name ("VerbAuthLoginSucceeded") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:48:2: symbol should have a godoc ("VerbAuthLoginFailed") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:49:2: symbol should have a godoc ("VerbAuthTokenCreate") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:50:2: symbol should have a godoc ("VerbAuthTokenRevoke") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:51:2: symbol should have a godoc ("VerbAuthTokenUsed") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:52:2: symbol should have a godoc ("VerbAuthTokenRejected") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:54:2: exported: comment on exported const VerbNodeRead should be of the form "VerbNodeRead ..." (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:54:2: godoc should start with symbol name ("VerbNodeRead") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:56:2: symbol should have a godoc ("VerbNodeList") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:57:2: symbol should have a godoc ("VerbNodeSearch") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:58:2: symbol should have a godoc ("VerbWorkspaceList") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:59:2: symbol should have a godoc ("VerbWorkspaceDescribe") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:60:2: symbol should have a godoc ("VerbMembersList") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:61:2: symbol should have a godoc ("VerbPropertyDefsList") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:62:2: symbol should have a godoc ("VerbPropsRead") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:63:2: symbol should have a godoc ("VerbRelationshipList") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:64:2: symbol should have a godoc ("VerbAuditRead") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:65:2: symbol should have a godoc ("VerbAuditExport") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:71:2: symbol should have a godoc ("VerbMCPResourceRead") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:72:2: symbol should have a godoc ("VerbMCPPromptInvoked") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:74:2: exported: comment on exported const VerbAuditDropped should be of the form "VerbAuditDropped ..." (revive)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:74:2: godoc should start with symbol name ("VerbAuditDropped") (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:76:2: symbol should have a godoc ("VerbAuditNotarized") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:77:2: symbol should have a godoc ("VerbAuditPIIRedacted") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+audit/verbs.go:78:2: symbol should have a godoc ("VerbAuditChainVerified") (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+auth/auth_audit.go:19:1: wiredRecorder returns interface (goodkind.io/tack/core/audit.Recorder) (ireturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/auth_audit.go:45:78: parameter name 'ev' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/auth_audit.go:75:15: parameter name 'r' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/auth_audit.go:77:11: stringscut: strings.IndexByte can be simplified using strings.Cut (modernize)	# golangci-lint:first_added=2026-11-08T07:35:21Z last_seen=2026-11-10T13:31:05Z
+auth/bearer_token.go:25:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/context.go:20:1: godoc line is too long (84 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/context.go:23:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/context.go:2:1: godoc line is too long (82 > 77) (godoclint)	# golangci-lint:first_added=2026-05-05T02:18:49Z last_seen=2026-11-10T13:31:05Z
+auth/entry_cache.go:50:2: variable name 'ok' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-10T13:15:19Z last_seen=2026-11-10T13:31:05Z
+auth/membership.go:25:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/membership_cache.go:16:1: godoc line is too long (83 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/membership_cache.go:70:1: unexported method "prime" for struct "CachedMembers" should be placed after the exported method "ListMembers" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/membership_cache_test.go:25:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/membership_test.go:25:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/middleware.go:212:2: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/middleware.go:81:32: parameter name 'w' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/middleware.go:81:55: parameter name 'r' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/middleware.go:91:4: variable name 't' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/rejection.go:11:2: godoc line is too long (91 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/rejection.go:27:1: godoc line is too long (103 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/rejection.go:15:2: godoc line is too long (105 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/rejection.go:9:2: godoc line is too long (101 > 77) (godoclint)	# golangci-lint:first_added=2026-11-08T07:43:11Z last_seen=2026-11-10T13:31:05Z
+auth/token_cache.go:73:5: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/token_cache.go:49:1: constructor "NewCachedTokenValidator" for struct "CachedTokenValidator" should be placed before struct method "PrimeMembers" (funcorder)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/user_cache.go:37:52: parameter name 'id' is too short for the scope of its usage (varnamelen)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
+auth/user_cache.go:72:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z

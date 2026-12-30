@@ -7,18 +7,18 @@ import (
 	"fmt"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
 func deadLetterTiDBRecord(
 	ctx context.Context,
 	transaction *sql.Tx,
-	record *kgo.Record,
+	record coreaudit.DeliveryRecord,
 	cause error,
 ) error {
-	origin, replaying := replayOrigin(ctx, record)
-	if replaying {
+	origin := record.ReplayOrigin
+	if origin != nil {
 		result, err := transaction.ExecContext(
 			ctx,
 			"UPDATE audit.events_dlq SET attempt_count = attempt_count + 1, last_attempt_at = UTC_TIMESTAMP(6), error = ? "+
@@ -27,7 +27,7 @@ func deadLetterTiDBRecord(
 			origin.Topic,
 			origin.Partition,
 			origin.Offset,
-			recordPayload(record),
+			record.Payload(),
 		)
 		if err != nil {
 			return logAuditStorageFailure(
@@ -56,7 +56,7 @@ func deadLetterTiDBRecord(
 		record.Topic,
 		record.Partition,
 		record.Offset,
-		recordPayload(record),
+		record.Payload(),
 		cause.Error(),
 	)
 	var mysqlError *mysql.MySQLError
@@ -78,9 +78,13 @@ func deadLetterTiDBRecord(
 	return nil
 }
 
-func resolveTiDBDeadLetter(ctx context.Context, transaction *sql.Tx, record *kgo.Record) error {
-	origin, replaying := replayOrigin(ctx, record)
-	if !replaying {
+func resolveTiDBDeadLetter(
+	ctx context.Context,
+	transaction *sql.Tx,
+	record coreaudit.DeliveryRecord,
+) error {
+	origin := record.ReplayOrigin
+	if origin == nil {
 		return nil
 	}
 
@@ -90,7 +94,7 @@ func resolveTiDBDeadLetter(ctx context.Context, transaction *sql.Tx, record *kgo
 		origin.Topic,
 		origin.Partition,
 		origin.Offset,
-		recordPayload(record),
+		record.Payload(),
 	)
 	if err != nil {
 		return logAuditStorageFailure(

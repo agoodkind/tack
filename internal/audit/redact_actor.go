@@ -7,22 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
-
-// ActorRedaction reports one org-scoped actor redaction, planned or applied.
-type ActorRedaction struct {
-	OrgID   uuid.UUID
-	ActorID uuid.UUID
-	// PIIRefCount counts distinct audit.pii references for the actor's events
-	// and protected values for the actor as subject within the org, including
-	// references to redacted rows.
-	PIIRefCount int
-	// Unredacted is how many of those rows still held a payload before this
-	// run.
-	Unredacted int64
-	// Redacted is how many rows this run erased. A plan reports zero.
-	Redacted int64
-}
 
 // PlanActorRedaction reports what RedactActorInOrg would erase and changes
 // nothing.
@@ -32,7 +18,7 @@ func PlanActorRedaction(
 	redactor *Redactor,
 	orgID uuid.UUID,
 	actorID uuid.UUID,
-) (ActorRedaction, error) {
+) (coreaudit.ActorRedaction, error) {
 	return redactActorInOrg(ctx, reader, redactor, orgID, actorID, false)
 }
 
@@ -47,7 +33,7 @@ func RedactActorInOrg(
 	redactor *Redactor,
 	orgID uuid.UUID,
 	actorID uuid.UUID,
-) (ActorRedaction, error) {
+) (coreaudit.ActorRedaction, error) {
 	return redactActorInOrg(ctx, reader, redactor, orgID, actorID, true)
 }
 
@@ -58,16 +44,16 @@ func redactActorInOrg(
 	orgID uuid.UUID,
 	actorID uuid.UUID,
 	apply bool,
-) (ActorRedaction, error) {
+) (coreaudit.ActorRedaction, error) {
 	if reader == nil {
-		return ActorRedaction{}, errors.New("audit redact actor: reader required")
+		return coreaudit.ActorRedaction{}, errors.New("audit redact actor: reader required")
 	}
 
 	if redactor == nil {
-		return ActorRedaction{}, errors.New("audit redact actor: redactor required")
+		return coreaudit.ActorRedaction{}, errors.New("audit redact actor: redactor required")
 	}
 
-	result := ActorRedaction{
+	result := coreaudit.ActorRedaction{
 		OrgID:       orgID,
 		ActorID:     actorID,
 		PIIRefCount: 0,
@@ -76,19 +62,19 @@ func redactActorInOrg(
 	}
 	actorRefs, err := reader.PIIRefsForActor(ctx, orgID, actorID)
 	if err != nil {
-		return ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
+		return coreaudit.ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
 	}
 
 	subjectRefs, err := redactor.PIIRefsForSubject(ctx, orgID, actorID)
 	if err != nil {
-		return ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
+		return coreaudit.ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
 	}
 
 	refs := uniqueRefs(actorRefs, subjectRefs)
 	result.PIIRefCount = len(refs)
 	result.Unredacted, err = redactor.CountUnredacted(ctx, refs)
 	if err != nil {
-		return ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
+		return coreaudit.ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
 	}
 
 	if !apply {
@@ -97,7 +83,7 @@ func redactActorInOrg(
 
 	result.Redacted, err = redactor.RedactPIIRefs(ctx, refs)
 	if err != nil {
-		return ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
+		return coreaudit.ActorRedaction{}, redactActorError(ctx, orgID, actorID, err)
 	}
 
 	return result, nil

@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"strings"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/clispec"
 )
 

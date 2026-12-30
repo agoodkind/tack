@@ -13,8 +13,9 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
@@ -79,7 +80,7 @@ func (fixture *retentionCommandFixture) runContext(
 	var output bytes.Buffer
 	factory := cli.System(fixture.config)
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(fixture.pool))
+	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(fixture.pool))
 	factory.SetOperatorIdentitySource(cli.NewOperatorSource(factory))
 	registry := clispec.NewRegistry()
 	ops.RegisterCommands(registry, factory)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 // TiDBOutboxGroupCount counts the groups that TiDB creates for publishers.
@@ -37,7 +38,7 @@ const insertTiDBEvent = "INSERT INTO audit.pending_events (group_id, event_id, e
 //   - Committing a token creation transaction saves the token and its
 //     pending event.
 //   - Rolling back that transaction discards both inserts.
-func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event Event) error {
+func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event coreaudit.Event) error {
 	group, raw, err := prepareTiDBEvent(ctx, event)
 	if err != nil {
 		return err
@@ -70,7 +71,7 @@ func QueueTiDBEvent(ctx context.Context, transaction *sql.Tx, event Event) error
 //   - A valid event inserts one row into audit.pending_events.
 //   - An event that fails validation returns an error before issuing
 //     the insert.
-func WriteTiDBEvent(ctx context.Context, database *sql.DB, event Event) error {
+func WriteTiDBEvent(ctx context.Context, database *sql.DB, event coreaudit.Event) error {
 	group, raw, err := prepareTiDBEvent(ctx, event)
 	if err != nil {
 		return err
@@ -96,8 +97,8 @@ func WriteTiDBEvent(ctx context.Context, database *sql.DB, event Event) error {
 	return nil
 }
 
-func prepareTiDBEvent(ctx context.Context, event Event) (int16, []byte, error) {
-	if err := ValidateEvent(event); err != nil {
+func prepareTiDBEvent(ctx context.Context, event coreaudit.Event) (int16, []byte, error) {
+	if err := coreaudit.ValidateEvent(event); err != nil {
 		slog.ErrorContext(
 			ctx,
 			"audit.tidb_event_invalid",
@@ -120,7 +121,7 @@ func prepareTiDBEvent(ctx context.Context, event Event) (int16, []byte, error) {
 		return 0, nil, fmt.Errorf("encode TiDB pending event %s: %w", event.EventID, err)
 	}
 
-	group := TiDBOutboxGroup(event.Context.OrgID, shardOf(event.Actor.ID, event.EventID))
+	group := TiDBOutboxGroup(event.Context.OrgID, coreaudit.ShardOf(event.Actor.ID, event.EventID))
 
 	return group, raw, nil
 }
@@ -152,7 +153,7 @@ func NewTiDBOutbox(pool *sql.DB) *TiDBOutbox {
 //	if err := outbox.WriteOutbox(ctx, event); err != nil {
 //		return err
 //	}
-func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event Event) error {
+func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event coreaudit.Event) error {
 	return WriteTiDBEvent(ctx, o.pool, event)
 }
 
@@ -170,7 +171,7 @@ func (o *TiDBOutbox) WriteOutbox(ctx context.Context, event Event) error {
 //		return err
 //	}
 //	fmt.Println(inserted) // true on first insert, false on duplicate
-func (o *TiDBOutbox) WriteOutboxIfAbsent(ctx context.Context, event Event) (bool, error) {
+func (o *TiDBOutbox) WriteOutboxIfAbsent(ctx context.Context, event coreaudit.Event) (bool, error) {
 	err := WriteTiDBEvent(ctx, o.pool, event)
 	if isTiDBOutboxDuplicate(err) {
 		return false, nil

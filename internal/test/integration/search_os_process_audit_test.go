@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // requireActualProcessAudit waits for one completed read event in the FoundationDB outbox for a read tool.

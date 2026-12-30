@@ -3,17 +3,17 @@ package audit
 import (
 	"context"
 	"database/sql"
-	"encoding/json"
 	"fmt"
 	"log/slog"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
 // ListDeadLetters reads payloads ordered by fewest replay attempts, then oldest
 // receipt and Kafka position. Unrecoverable rows must not starve untried rows.
-func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, error) {
+func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]coreaudit.DeadLetter, error) {
 	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
@@ -33,10 +33,10 @@ func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, 
 		return nil, fmt.Errorf("list dead letters: %w", err)
 	}
 	defer rows.Close()
-	out := make([]DeadLetter, 0)
+	out := make([]coreaudit.DeadLetter, 0)
 
 	for rows.Next() {
-		var row DeadLetter
+		var row coreaudit.DeadLetter
 		if err := rows.Scan(
 			&row.Key.Topic,
 			&row.Key.Partition,
@@ -63,7 +63,7 @@ func (r *Reader) ListDeadLetters(ctx context.Context, limit int) ([]DeadLetter, 
 }
 
 // SummarizeDeadLetters groups the dead-letter table by failure text.
-func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]DeadLetterSummary, error) {
+func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]coreaudit.DeadLetterSummary, error) {
 	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
@@ -82,10 +82,10 @@ func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]DeadLetterSummary,
 		return nil, fmt.Errorf("summarize dead letters: %w", err)
 	}
 	defer rows.Close()
-	out := make([]DeadLetterSummary, 0)
+	out := make([]coreaudit.DeadLetterSummary, 0)
 
 	for rows.Next() {
-		var row DeadLetterSummary
+		var row coreaudit.DeadLetterSummary
 		if err := rows.Scan(&row.Error, &row.Count, &row.Oldest, &row.Newest); err != nil {
 			slog.ErrorContext(ctx, "audit.dlq.summary_scan_failed", slog.String("err", err.Error()))
 			return nil, fmt.Errorf("scan dead-letter summary: %w", err)
@@ -108,12 +108,12 @@ func (r *Reader) SummarizeDeadLetters(ctx context.Context) ([]DeadLetterSummary,
 // validate here: the consumer must count even a still-undecodable replay.
 // Decodable payloads use the original producer's chain partition key to avoid
 // concurrent consumers advancing one chain.
-func (k *KafkaRecorder) Replay(ctx context.Context, letter DeadLetter) error {
+func (k *KafkaRecorder) Replay(ctx context.Context, letter coreaudit.DeadLetter) error {
 	produceCtx, cancel := context.WithTimeout(ctx, k.produceTimeout)
 	defer cancel()
 	rec := &kgo.Record{
 		Topic:   k.topic,
-		Key:     replayPartitionKey(letter.Payload),
+		Key:     coreaudit.ReplayPartitionKey(letter.Payload),
 		Value:   letter.Payload,
 		Headers: []kgo.RecordHeader{{Key: dlqReplayHeader, Value: []byte(letter.Key.String())}},
 	}
@@ -144,15 +144,4 @@ func (k *KafkaRecorder) Replay(ctx context.Context, letter DeadLetter) error {
 	)
 
 	return nil
-}
-
-// replayPartitionKey derives the producer key for decodable payloads. Invalid
-// payloads use nil keys; the consumer still rejects and counts those attempts.
-func replayPartitionKey(payload []byte) []byte {
-	var ev Event
-	if err := json.Unmarshal(payload, &ev); err != nil {
-		return nil
-	}
-
-	return kafkaPartitionKey(ev)
 }

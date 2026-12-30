@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // requireExportWithout exports orgID between oldest and latest, verifies the

@@ -9,8 +9,8 @@ import (
 	"testing"
 	"time"
 
+	"goodkind.io/tack/core/audit"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 )
 
 // searchAuditPageSize limits the number of FoundationDB outbox entries that one read returns.

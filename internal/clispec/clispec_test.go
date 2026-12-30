@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 	oteltrace "go.opentelemetry.io/otel/trace"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )

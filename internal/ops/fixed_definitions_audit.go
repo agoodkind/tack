@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/audit"
 )
 
 // stageFixedDefinitionAudit reads the operation from ctx with audit.RequireMutationContext.

@@ -7,7 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 const (
@@ -15,7 +16,11 @@ const (
 	metricsShutdownTimeout = 5 * time.Second
 )
 
-func drainConsumer(metricsServer *http.Server, relay *audit.Relay, consumer *audit.Consumer) {
+func drainConsumer(
+	metricsServer *http.Server,
+	relay *audit.Relay,
+	consumer *auditadapter.Consumer,
+) {
 	slog.Info("audit_consumer.draining")
 	drainCtx, drainCancel := context.WithTimeout(context.Background(), consumerDrainTimeout)
 	defer drainCancel()

@@ -7,20 +7,15 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
-
-// ManifestPartDigest contains a part index and its SHA-256 digest.
-type ManifestPartDigest struct {
-	Index  uint32
-	Digest string
-}
 
 // ManifestPartDigests reads part indexes and digests for one org and event in index order. It does not read payloads.
 func (r *Reader) ManifestPartDigests(
 	ctx context.Context,
 	orgID uuid.UUID,
 	eventID uuid.UUID,
-) ([]ManifestPartDigest, error) {
+) ([]coreaudit.ManifestPartDigest, error) {
 	rows, err := r.queryLedger(
 		ctx,
 		readStatement("manifest_part_digests"),
@@ -38,10 +33,10 @@ func (r *Reader) ManifestPartDigests(
 		return nil, fmt.Errorf("read audit event %s manifest part digests: %w", eventID, err)
 	}
 	defer rows.Close()
-	digests := make([]ManifestPartDigest, 0)
+	digests := make([]coreaudit.ManifestPartDigest, 0)
 
 	for rows.Next() {
-		digest := ManifestPartDigest{Index: 0, Digest: ""}
+		digest := coreaudit.ManifestPartDigest{Index: 0, Digest: ""}
 		if err := rows.Scan(&digest.Index, &digest.Digest); err != nil {
 			slog.ErrorContext(
 				ctx,

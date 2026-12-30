@@ -9,8 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -31,7 +32,7 @@ type partsPipeline struct {
 	brokers string
 	ledger  string
 	admin   *sql.DB
-	reader  *audit.Reader
+	reader  *auditadapter.Reader
 }
 
 // newPartsPipeline creates a unique topic and consumer group and opens
@@ -41,7 +42,7 @@ func newPartsPipeline(t *testing.T) partsPipeline {
 	tidbDSN := testenv.TiDB(t)
 	admin := testenv.TiDBPool(t, tidbDSN)
 	readerPool := testenv.TiDBPool(t, tidbDSN)
-	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
+	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}
@@ -66,11 +67,11 @@ func (p partsPipeline) stack() runtimeAuditStack {
 
 // startConsumer starts the production TiDB consumer for the test topic and
 // group and registers cleanup.
-func (p partsPipeline) startConsumer(t *testing.T) *audit.Consumer {
+func (p partsPipeline) startConsumer(t *testing.T) *auditadapter.Consumer {
 	t.Helper()
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
-		audit.ConsumerConfig{
+		auditadapter.ConsumerConfig{
 			Brokers:      []string{p.brokers},
 			Topic:        p.topic,
 			GroupID:      p.group,
@@ -96,7 +97,7 @@ func (p partsPipeline) startRelay(
 	afterProduce func(context.Context, uuid.UUID) error,
 ) *audit.Relay {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers: []string{
 			p.brokers,
 		},
@@ -108,7 +109,7 @@ func (p partsPipeline) startRelay(
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := audit.NewTiDBRelay(
+	relay, err := auditadapter.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

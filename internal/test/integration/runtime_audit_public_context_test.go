@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
 )
 
 // TestRuntimeAuditReadContextFields records a format 2 read event with a

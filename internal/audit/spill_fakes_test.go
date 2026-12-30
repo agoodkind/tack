@@ -13,6 +13,7 @@ import (
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kfake"
 	"github.com/twmb/franz-go/pkg/kmsg"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 // memoryOutbox retains event payloads for decoding as the relay would decode them.
@@ -94,14 +95,17 @@ func refuseProduce(cluster *kfake.Cluster) (stop func()) {
 	}
 }
 
-func spillTestEvent() Event {
-	return Event{
-		Verb:       string(VerbNodeCreate),
-		EventID:    uuid.Must(uuid.NewV7()),
-		Actor:      Actor{Type: ActorUser, ID: uuid.Must(uuid.NewV7())},
-		Entity:     Entity{Type: "node", ID: uuid.Must(uuid.NewV7())},
-		Context:    EventContext{OrgID: uuid.Must(uuid.NewV7()), Source: SourceMCP},
-		Outcome:    OutcomeOK,
+func spillTestEvent() coreaudit.Event {
+	return coreaudit.Event{
+		Verb:    string(coreaudit.VerbNodeCreate),
+		EventID: uuid.Must(uuid.NewV7()),
+		Actor:   coreaudit.Actor{Type: coreaudit.ActorUser, ID: uuid.Must(uuid.NewV7())},
+		Entity:  coreaudit.Entity{Type: "node", ID: uuid.Must(uuid.NewV7())},
+		Context: coreaudit.EventContext{
+			OrgID:  uuid.Must(uuid.NewV7()),
+			Source: coreaudit.SourceMCP,
+		},
+		Outcome:    coreaudit.OutcomeOK,
 		OccurredAt: time.Date(2026, time.September, 1, 3, 0, 0, 0, time.UTC),
 	}
 }

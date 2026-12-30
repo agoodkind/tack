@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 var errTiDBBrokersRequired = errors.New("TiDB audit consumer requires Kafka brokers")
@@ -31,13 +32,14 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 		return nil, logAuditStorageFailure(ctx, fmt.Errorf("connect TiDB audit consumer: %w", err))
 	}
 
+	store := &tiDBDeliveryStore{pool: pool, group: cfg.GroupID}
 	client, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ConsumerGroup(cfg.GroupID),
 		kgo.ConsumeTopics(cfg.Topic),
 		kgo.DisableAutoCommit(),
 		kgo.ConsumeResetOffset(kgo.NoResetOffset()),
-		kgo.AdjustFetchOffsetsFn(tiDBAssignedOffsets(pool, cfg.GroupID)),
+		kgo.AdjustFetchOffsetsFn(assignedDeliveryOffsets(store)),
 		kgo.FetchMaxWait(cfg.PollInterval),
 	)
 	if err != nil {
@@ -56,7 +58,7 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 	consumer := &Consumer{
 		cfg:       cfg,
 		kclient:   client,
-		tidbpool:  pool,
+		store:     store,
 		notarizer: nil,
 		stop:      make(chan struct{}),
 		stopped:   make(chan struct{}),
@@ -84,36 +86,61 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 
 type assignedOffsets = map[string]map[int32]kgo.Offset
 
-func tiDBAssignedOffsets(
-	pool *sql.DB,
-	group string,
+func assignedDeliveryOffsets(
+	store coreaudit.DeliveryStore,
 ) func(context.Context, assignedOffsets) (assignedOffsets, error) {
 	return func(ctx context.Context, offsets assignedOffsets) (assignedOffsets, error) {
 		for topic, partitions := range offsets {
 			for partition := range partitions {
-				var next int64
-				err := pool.QueryRowContext(
+				next, err := store.NextOffset(
 					ctx,
-					"SELECT `offset` FROM audit.consumer_offsets WHERE consumer_group = ? AND topic = ? AND `partition` = ?",
-					group,
-					topic,
-					partition,
-				).Scan(
-					&next,
+					coreaudit.TopicPartition{Topic: topic, Partition: partition},
 				)
-				if err != nil && !errors.Is(err, sql.ErrNoRows) {
+				if err != nil {
 					return nil, logAuditStorageFailure(
 						ctx,
-						fmt.Errorf("load audit offset for %s/%d: %w", topic, partition, err),
+						fmt.Errorf("resume audit partition %s/%d: %w", topic, partition, err),
 					)
 				}
 
-				// Offset zero also requires the first record to remain available.
-				// The Kafka group offset can be ahead of a restored TiDB checkpoint.
 				partitions[partition] = kgo.NoResetOffset().At(next)
 			}
 		}
 
 		return offsets, nil
 	}
+}
+
+type tiDBDeliveryStore struct {
+	pool  *sql.DB
+	group string
+}
+
+func (store *tiDBDeliveryStore) NextOffset(
+	ctx context.Context,
+	partition coreaudit.TopicPartition,
+) (int64, error) {
+	var next int64
+	err := store.pool.QueryRowContext(
+		ctx,
+		"SELECT `offset` FROM audit.consumer_offsets WHERE consumer_group = ? AND topic = ? AND `partition` = ?",
+		store.group,
+		partition.Topic,
+		partition.Partition,
+	).Scan(
+		&next,
+	)
+	if err != nil && !errors.Is(err, sql.ErrNoRows) {
+		return 0, logAuditStorageFailure(
+			ctx,
+			fmt.Errorf(
+				"load audit offset for %s/%d: %w",
+				partition.Topic,
+				partition.Partition,
+				err,
+			),
+		)
+	}
+
+	return next, nil
 }

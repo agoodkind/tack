@@ -10,9 +10,9 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/auth"
 )
 
 const mysqlTableDoesNotExist = 1146

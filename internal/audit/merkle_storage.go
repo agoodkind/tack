@@ -4,9 +4,11 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"sync/atomic"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 const notarizerHeads = `
@@ -15,9 +17,11 @@ const notarizerHeads = `
 `
 
 func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
-	key, keyID, err := loadEd25519Key(cfg.SigningKeyPath)
+	key, keyID, err := coreaudit.LoadEd25519Key(cfg.SigningKeyPath)
 	if err != nil {
-		return nil, err
+		slog.Error("audit.notarizer.key_failed", slog.String("err", err.Error()))
+
+		return nil, fmt.Errorf("load notarizer key: %w", err)
 	}
 
 	return &Notarizer{
@@ -32,7 +36,7 @@ func newTiDBNotarizer(pool *sql.DB, cfg ConsumerConfig) (*Notarizer, error) {
 	}, nil
 }
 
-func (n *Notarizer) readHeads(ctx context.Context) (map[uuid.UUID][]chainHead, error) {
+func (n *Notarizer) readHeads(ctx context.Context) (map[uuid.UUID][]coreaudit.ChainHead, error) {
 	rows, err := n.tidb.QueryContext(ctx, notarizerHeads)
 	if err != nil {
 		return nil, logAuditStorageFailure(ctx, fmt.Errorf("query TiDB chain heads: %w", err))
@@ -55,13 +59,13 @@ func (n *Notarizer) readHeads(ctx context.Context) (map[uuid.UUID][]chainHead, e
 func collectNotarizerHeads(
 	ctx context.Context,
 	rows *sql.Rows,
-) (map[uuid.UUID][]chainHead, error) {
-	heads := make(map[uuid.UUID][]chainHead)
+) (map[uuid.UUID][]coreaudit.ChainHead, error) {
+	heads := make(map[uuid.UUID][]coreaudit.ChainHead)
 
 	for rows.Next() {
 		var organizationID uuid.UUID
-		var head chainHead
-		if err := rows.Scan(&organizationID, &head.shard, &head.seq, &head.hash); err != nil {
+		var head coreaudit.ChainHead
+		if err := rows.Scan(&organizationID, &head.Shard, &head.Seq, &head.Hash); err != nil {
 			return nil, logAuditStorageFailure(ctx, fmt.Errorf("scan chain head: %w", err))
 		}
 

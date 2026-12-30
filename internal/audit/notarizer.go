@@ -12,6 +12,7 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/telemetry"
 )
@@ -114,7 +115,7 @@ func (n *Notarizer) runOnce(ctx context.Context) {
 	span.SetAttributes(attribute.Int("audit.notarizer.org_count", len(heads)))
 
 	for orgID, list := range heads {
-		root, manifest := merkleAndManifest(list)
+		root, manifest := coreaudit.MerkleAndManifest(list)
 		sig := ed25519.Sign(n.signer, root)
 		if err := n.writeNotarization(ctx, orgID, root, manifest, sig); err != nil {
 			span.RecordError(err)

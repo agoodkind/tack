@@ -16,11 +16,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
 )
 

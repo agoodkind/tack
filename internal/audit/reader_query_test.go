@@ -6,10 +6,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 func TestBuildAuditQueryFiltersContextCorrelation(t *testing.T) {
-	filter := QueryFilter{
+	filter := coreaudit.QueryFilter{
 		OrgID:     uuid.Must(uuid.NewV7()),
 		Oldest:    time.Unix(10, 0).UTC(),
 		Latest:    time.Unix(20, 0).UTC(),
@@ -54,7 +55,7 @@ func TestBuildAuditQueryFiltersContextCorrelation(t *testing.T) {
 // cannot use an index for event_time order. Sorting would require the database
 // to read every matching row before returning the first.
 func TestBuildAuditQueryOmitsLimitAndOrderingForExport(t *testing.T) {
-	filter := QueryFilter{
+	filter := coreaudit.QueryFilter{
 		OrgID:     uuid.Must(uuid.NewV7()),
 		Oldest:    time.Unix(10, 0).UTC(),
 		Latest:    time.Unix(20, 0).UTC(),
@@ -78,22 +79,5 @@ func TestBuildAuditQueryOmitsLimitAndOrderingForExport(t *testing.T) {
 
 	if len(args) != 3 {
 		t.Fatalf("args len = %d, want the org and the two time bounds", len(args))
-	}
-}
-
-func TestCanonicalizeCorrelationKeepsRequestIDInContext(t *testing.T) {
-	ev := Event{
-		Actor:   Actor{RequestID: "req-from-actor"},
-		Context: EventContext{},
-	}
-
-	canonicalizeCorrelation(&ev)
-
-	if ev.Context.RequestID != "req-from-actor" {
-		t.Fatalf("context request_id = %q", ev.Context.RequestID)
-	}
-
-	if hasPII(ev.Actor) {
-		t.Fatalf("actor request_id should not create audit.pii payload")
 	}
 }

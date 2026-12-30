@@ -5,8 +5,8 @@ import (
 
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/audit"
 )
 
 // routeTarget pairs the resolved Scope with the create Parent.

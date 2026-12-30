@@ -11,9 +11,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
@@ -73,8 +74,8 @@ func (l *nodeAuditLedger) redeliver(t *testing.T, payload json.RawMessage) {
 		t.Fatalf("decode the redelivered event: %v", err)
 	}
 
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
-		Brokers:        audit.SplitBrokers(l.cfg.AuditKafkaBrokers),
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
+		Brokers:        auditadapter.SplitBrokers(l.cfg.AuditKafkaBrokers),
 		Topic:          l.cfg.AuditKafkaTopic,
 		ClientID:       "tack-node-integrity-test",
 		ProduceTimeout: 30 * time.Second,
@@ -101,7 +102,7 @@ func (l *nodeAuditLedger) waitForNoLag(t *testing.T) {
 	output := &bytes.Buffer{}
 	factory := cli.System(l.cfg)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(l.admin))
+	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(l.admin))
 	deadline := clock.Now().Add(nodeAuditDeadline)
 
 	for {

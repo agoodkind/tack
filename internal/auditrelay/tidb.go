@@ -7,7 +7,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // OpenTiDB builds the relay with TiDB and FoundationDB outboxes.
@@ -33,7 +34,7 @@ func OpenTiDB(ctx context.Context, cfg Config, pool *sql.DB) (Opened, error) {
 		return Opened{}, err
 	}
 
-	relay, err := audit.NewTiDBRelay(
+	relay, err := auditadapter.NewTiDBRelay(
 		ctx,
 		audit.RelayConfig{
 			Recorder:           recorder,

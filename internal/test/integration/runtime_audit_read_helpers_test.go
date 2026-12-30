@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // readLeaseWait is the real duration after which every lease and admission deadline

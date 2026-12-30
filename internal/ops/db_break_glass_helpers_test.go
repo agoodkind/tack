@@ -11,8 +11,9 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/testenv"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
@@ -120,7 +121,7 @@ func breakGlassDeps(t *testing.T, pool *sql.DB, dsn, recipient, msmtprc string) 
 			BackupAlarmEmail:       recipient,
 			BackupAlarmMsmtprcPath: msmtprc,
 		},
-		outbox:   audit.NewTiDBOutbox(pool),
+		outbox:   auditadapter.NewTiDBOutbox(pool),
 		identity: flagOperatorSource(t, humanOperatorFlags()),
 	}
 }
