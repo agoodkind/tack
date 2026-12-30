@@ -7,10 +7,10 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/core/telemetry"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // orphanBackfillTool is the tool name the ledger events of the orphan

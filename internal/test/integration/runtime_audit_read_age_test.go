@@ -11,8 +11,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 const (
@@ -21,7 +21,7 @@ const (
 	// receiptAgeTimeout limits the FoundationDB transaction that ages a receipt.
 	receiptAgeTimeout = 5 * time.Second
 	// The receipt and cleanup key families match the read lifecycle keys in
-	// internal/adapters/foundationdb/keys.go.
+	// adapters/foundationdb/keys.go.
 	receiptKeyFamily = "audit_read_receipt"
 	cleanupKeyFamily = "audit_read_cleanup"
 )

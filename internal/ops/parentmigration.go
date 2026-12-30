@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/telemetry"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // ParentRelationshipBackfillResult counts changes to legacy parent records.

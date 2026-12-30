@@ -10,9 +10,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/config"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // SearchMixedOptions configures search load, issue writes, and the workload phases.

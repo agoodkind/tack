@@ -17,11 +17,11 @@ import (
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"

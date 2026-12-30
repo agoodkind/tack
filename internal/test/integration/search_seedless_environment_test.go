@@ -13,12 +13,12 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"

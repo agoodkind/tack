@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"sync"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	mcpadapter "goodkind.io/tack/adapters/mcp"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/auth"
@@ -16,7 +17,6 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/service"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // Graph is the assembled runtime object graph. Callers own it for the process

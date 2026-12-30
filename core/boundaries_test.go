@@ -14,8 +14,7 @@ func TestCoreImportBoundaries(t *testing.T) {
 	t.Parallel()
 
 	forbiddenCorePrefixes := []string{
-		"goodkind.io/tack/internal/adapters",
-		"goodkind.io/tack/adapters/kafka",
+		"goodkind.io/tack/adapters",
 		"goodkind.io/tack/internal/auditconsumer",
 		"goodkind.io/tack/internal/auditrelay",
 		"goodkind.io/tack/internal/ops",
@@ -39,7 +38,7 @@ func TestCoreImportBoundaries(t *testing.T) {
 func TestNonFoundationDBAdaptersDoNotImportFoundationDB(t *testing.T) {
 	t.Parallel()
 
-	adaptersRoot := filepath.Join("..", "internal", "adapters")
+	adaptersRoot := filepath.Join("..", "adapters")
 	entries, err := filepath.Glob(filepath.Join(adaptersRoot, "*"))
 	if err != nil {
 		t.Fatalf("list adapter directories: %v", err)
@@ -53,7 +52,10 @@ func TestNonFoundationDBAdaptersDoNotImportFoundationDB(t *testing.T) {
 		assertNoForbiddenImports(
 			t,
 			entry,
-			[]string{"github.com/apple/foundationdb/bindings/go"},
+			[]string{
+				"github.com/apple/foundationdb/bindings/go",
+				"goodkind.io/tack/adapters/foundationdb",
+			},
 		)
 	}
 }

@@ -80,6 +80,12 @@ jobs:
       cgo: false
       timeout_minutes: 10
 
+  foundationdb:
+    name: FoundationDB
+    uses: ./.github/workflows/_foundationdb-ci.yml
+    permissions:
+      contents: read
+
   server:
     name: Server
     uses: ./.github/workflows/_server-ci.yml

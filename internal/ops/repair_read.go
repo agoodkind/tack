@@ -2,11 +2,14 @@ package ops
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 	"maps"
 
+	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/clispec"
 )
 
@@ -26,12 +29,41 @@ func runRepairRead(ctx context.Context, env *Env) error {
 		return err
 	}
 
-	report, err := env.Stores.Inspect.QueryNodeRecords(ctx, nodeID)
+	report, err := queryRepairNode(ctx, env, nodeID)
 	if err != nil {
 		return err
 	}
 
 	return writeRepairOutput(selectRepairNode(report))
+}
+
+func queryRepairNode(
+	ctx context.Context,
+	env *Env,
+	nodeID uuid.UUID,
+) (*fdbadapter.NodeInspectionReport, error) {
+	report, err := env.Stores.Inspect.QueryNodeRecords(ctx, nodeID)
+	if err != nil {
+		env.Log.ErrorContext(
+			ctx,
+			"repair.inspect",
+			slog.String("node_id", nodeID.String()),
+			slog.String("err", err.Error()),
+		)
+
+		return nil, fmt.Errorf("inspect node %s: %w", nodeID, err)
+	}
+
+	return report, nil
+}
+
+func repairNodeIDs(nodes []*node.Node) []uuid.UUID {
+	nodeIDs := make([]uuid.UUID, 0, len(nodes))
+	for _, currentNode := range nodes {
+		nodeIDs = append(nodeIDs, currentNode.ID)
+	}
+
+	return nodeIDs
 }
 
 func selectRepairNode(report *fdbadapter.NodeInspectionReport) *repairSelectedNode {

@@ -2,10 +2,12 @@ package ops
 
 import (
 	"context"
+	"fmt"
+	"log/slog"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/clispec"
 )
 
@@ -25,7 +27,7 @@ func runRepairQuery(ctx context.Context, env *Env) error {
 		return err
 	}
 
-	report, err := env.Stores.Inspect.QueryNodeRecords(ctx, nodeID)
+	report, err := queryRepairNode(ctx, env, nodeID)
 	if err != nil {
 		return err
 	}
@@ -49,7 +51,14 @@ func runRepairQuery(ctx context.Context, env *Env) error {
 
 	propertyDefs, err := env.Stores.PropertyDefs.List(ctx, selectedNode.OrgID)
 	if err != nil {
-		return err
+		env.Log.ErrorContext(
+			ctx,
+			"repair.query.properties",
+			slog.String("org_id", selectedNode.OrgID.String()),
+			slog.String("err", err.Error()),
+		)
+
+		return fmt.Errorf("list property definitions for org %s: %w", selectedNode.OrgID, err)
 	}
 
 	result.IndexedPropertyChecks = buildIndexedPropertyChecks(selectedNode, propertyDefs, report)
