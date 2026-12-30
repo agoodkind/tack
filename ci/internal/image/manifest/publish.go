@@ -134,65 +134,12 @@ func PublishIndex(
 	var additions []mutate.IndexAddendum
 
 	for _, arch := range architectures {
-		digest := digests[arch]
-		if !reference.IsDigest(digest) {
-			digestErr := fmt.Errorf("%w for %s: %q", errInvalidDigest, arch, digest)
-			slog.Error(
-				"manifest.digest_invalid",
-				slog.String("arch", arch),
-				slog.Any("error", digestErr),
-			)
-
-			return digestErr
-		}
-
-		ref, err := name.NewDigest(repository+"@"+digest, name.StrictValidation)
+		addendum, err := fetchArchAddendum(repository, arch, digests[arch], options)
 		if err != nil {
-			slog.Error(
-				"manifest.digest_ref_invalid",
-				slog.String("arch", arch),
-				slog.Any("error", err),
-			)
-
-			return fmt.Errorf("parse %s digest reference: %w", arch, err)
+			return err
 		}
 
-		archPlatform := v1.Platform{OS: "linux", Architecture: arch}
-		archOptions := append(append([]remote.Option{}, options...), remote.WithPlatform(archPlatform))
-		desc, err := remote.Get(ref, archOptions...)
-		if err != nil {
-			slog.Error("manifest.fetch_failed", slog.String("arch", arch), slog.Any("error", err))
-
-			return fmt.Errorf("fetch %s manifest %s: %w", arch, ref.String(), err)
-		}
-
-		img, err := desc.Image()
-		if err != nil {
-			slog.Error(
-				"manifest.image_decode_failed",
-				slog.String("arch", arch),
-				slog.Any("error", err),
-			)
-
-			return fmt.Errorf("decode %s image %s: %w", arch, ref.String(), err)
-		}
-
-		platform := desc.Platform
-		if platform == nil {
-			platform = &v1.Platform{OS: "linux", Architecture: arch}
-		}
-
-		descriptor := v1.Descriptor{
-			MediaType: desc.MediaType,
-			Platform:  platform,
-		}
-		additions = append(
-			additions,
-			mutate.IndexAddendum{
-				Add:        img,
-				Descriptor: descriptor,
-			},
-		)
+		additions = append(additions, addendum)
 	}
 
 	index := mutate.AppendManifests(empty.Index, additions...)
@@ -220,6 +167,79 @@ func PublishIndex(
 	_ = ctx
 
 	return nil
+}
+
+func fetchArchAddendum(
+	repository string,
+	arch string,
+	digest string,
+	options []remote.Option,
+) (mutate.IndexAddendum, error) {
+	if !reference.IsDigest(digest) {
+		digestErr := fmt.Errorf("%w for %s: %q", errInvalidDigest, arch, digest)
+		slog.Error(
+			"manifest.digest_invalid",
+			slog.String("arch", arch),
+			slog.Any("error", digestErr),
+		)
+
+		return mutate.IndexAddendum{}, digestErr
+	}
+
+	ref, err := name.NewDigest(repository+"@"+digest, name.StrictValidation)
+	if err != nil {
+		slog.Error("manifest.digest_ref_invalid", slog.String("arch", arch), slog.Any("error", err))
+
+		return mutate.IndexAddendum{}, fmt.Errorf("parse %s digest reference: %w", arch, err)
+	}
+
+	archPlatform := v1.Platform{OS: "linux", Architecture: arch}
+	archOptions := append(append([]remote.Option{}, options...), remote.WithPlatform(archPlatform))
+
+	desc, err := remote.Get(ref, archOptions...)
+	if err != nil {
+		slog.Error("manifest.fetch_failed", slog.String("arch", arch), slog.Any("error", err))
+
+		return mutate.IndexAddendum{}, fmt.Errorf(
+			"fetch %s manifest %s: %w",
+			arch,
+			ref.String(),
+			err,
+		)
+	}
+
+	img, err := desc.Image()
+	if err != nil {
+		slog.Error(
+			"manifest.image_decode_failed",
+			slog.String("arch", arch),
+			slog.Any("error", err),
+		)
+
+		return mutate.IndexAddendum{}, fmt.Errorf("decode %s image %s: %w", arch, ref.String(), err)
+	}
+
+	mediaType, err := img.MediaType()
+	if err != nil {
+		slog.Error("manifest.media_type_failed", slog.String("arch", arch), slog.Any("error", err))
+
+		return mutate.IndexAddendum{}, fmt.Errorf(
+			"read %s media type %s: %w",
+			arch,
+			ref.String(),
+			err,
+		)
+	}
+
+	descriptor := v1.Descriptor{
+		MediaType: mediaType,
+		Platform:  &archPlatform,
+	}
+
+	return mutate.IndexAddendum{
+		Add:        img,
+		Descriptor: descriptor,
+	}, nil
 }
 
 func readTags(path string) ([]string, error) {
