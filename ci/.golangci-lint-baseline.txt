@@ -1,3 +1,0 @@
-internal/image/metadata/abbrev.go:111:3: return with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
-internal/image/metadata/abbrev.go:123:48: Magic number: 2, in <argument> detected (mnd)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z
-internal/image/metadata/abbrev_test.go:86:4: break with no blank line before (nlreturn)	# golangci-lint:first_added=2026-11-08T07:40:03Z last_seen=2026-11-10T13:31:05Z

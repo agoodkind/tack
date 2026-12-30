@@ -25,9 +25,7 @@ var commandPath string
 // and removes the directory. It returns the test exit code, or 1 if the
 // build or cleanup fails. Tests use Prepare to run the command.
 //
-//	func TestMain(m *testing.M) {
-//		os.Exit(imagetest.RunTests(m))
-//	}
+//	0
 func RunTests(m *testing.M) int {
 	directory, err := os.MkdirTemp("", "ci-image-test-")
 	if err != nil {
@@ -96,9 +94,7 @@ type Command func(ctx context.Context) *exec.Cmd
 // Prepare calls build with t.Context() and sets the command's Dir to
 // directory. The caller can set Env before running the command.
 //
-//	command := imagetest.Prepare(t, t.TempDir(), digestCommand)
-//	command.Env = environment
-//	output, err := command.CombinedOutput()
+//	ci-image metadata
 func Prepare(t *testing.T, directory string, build Command) *exec.Cmd {
 	t.Helper()
 

@@ -53,12 +53,7 @@ type Client struct {
 // transport. When token is non-empty, NewClient authenticates registry
 // requests with HTTP Basic credentials; otherwise it uses anonymous access.
 //
-//	client := release.NewClient(nil, actor, token)
-//	digest, err := client.ResolveDigest(ctx, serverImage, commitSHA)
-//	if err != nil {
-//		return err
-//	}
-//	slog.Info("resolved", slog.String("digest", digest))
+//	"registry-reader"
 func NewClient(transport http.RoundTripper, username, token string) *Client {
 	authenticator := authn.Anonymous
 	if token != "" {
@@ -81,11 +76,7 @@ func NewClient(transport http.RoundTripper, username, token string) *Client {
 // verifies the returned descriptor is an OCI Image Index or Docker Manifest
 // List, and validates its digest as a lowercase sha256 digest.
 //
-//	digest, err := client.ResolveDigest(ctx, serverImage, commitSHA)
-//	if err != nil {
-//		return fmt.Errorf("resolve server digest: %w", err)
-//	}
-//	return writeOutput("server_digest=" + digest + "\n")
+//	sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 func (c *Client) ResolveDigest(
 	ctx context.Context,
 	imageRepository string,
