@@ -52,45 +52,33 @@ func (r *Reader) Close() {
 	}
 }
 
-// checkQueryFilter checks reader configuration and shared filter validation
-// for Query and StreamQuery.
-func (r *Reader) checkQueryFilter(f coreaudit.QueryFilter) error {
-	if !r.configured() {
-		return errReaderMissing
-	}
-
-	if err := f.Validate(); err != nil {
-		slog.Error("audit.query.invalid", slog.String("err", err.Error()))
-
-		return fmt.Errorf("validate ledger filter: %w", err)
-	}
-
-	return nil
-}
-
-// Query collects matching events in descending time order for a page. The
-// caller must cap the limit; whole-range reads must use StreamQuery instead.
-func (r *Reader) Query(ctx context.Context, f coreaudit.QueryFilter) ([]coreaudit.Row, error) {
+// Query collects matching events in descending time order for a page.
+//
+// The caller must cap the limit; whole-range reads must use StreamQuery
+// instead.
+//
+//	QueryFilter{Limit: 25}
+func (r *Reader) Query(ctx context.Context, filter coreaudit.QueryFilter) ([]coreaudit.Row, error) {
 	ctx, span := telemetry.StartSpan(
 		ctx,
 		"audit.query",
 		trace.WithSpanKind(trace.SpanKindInternal),
 		trace.WithAttributes(
-			attribute.String("org.id", f.OrgID.String()),
-			attribute.Int("audit.limit", f.Limit),
+			attribute.String("org.id", filter.OrgID.String()),
+			attribute.Int("audit.limit", filter.Limit),
 		),
 	)
 	defer span.End()
-	ctx = telemetry.WithTraceLogger(ctx, slog.String("org_id", f.OrgID.String()))
-	if err := r.checkQueryFilter(f); err != nil {
+	ctx = telemetry.WithTraceLogger(ctx, slog.String("org_id", filter.OrgID.String()))
+	if err := r.checkQueryFilter(filter); err != nil {
 		return nil, err
 	}
 
-	if f.Limit <= 0 {
-		f.Limit = coreaudit.DefaultQueryPageLimit
+	if filter.Limit <= 0 {
+		filter.Limit = coreaudit.DefaultQueryPageLimit
 	}
 
-	q, args := buildAuditQuery(f)
+	q, args := buildAuditQuery(filter)
 
 	rows, err := r.queryLedger(ctx, q, args...)
 	if err != nil {
@@ -115,8 +103,12 @@ func (r *Reader) Query(ctx context.Context, f coreaudit.QueryFilter) ([]coreaudi
 	return out, nil
 }
 
-// GetByID reads an event without org filtering. The caller must authorize
-// access to its org before returning the row to a user.
+// GetByID reads an event without org filtering.
+//
+// The caller must authorize access to its org before returning the row to a
+// user.
+//
+//	"01953503-8ae0-72ff-9088-22cfa722014c"
 func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*coreaudit.Row, error) {
 	ctx, span := telemetry.StartSpan(
 		ctx,
@@ -175,6 +167,22 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*coreaudit.Row
 	}
 
 	return &row, nil
+}
+
+// checkQueryFilter checks reader configuration and shared filter validation
+// for Query and StreamQuery.
+func (r *Reader) checkQueryFilter(filter coreaudit.QueryFilter) error {
+	if !r.configured() {
+		return errReaderMissing
+	}
+
+	if err := filter.Validate(); err != nil {
+		slog.Error("audit.query.invalid", slog.String("err", err.Error()))
+
+		return fmt.Errorf("validate ledger filter: %w", err)
+	}
+
+	return nil
 }
 
 // outcomeFromColumn reports historical SQL NULL as unrecorded, not success.

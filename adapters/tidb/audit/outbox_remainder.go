@@ -9,14 +9,18 @@ import (
 )
 
 // OperatorOutboxRemainder reads the row count and the oldest created_at of
-// public.ops_outbox through the ledger reader. The reader may select only the
-// event_id and created_at columns (migration 016), never the payloads.
+// public.ops_outbox through the ledger reader.
+//
+// The reader may select only the event_id and created_at columns (migration
+// 016), never the payloads.
+//
+//	OutboxRemainder{}
 func (r *Reader) OperatorOutboxRemainder(ctx context.Context) (coreaudit.OutboxRemainder, error) {
 	if !r.configured() {
 		return coreaudit.OutboxRemainder{
 			Rows:   0,
 			Oldest: nil,
-		}, fmt.Errorf("audit reader not configured")
+		}, errAuditReaderNotConfigured
 	}
 
 	var remainder coreaudit.OutboxRemainder

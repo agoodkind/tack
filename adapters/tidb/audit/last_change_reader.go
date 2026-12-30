@@ -3,7 +3,6 @@ package audit
 import (
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -21,10 +20,14 @@ var nodeHistoryPageStatement string
 
 const nodeHistoryPageSize = 500
 
-// ReadNodeHistory reads the rows that filter selects, newest first, and calls
-// visit for each row. It reads at most the row limit of filter. An empty
-// cursor starts at Latest; a cursor from an earlier NextCursor starts after
-// the last row that the earlier call read.
+// ReadNodeHistory reads the rows that filter selects, newest first, and
+// calls visit for each row.
+//
+// It reads at most the row limit of filter. An empty cursor starts at
+// Latest; a cursor from an earlier NextCursor starts after the last row
+// that the earlier call read.
+//
+//	"issue.updated"
 func (r *Reader) ReadNodeHistory(
 	ctx context.Context,
 	filter coreaudit.NodeHistoryFilter,
@@ -98,15 +101,15 @@ func (r *Reader) ReadNodeHistory(
 
 func (r *Reader) checkNodeHistoryFilter(filter coreaudit.NodeHistoryFilter) error {
 	if !r.configured() {
-		return errors.New("audit reader not configured")
+		return errAuditReaderNotConfigured
 	}
 
 	if filter.OrgID == uuid.Nil || filter.NodeID == uuid.Nil {
-		return errors.New("audit node history: org_id and node_id required")
+		return errMissingHistoryIDs
 	}
 
 	if filter.Oldest.IsZero() || !filter.Latest.After(filter.Oldest) {
-		return errors.New("audit node history: latest must be after oldest")
+		return errAuditNodeHistoryLatestMustBeAfterOldest
 	}
 
 	return nil

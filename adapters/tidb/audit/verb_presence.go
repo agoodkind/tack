@@ -12,15 +12,18 @@ import (
 )
 
 // VerbPresence reads each verb's row count and newest event_time in orgID.
+//
 // It preserves requested order and reports Rows 0 when the ledger does not
 // contain a requested verb.
+//
+//	[]string{"issue.created"}
 func (r *Reader) VerbPresence(
 	ctx context.Context,
 	orgID uuid.UUID,
 	verbs []string,
 ) ([]coreaudit.VerbPresence, error) {
 	if !r.configured() {
-		return nil, fmt.Errorf("audit reader not configured")
+		return nil, errAuditReaderNotConfigured
 	}
 
 	if len(verbs) == 0 {
@@ -42,6 +45,7 @@ func (r *Reader) VerbPresence(
 	rows, err := r.queryLedger(ctx, query, args...)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.verb_presence.query_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("read the presence of %d verbs: %w", len(verbs), err)
 	}
 	defer rows.Close()
@@ -64,6 +68,7 @@ func (r *Reader) VerbPresence(
 
 	if err := rows.Err(); err != nil {
 		slog.ErrorContext(ctx, "audit.verb_presence.rows_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("read the verb presence rows: %w", err)
 	}
 

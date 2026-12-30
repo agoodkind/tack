@@ -26,12 +26,7 @@ var (
 // Reader.Close closes the supplied pool after successful initialization.
 // Callers must close the pool themselves if the startup ping fails.
 //
-//	reader, err := NewTiDBReader(ctx, readerPool)
-//	if err != nil {
-//		_ = readerPool.Close()
-//		return err
-//	}
-//	defer reader.Close()
+//	&Reader{}
 func NewTiDBReader(ctx context.Context, pool *sql.DB) (*Reader, error) {
 	if pool == nil {
 		return nil, errTiDBReaderPool

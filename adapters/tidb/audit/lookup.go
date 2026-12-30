@@ -3,13 +3,16 @@ package audit
 import (
 	"context"
 	"database/sql"
-	"fmt"
 	"time"
 
 	"github.com/google/uuid"
 )
 
 // ReadEventByRequest finds one organization's read event for a request.
+//
+// The request identifier selects the event within the organization.
+//
+//	"req-42"
 func (r *Reader) ReadEventByRequest(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -18,9 +21,7 @@ func (r *Reader) ReadEventByRequest(
 	latest time.Time,
 ) (uuid.UUID, error) {
 	if orgID == uuid.Nil || requestID == "" || oldest.IsZero() || latest.IsZero() {
-		return uuid.Nil, fmt.Errorf(
-			"read event lookup requires an organization, request ID, and time range",
-		)
+		return uuid.Nil, errReadEventLookupRequiresAnOrganizationRequest
 	}
 
 	rows, err := r.queryLedger(
@@ -32,12 +33,12 @@ func (r *Reader) ReadEventByRequest(
 		sql.Named("", requestID),
 	)
 	if err != nil {
-		return uuid.Nil, fmt.Errorf("cannot find the read event for the requested organization")
+		return uuid.Nil, errCannotFindTheReadEventForTheRequestedOrganization
 	}
 	defer rows.Close()
 	if !rows.Next() {
 		if rows.Err() != nil {
-			return uuid.Nil, fmt.Errorf("cannot find the read event for the requested organization")
+			return uuid.Nil, errCannotFindTheReadEventForTheRequestedOrganization
 		}
 
 		return uuid.Nil, nil
@@ -45,17 +46,15 @@ func (r *Reader) ReadEventByRequest(
 
 	var eventID uuid.UUID
 	if err := rows.Scan(&eventID); err != nil {
-		return uuid.Nil, fmt.Errorf("cannot decode the read event identity")
+		return uuid.Nil, errCannotDecodeTheReadEventIdentity
 	}
 
 	if rows.Next() {
-		return uuid.Nil, fmt.Errorf(
-			"multiple read events match the requested organization and request ID",
-		)
+		return uuid.Nil, errMultipleReadEventsMatchTheRequestedOrganization
 	}
 
 	if err := rows.Err(); err != nil {
-		return uuid.Nil, fmt.Errorf("cannot find the read event for the requested organization")
+		return uuid.Nil, errCannotFindTheReadEventForTheRequestedOrganization
 	}
 
 	return eventID, nil

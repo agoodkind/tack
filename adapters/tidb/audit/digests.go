@@ -10,7 +10,12 @@ import (
 	coreaudit "goodkind.io/tack/core/audit"
 )
 
-// ManifestPartDigests reads part indexes and digests for one org and event in index order. It does not read payloads.
+// ManifestPartDigests reads part indexes and digests for one org and event
+// in index order.
+//
+// It does not read payloads.
+//
+//	[]ManifestPartDigest{}
 func (r *Reader) ManifestPartDigests(
 	ctx context.Context,
 	orgID uuid.UUID,

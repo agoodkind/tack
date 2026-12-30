@@ -30,8 +30,12 @@ func (r *Redactor) Close() {
 	}
 }
 
-// CountUnredacted counts the given audit.pii rows that retain their payloads.
+// CountUnredacted counts the given audit.pii rows that retain their
+// payloads.
+//
 // The redactor role can SELECT from audit.pii without reading audit.events.
+//
+//	2
 func (r *Redactor) CountUnredacted(ctx context.Context, refs []uuid.UUID) (int64, error) {
 	if !r.configured() {
 		return 0, errRedactorMissing
@@ -45,8 +49,12 @@ func (r *Redactor) CountUnredacted(ctx context.Context, refs []uuid.UUID) (int64
 }
 
 // RedactPIIRefs erases the payloads of the given audit.pii rows and returns
-// the number of changed rows. The caller resolves references through the
-// reader within one org. The redactor does not read audit.events.
+// the number of changed rows.
+//
+// The caller resolves references through the reader within one org. The
+// redactor does not read audit.events.
+//
+//	1
 func (r *Redactor) RedactPIIRefs(ctx context.Context, refs []uuid.UUID) (int64, error) {
 	ctx, span := telemetry.StartSpan(
 		ctx,
@@ -67,6 +75,7 @@ func (r *Redactor) RedactPIIRefs(ctx context.Context, refs []uuid.UUID) (int64, 
 	count, err := r.redactPIIRefs(ctx, refs)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.pii.redact_refs_failed", slog.String("err", err.Error()))
+
 		return 0, fmt.Errorf("audit redact pii refs: %w", err)
 	}
 

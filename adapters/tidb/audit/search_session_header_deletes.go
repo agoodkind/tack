@@ -20,11 +20,14 @@ var searchSessionHeaderDeletesSQL string
 var errSearchSessionCountMissing = errors.New("audit session header count did not return a row")
 
 // SearchSessionHeaderDeletes counts ledger rows in orgID that record a
-// completed delete of the header record for sessionID. Each counted row
-// has the search.session_delete action, completed outcome, change phase,
-// and search_session target type. The count excludes failed or incomplete
-// cleanup results and replay or visited removals. The function returns the
-// count without row contents.
+// completed delete of the header record for sessionID.
+//
+// Each counted row has the search.session_delete action, completed outcome,
+// change phase, and search_session target type. The count excludes failed
+// or incomplete cleanup results and replay or visited removals. The
+// function returns the count without row contents.
+//
+//	0
 func (r *Reader) SearchSessionHeaderDeletes(
 	ctx context.Context,
 	orgID uuid.UUID,

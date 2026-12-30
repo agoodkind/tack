@@ -20,17 +20,13 @@ var (
 	errRedactorMissing  = errors.New("audit redactor not configured")
 )
 
-// NewTiDBRedactor opens the historical payload store with a TiDB redactor pool.
+// NewTiDBRedactor opens the historical payload store with a TiDB redactor
+// pool.
 //
 // Redactor.Close closes the supplied pool after successful initialization.
 // Callers must close the pool themselves if the startup ping fails.
 //
-//	redactor, err := NewTiDBRedactor(ctx, pool)
-//	if err != nil {
-//		_ = pool.Close()
-//		return err
-//	}
-//	defer redactor.Close()
+//	&Redactor{}
 func NewTiDBRedactor(ctx context.Context, pool *sql.DB) (*Redactor, error) {
 	if pool == nil {
 		return nil, errTiDBRedactorPool
