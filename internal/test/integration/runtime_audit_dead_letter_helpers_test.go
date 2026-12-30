@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
 )
 
 // deadLetterReadLimit bounds one ListDeadLetters read. The limit covers the

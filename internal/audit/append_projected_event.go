@@ -10,9 +10,14 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
-func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared preparedEvent) error {
+func appendTiDBEvent(
+	ctx context.Context,
+	transaction *sql.Tx,
+	prepared coreaudit.PreparedEvent,
+) error {
 	_, err := transaction.ExecContext(
 		ctx,
 		"INSERT INTO audit.projected_events (event_id) VALUES (?)",
@@ -28,8 +33,8 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 	}
 
 	event := prepared.Event
-	if event.Outcome == "" && event.Context.AuditFormatVersion == AuditFormatLegacy {
-		event.Outcome = OutcomeOK
+	if event.Outcome == "" && event.Context.AuditFormatVersion == coreaudit.AuditFormatLegacy {
+		event.Outcome = coreaudit.OutcomeOK
 	}
 
 	sequence, previous, err := lockTiDBChainHead(
@@ -43,7 +48,7 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 	}
 
 	sequence++
-	hash, err := hashRowForEvent(rowHashInput{
+	hash, err := coreaudit.HashRowForEvent(coreaudit.RowHashInput{
 		Event:       event,
 		EventID:     prepared.EventID,
 		Shard:       prepared.Shard,
@@ -52,7 +57,7 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 		ContextJSON: prepared.ContextJSON,
 		DeltaJSON:   prepared.DeltaJSON,
 		LastHash:    previous,
-		Version:     auditHashVersionCurrent,
+		Version:     coreaudit.AuditHashVersionCurrent,
 	})
 	if err != nil {
 		return logAuditStorageFailure(ctx, fmt.Errorf("hash TiDB audit event: %w", err))
@@ -76,7 +81,7 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 		prepared.EventID[:],
 		sequence,
 		event.Actor.ID[:],
-		actorKindCode(event.Actor.Type),
+		coreaudit.ActorKindCode(event.Actor.Type),
 		event.Verb,
 		event.Outcome,
 		event.Entity.Type,
@@ -88,7 +93,7 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 		hash,
 		eventError,
 		nullableJSON(event.Extra),
-		auditHashVersionCurrent,
+		coreaudit.AuditHashVersionCurrent,
 		event.IdempotencyKey,
 	); err != nil {
 		return logAuditStorageFailure(ctx, fmt.Errorf("insert TiDB audit event: %w", err))
@@ -114,10 +119,10 @@ func appendTiDBEvent(ctx context.Context, transaction *sql.Tx, prepared prepared
 func recordTiDBTokenUse(
 	ctx context.Context,
 	transaction *sql.Tx,
-	event Event,
+	event coreaudit.Event,
 	eventTime time.Time,
 ) error {
-	if event.Verb != string(VerbAuthTokenUsed) {
+	if event.Verb != string(coreaudit.VerbAuthTokenUsed) {
 		return nil
 	}
 

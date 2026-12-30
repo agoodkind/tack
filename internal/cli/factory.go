@@ -10,8 +10,8 @@ import (
 
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
 )
 
 // Output formats selectable with the global --output flag.

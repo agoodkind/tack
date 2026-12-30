@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/internal/testenv"
 )

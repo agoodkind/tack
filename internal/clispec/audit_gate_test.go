@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func TestRunAuditedMissingVerbNeverRuns(t *testing.T) {

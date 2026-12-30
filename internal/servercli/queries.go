@@ -11,7 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )
@@ -279,7 +280,11 @@ func auditGetOp(factory *cli.Factory) clispec.Operation[auditGetInput] {
 }
 
 // openAuditReader opens the audit_reader pool from AUDIT_READER_DSN.
-func openAuditReader(ctx context.Context, f *cli.Factory, command string) (*audit.Reader, error) {
+func openAuditReader(
+	ctx context.Context,
+	f *cli.Factory,
+	command string,
+) (*auditadapter.Reader, error) {
 	reader, err := f.OpenAuditReader(ctx)
 	if err != nil {
 		slog.ErrorContext(

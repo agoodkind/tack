@@ -3,8 +3,8 @@ package ops
 import (
 	"context"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
 )
 
 // continuousDisabledCode is the error code of fdb-continuous-init when

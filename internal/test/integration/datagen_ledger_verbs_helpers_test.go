@@ -7,7 +7,8 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 )
@@ -16,8 +17,8 @@ import (
 // recorded ledger verb through the production Kafka recorder.
 func recordLedgerVerbEvents(t *testing.T, cfg *config.Config) {
 	t.Helper()
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
-		Brokers:        audit.SplitBrokers(cfg.AuditKafkaBrokers),
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
+		Brokers:        auditadapter.SplitBrokers(cfg.AuditKafkaBrokers),
 		Topic:          cfg.AuditKafkaTopic,
 		ClientID:       "tack-ledger-verbs-test",
 		ProduceTimeout: 30 * time.Second,
@@ -84,7 +85,7 @@ func waitForLedgerVerbRows(t *testing.T, cfg *config.Config) {
 		t.Fatalf("open the TiDB ledger pool: %v", err)
 	}
 	defer pool.Close()
-	reader, err := audit.NewTiDBReader(t.Context(), pool)
+	reader, err := auditadapter.NewTiDBReader(t.Context(), pool)
 	if err != nil {
 		t.Fatalf("open the ledger reader: %v", err)
 	}

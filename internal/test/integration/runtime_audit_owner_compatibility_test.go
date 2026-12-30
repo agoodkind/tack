@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // storedBundleRows is the number of rows in the stored export.

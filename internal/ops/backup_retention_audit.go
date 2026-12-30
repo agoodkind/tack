@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 type retentionEvidence struct {

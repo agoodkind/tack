@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 )
 
 const (

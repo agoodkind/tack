@@ -4,6 +4,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 const tiDBAdvanceOffset = "UPDATE audit.consumer_offsets SET `offset` = ?, updated_at = UTC_TIMESTAMP(6) " +
@@ -24,7 +26,7 @@ func lockTiDBConsumerOffset(
 	ctx context.Context,
 	transaction *sql.Tx,
 	group string,
-	partition topicPartition,
+	partition coreaudit.TopicPartition,
 ) (int64, error) {
 	if _, err := transaction.ExecContext(
 		ctx,

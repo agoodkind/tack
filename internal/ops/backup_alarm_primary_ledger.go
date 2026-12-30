@@ -15,10 +15,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -64,7 +65,7 @@ func openBackupAlarmLedger(ctx context.Context, cfg *config.Config) (backupAlarm
 		return nil, wrapped
 	}
 
-	reader, err := audit.NewTiDBReader(ctx, pool)
+	reader, err := auditadapter.NewTiDBReader(ctx, pool)
 	if err != nil {
 		_ = pool.Close()
 		wrapped := fmt.Errorf("open the ledger reader from AUDIT_READER_DSN: %w", err)

@@ -7,9 +7,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -32,7 +33,7 @@ type nodeAuditLedger struct {
 	cfg      *config.Config
 	adminDSN string
 	admin    *sql.DB
-	reader   *audit.Reader
+	reader   *auditadapter.Reader
 }
 
 // startNodeAuditLedger starts the TiDB audit consumer and the production relay
@@ -52,9 +53,9 @@ func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 	cfg.AuditReaderDSN = roleLoginDSN(t, admin, tidbDSN, "tack_audit_reader")
 	cfg.AuditKafkaBrokers = brokers
 	cfg.AuditKafkaTopic = "audit.node-integrity-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
-		audit.ConsumerConfig{
+		auditadapter.ConsumerConfig{
 			Brokers: []string{
 				brokers,
 			},
@@ -91,7 +92,7 @@ func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 	t.Cleanup(func() { _ = opened.Relay.Close() })
 
 	readerPool := testenv.TiDBPool(t, cfg.AuditReaderDSN)
-	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
+	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the ledger reader: %v", err)
 	}

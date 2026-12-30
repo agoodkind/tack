@@ -17,8 +17,9 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -38,8 +39,8 @@ const (
 type runtimeAuditStack struct {
 	topic    string
 	admin    *sql.DB
-	reader   *audit.Reader
-	recorder *audit.KafkaRecorder
+	reader   *auditadapter.Reader
+	recorder *auditadapter.KafkaRecorder
 }
 
 // startRuntimeAuditStack starts the real audit consumer on a new Kafka
@@ -51,9 +52,9 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	brokers := testenv.Kafka(t)
 	admin := testenv.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditadapter.NewTiDBConsumer(
 		ctx,
-		audit.ConsumerConfig{
+		auditadapter.ConsumerConfig{
 			Brokers: []string{
 				brokers,
 			},
@@ -71,13 +72,13 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
 	readerPool := testenv.TiDBPool(t, adminDSN)
-	reader, err := audit.NewTiDBReader(ctx, readerPool)
+	reader, err := auditadapter.NewTiDBReader(ctx, readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}
 
 	t.Cleanup(reader.Close)
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers: []string{
 			brokers,
 		},

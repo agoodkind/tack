@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // Typed failure codes that tool calls record in audit events.

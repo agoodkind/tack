@@ -7,7 +7,7 @@ import (
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // TestUUIDPathServesOwnOrg checks that a member can read a project, its

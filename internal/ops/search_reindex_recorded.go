@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"goodkind.io/tack/core/audit"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )

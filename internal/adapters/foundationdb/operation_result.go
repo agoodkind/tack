@@ -8,8 +8,8 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/audit"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/audit"
 )
 
 // appendSearchOperationResult records the initiating command's final result

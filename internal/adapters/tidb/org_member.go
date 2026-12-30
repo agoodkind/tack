@@ -7,9 +7,9 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
-	"goodkind.io/tack/internal/audit"
 )
 
 // OrgMemberRepo reads and changes organization membership in TiDB.

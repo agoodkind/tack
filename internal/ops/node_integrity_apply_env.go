@@ -5,7 +5,7 @@ import (
 	"errors"
 	"log/slog"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func applyNodeIntegrityManifest(

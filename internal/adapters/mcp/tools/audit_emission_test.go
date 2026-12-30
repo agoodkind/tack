@@ -7,10 +7,10 @@ import (
 
 	"github.com/google/uuid"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
 )
 
 // gettingStartedURI is the resource URI that tools.RegisterResources serves.

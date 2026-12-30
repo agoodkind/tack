@@ -9,6 +9,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 type auditChainKey struct {
@@ -16,7 +17,7 @@ type auditChainKey struct {
 	shard        int16
 }
 
-func sortedTiDBChainKeys(heads map[auditChainKey]chainHead) []auditChainKey {
+func sortedTiDBChainKeys(heads map[auditChainKey]coreaudit.ChainHead) []auditChainKey {
 	keys := make([]auditChainKey, 0, len(heads))
 	for key := range heads {
 		keys = append(keys, key)
@@ -39,7 +40,7 @@ func sortedTiDBChainKeys(heads map[auditChainKey]chainHead) []auditChainKey {
 func readTiDBChainHeads(
 	ctx context.Context,
 	transaction *sql.Tx,
-) (map[auditChainKey]chainHead, error) {
+) (map[auditChainKey]coreaudit.ChainHead, error) {
 	rows, err := transaction.QueryContext(ctx, notarizerHeads)
 	if err != nil {
 		return nil, logAuditStorageFailure(
@@ -50,16 +51,16 @@ func readTiDBChainHeads(
 
 	defer func() { _ = rows.Close() }()
 
-	heads := make(map[auditChainKey]chainHead)
+	heads := make(map[auditChainKey]coreaudit.ChainHead)
 
 	for rows.Next() {
 		var organizationID uuid.UUID
-		var head chainHead
-		if err := rows.Scan(&organizationID, &head.shard, &head.seq, &head.hash); err != nil {
+		var head coreaudit.ChainHead
+		if err := rows.Scan(&organizationID, &head.Shard, &head.Seq, &head.Hash); err != nil {
 			return nil, logAuditStorageFailure(ctx, fmt.Errorf("read TiDB audit head: %w", err))
 		}
 
-		heads[auditChainKey{organization: organizationID, shard: head.shard}] = head
+		heads[auditChainKey{organization: organizationID, shard: head.Shard}] = head
 	}
 
 	if err := rows.Err(); err != nil {
@@ -71,12 +72,12 @@ func readTiDBChainHeads(
 
 func compareTiDBHead(
 	ctx context.Context,
-	heads map[auditChainKey]chainHead,
+	heads map[auditChainKey]coreaudit.ChainHead,
 	key auditChainKey,
-	last chainHead,
+	last coreaudit.ChainHead,
 ) error {
 	head, found := heads[key]
-	if !found || head.seq != last.seq || !bytes.Equal(head.hash, last.hash) {
+	if !found || head.Seq != last.Seq || !bytes.Equal(head.Hash, last.Hash) {
 		return logAuditStorageFailure(
 			ctx,
 			fmt.Errorf(
@@ -84,7 +85,7 @@ func compareTiDBHead(
 				errTiDBChainVerification,
 				key.organization,
 				key.shard,
-				last.seq,
+				last.Seq,
 			),
 		)
 	}

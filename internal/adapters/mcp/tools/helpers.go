@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
-	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/core/auth"
 )
 
 // argMap maps tool argument names to raw JSON values. Handlers decode

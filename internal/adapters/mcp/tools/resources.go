@@ -8,10 +8,10 @@ import (
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
 )
 
 // gettingStartedURI is the one resource this server exposes.

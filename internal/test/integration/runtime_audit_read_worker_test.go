@@ -6,7 +6,7 @@ import (
 	"sync"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // TestRuntimeAuditReadRecoveryWorker admits one renewed read and one abandoned

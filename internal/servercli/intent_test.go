@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 

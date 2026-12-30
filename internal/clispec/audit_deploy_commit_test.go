@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func deployCommitOf(t *testing.T, event audit.Event) (string, bool) {

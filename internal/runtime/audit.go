@@ -3,7 +3,7 @@ package runtime
 import (
 	"context"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 type auditRuntime struct {

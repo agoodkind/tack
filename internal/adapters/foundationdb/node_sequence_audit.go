@@ -10,8 +10,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
 )
 
 // sequenceTargetPrefix starts the URI of every sequence counter audit target.

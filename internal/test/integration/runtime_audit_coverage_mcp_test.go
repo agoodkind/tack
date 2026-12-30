@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // coverageNodeType pairs a node type slug with the plural form that its list

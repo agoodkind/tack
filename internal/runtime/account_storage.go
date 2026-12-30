@@ -6,12 +6,12 @@ import (
 	"log/slog"
 	"net/http"
 
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
 )
 
 const databaseProbeName = "tidb"

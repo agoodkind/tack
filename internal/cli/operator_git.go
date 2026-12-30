@@ -11,7 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // operatorNamespace seeds the version 5 UUID derived from an operator email,

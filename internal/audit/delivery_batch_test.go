@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
@@ -25,7 +26,7 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 
 	ctx := t.Context()
 	organizationID, group := uuid.New(), uuid.NewString()
-	partition := topicPartition{Topic: "audit-fixture", Partition: 0}
+	partition := coreaudit.TopicPartition{Topic: "audit-fixture", Partition: 0}
 	first := tiDBTestEvent(organizationID)
 	second := first
 	second.EventID = tiDBSameShardID(first)
@@ -58,9 +59,8 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 		requireTiDBSuccess(t, deleteErr)
 	})
 
-	consumer := &Consumer{}
-	consumer.cfg.GroupID = group
-	consumer.tidbpool = pool
+	store := &tiDBDeliveryStore{pool: pool, group: group}
+	consumer := &Consumer{store: store}
 	firstRecord := tiDBTestRecord(t, first, partition, 0)
 	secondRecord := tiDBTestRecord(t, second, partition, 1)
 	gapRecord := tiDBTestRecord(t, second, partition, 3)
@@ -117,7 +117,7 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 		t.Fatalf("TiDB chain sequence = %d, Kafka position = %d, want 2 and 3", sequence, position)
 	}
 
-	assigned, err := tiDBAssignedOffsets(pool, group)(
+	assigned, err := assignedDeliveryOffsets(store)(
 		ctx,
 		assignedOffsets{
 			partition.Topic: {partition.Partition: kgo.NewOffset().At(99)},
@@ -141,8 +141,8 @@ func requireTiDBSuccess(t *testing.T, err error) {
 	}
 }
 
-func tiDBSameShardID(event Event) uuid.UUID {
-	shard := shardOf(event.Actor.ID, event.EventID)
+func tiDBSameShardID(event coreaudit.Event) uuid.UUID {
+	shard := coreaudit.ShardOf(event.Actor.ID, event.EventID)
 	next := event.EventID
 
 	for range 256 {
@@ -150,7 +150,7 @@ func tiDBSameShardID(event Event) uuid.UUID {
 
 		for i := range 256 {
 			next[1] = byte(i)
-			if next != event.EventID && shardOf(event.Actor.ID, next) == shard {
+			if next != event.EventID && coreaudit.ShardOf(event.Actor.ID, next) == shard {
 				return next
 			}
 		}
@@ -159,15 +159,15 @@ func tiDBSameShardID(event Event) uuid.UUID {
 	panic("TiDB test fixture failed to find a second event on the same shard")
 }
 
-func tiDBTestEvent(organizationID uuid.UUID) Event {
-	var event Event
+func tiDBTestEvent(organizationID uuid.UUID) coreaudit.Event {
+	var event coreaudit.Event
 	event.EventID = uuid.New()
-	event.Actor.Type = ActorUser
+	event.Actor.Type = coreaudit.ActorUser
 	event.Actor.ID = uuid.New()
 	event.Entity.Type = "node"
 	event.Entity.ID = uuid.New()
 	event.Context.OrgID = organizationID
-	event.Context.Source = SourceMCP
+	event.Context.Source = coreaudit.SourceMCP
 	event.Context.RequestID = "fixture-request"
 	event.Context.TraceID = "fixture-trace"
 	event.Verb = "fixture.created"
@@ -176,7 +176,12 @@ func tiDBTestEvent(organizationID uuid.UUID) Event {
 	return event
 }
 
-func tiDBTestRecord(t *testing.T, event Event, partition topicPartition, offset int64) *kgo.Record {
+func tiDBTestRecord(
+	t *testing.T,
+	event coreaudit.Event,
+	partition coreaudit.TopicPartition,
+	offset int64,
+) *kgo.Record {
 	t.Helper()
 	payload, err := json.Marshal(event)
 	requireTiDBSuccess(t, err)

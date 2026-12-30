@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 func TestVerifyTiDBChainsEmpty(t *testing.T) {
@@ -15,7 +16,7 @@ func TestVerifyTiDBChainsEmpty(t *testing.T) {
 
 	state := &stubTiDBVerifyState{
 		heads:       nil,
-		chains:      map[auditChainKey][]Row{},
+		chains:      map[auditChainKey][]coreaudit.Row{},
 		totalEvents: 0,
 	}
 	pool := openStubTiDBVerifyDB(t, state)
@@ -57,7 +58,7 @@ func TestVerifyTiDBChainsMultiChainDeterministicOrder(t *testing.T) {
 			{key: keyLowShard2, head: headLow2},
 			{key: keyLowShard0, head: headLow0},
 		},
-		chains: map[auditChainKey][]Row{
+		chains: map[auditChainKey][]coreaudit.Row{
 			keyLowShard0:  rowsLow0,
 			keyLowShard2:  rowsLow2,
 			keyHighShard1: rowsHigh1,
@@ -100,10 +101,10 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 			t.Parallel()
 
 			rows, head := buildTestAuditChain(t, orgID, 1, 3)
-			gapped := []Row{rows[0], rows[2]}
+			gapped := []coreaudit.Row{rows[0], rows[2]}
 			state := &stubTiDBVerifyState{
 				heads:       []stubTiDBHeadRow{{key: key, head: head}},
-				chains:      map[auditChainKey][]Row{key: gapped},
+				chains:      map[auditChainKey][]coreaudit.Row{key: gapped},
 				totalEvents: int64(len(gapped)),
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))
@@ -121,7 +122,7 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 			rows[1].PrevHash[0] ^= 0xff
 			state := &stubTiDBVerifyState{
 				heads:       []stubTiDBHeadRow{{key: key, head: head}},
-				chains:      map[auditChainKey][]Row{key: rows},
+				chains:      map[auditChainKey][]coreaudit.Row{key: rows},
 				totalEvents: int64(len(rows)),
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))
@@ -137,10 +138,10 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 			rows, head := buildTestAuditChain(t, orgID, 1, 1)
 			rows[0].RowHash = append([]byte(nil), rows[0].RowHash...)
 			rows[0].RowHash[0] ^= 0xff
-			head.hash = rows[0].RowHash
+			head.Hash = rows[0].RowHash
 			state := &stubTiDBVerifyState{
 				heads:       []stubTiDBHeadRow{{key: key, head: head}},
-				chains:      map[auditChainKey][]Row{key: rows},
+				chains:      map[auditChainKey][]coreaudit.Row{key: rows},
 				totalEvents: 1,
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))
@@ -156,7 +157,7 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 			_, head := buildTestAuditChain(t, orgID, 1, 1)
 			state := &stubTiDBVerifyState{
 				heads:       []stubTiDBHeadRow{{key: key, head: head}},
-				chains:      map[auditChainKey][]Row{},
+				chains:      map[auditChainKey][]coreaudit.Row{},
 				totalEvents: 0,
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))
@@ -172,7 +173,7 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 			rows, head := buildTestAuditChain(t, orgID, 1, 2)
 			state := &stubTiDBVerifyState{
 				heads:       []stubTiDBHeadRow{{key: key, head: head}},
-				chains:      map[auditChainKey][]Row{key: rows},
+				chains:      map[auditChainKey][]coreaudit.Row{key: rows},
 				totalEvents: 3,
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))
@@ -187,7 +188,7 @@ func TestVerifyTiDBChainsDetectsIntegrityFailures(t *testing.T) {
 
 			state := &stubTiDBVerifyState{
 				heads:       nil,
-				chains:      map[auditChainKey][]Row{},
+				chains:      map[auditChainKey][]coreaudit.Row{},
 				totalEvents: 1,
 			}
 			err := VerifyTiDBChains(t.Context(), openStubTiDBVerifyDB(t, state))

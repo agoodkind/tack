@@ -9,7 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -30,7 +31,7 @@ func requireVerifiedBundle(
 ) {
 	t.Helper()
 	readerPool := testenv.TiDBPool(t, ledgerDSN)
-	reader, err := audit.NewTiDBReader(t.Context(), readerPool)
+	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}

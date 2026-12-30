@@ -9,8 +9,8 @@ import (
 	"log/slog"
 	"time"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
 )
 
 const defaultBackupRetentionDays = 14

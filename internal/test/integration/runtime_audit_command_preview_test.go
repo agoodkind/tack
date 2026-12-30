@@ -8,9 +8,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -36,7 +37,7 @@ func TestRuntimeAuditGeneratedPreviewRecordsRead(t *testing.T) {
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	operatorID := uuid.Must(uuid.NewV7())
 	root.SetArgs([]string{

@@ -9,11 +9,11 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
 )
 
 // wrapToolHandler adds structured logging, expvar counters, and audit

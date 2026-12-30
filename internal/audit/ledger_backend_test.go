@@ -8,9 +8,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
-func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
+func verifyTiDBReader(t *testing.T, pool *sql.DB, event coreaudit.Event) {
 	t.Helper()
 	ctx := t.Context()
 	reader, err := NewTiDBReader(ctx, pool)
@@ -27,7 +28,7 @@ func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
 		)
 	}
 
-	var filter QueryFilter
+	var filter coreaudit.QueryFilter
 	filter.OrgID = event.Context.OrgID
 	filter.Oldest = event.OccurredAt.Add(-time.Second)
 	filter.Latest = event.OccurredAt.Add(time.Second)
@@ -52,7 +53,7 @@ func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
 	err = reader.StreamQuery(
 		ctx,
 		filter,
-		func(Row) error {
+		func(coreaudit.Row) error {
 			count++
 
 			return nil
@@ -65,14 +66,14 @@ func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
 
 	history, err := reader.ReadNodeHistory(
 		ctx,
-		NodeHistoryFilter{
+		coreaudit.NodeHistoryFilter{
 			OrgID:  event.Context.OrgID,
 			NodeID: event.Entity.ID,
 			Oldest: filter.Oldest,
 			Latest: filter.Latest,
 		},
 		"",
-		func(Row) error { return nil },
+		func(coreaudit.Row) error { return nil },
 	)
 	requireTiDBSuccess(t, err)
 	if history.RowsRead != 2 {
@@ -89,7 +90,7 @@ func verifyTiDBReader(t *testing.T, pool *sql.DB, event Event) {
 	verifyTiDBPIIRedaction(t, pool, reader, event)
 }
 
-func verifyTiDBPIIRedaction(t *testing.T, pool *sql.DB, reader *Reader, event Event) {
+func verifyTiDBPIIRedaction(t *testing.T, pool *sql.DB, reader *Reader, event coreaudit.Event) {
 	t.Helper()
 	ctx := t.Context()
 	orgID := event.Context.OrgID
@@ -143,7 +144,7 @@ func verifyTiDBPIIRedaction(t *testing.T, pool *sql.DB, reader *Reader, event Ev
 	requireTiDBSuccess(t, VerifyTiDBChains(ctx, pool))
 }
 
-func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event Event) {
+func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event coreaudit.Event) {
 	t.Helper()
 	ctx := t.Context()
 	key := ed25519.NewKeyFromSeed(make([]byte, ed25519.SeedSize))
@@ -152,13 +153,13 @@ func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event Ev
 		t.Fatal("fixture signing key is not Ed25519")
 	}
 
-	keyID := KeyIdentifier(publicKey)
+	keyID := coreaudit.KeyIdentifier(publicKey)
 	orgID := event.Context.OrgID
-	shard := shardOf(event.Actor.ID, event.EventID)
+	shard := coreaudit.ShardOf(event.Actor.ID, event.EventID)
 	row, err := reader.GetByID(ctx, event.EventID)
 	requireTiDBSuccess(t, err)
-	root, manifest := merkleAndManifest([]chainHead{
-		{shard: shard, seq: row.Seq, hash: row.RowHash},
+	root, manifest := coreaudit.MerkleAndManifest([]coreaudit.ChainHead{
+		{Shard: shard, Seq: row.Seq, Hash: row.RowHash},
 	})
 	signer := &Notarizer{}
 	signer.tidb, signer.keyID, signer.host = pool, keyID, "fixture"
@@ -175,11 +176,11 @@ func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event Ev
 		requireTiDBSuccess(t, err)
 	})
 
-	signerSet, err := ParseSignerSet(keyID)
+	signerSet, err := coreaudit.ParseSignerSet(keyID)
 	requireTiDBSuccess(t, err)
 	report, err := reader.VerifySigners(
 		ctx,
-		SignerCheck{
+		coreaudit.SignerCheck{
 			Set:                   signerSet,
 			LocalPub:              publicKey,
 			Since:                 event.OccurredAt,

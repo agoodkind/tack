@@ -4,32 +4,22 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/twmb/franz-go/pkg/kerr"
 	"github.com/twmb/franz-go/pkg/kgo"
 	"github.com/twmb/franz-go/pkg/kmsg"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 // latestOffsetTimestamp asks ListOffsets for the offset after the last record
 // of a partition, the high-water mark.
 const latestOffsetTimestamp = -1
 
-// ConsumerOffset is one committed row of audit.consumer_offsets. Offset is the
-// offset of the next record the consumer will project.
-type ConsumerOffset struct {
-	Group     string
-	Topic     string
-	Partition int32
-	Offset    int64
-	UpdatedAt time.Time
-}
-
 // ConsumerOffsets reads every committed consumer offset through the ledger
 // reader. The consumer writes each row in the transaction that appends the
 // batch. Every record before a row's committed offset is in the ledger or in
 // the dead-letter table.
-func (r *Reader) ConsumerOffsets(ctx context.Context) ([]ConsumerOffset, error) {
+func (r *Reader) ConsumerOffsets(ctx context.Context) ([]coreaudit.ConsumerOffset, error) {
 	if !r.configured() {
 		return nil, fmt.Errorf("audit reader not configured")
 	}
@@ -52,10 +42,10 @@ func (r *Reader) ConsumerOffsets(ctx context.Context) ([]ConsumerOffset, error) 
 		return nil, fmt.Errorf("read consumer offsets: %w", err)
 	}
 	defer rows.Close()
-	offsets := make([]ConsumerOffset, 0)
+	offsets := make([]coreaudit.ConsumerOffset, 0)
 
 	for rows.Next() {
-		var row ConsumerOffset
+		var row coreaudit.ConsumerOffset
 		if err := rows.Scan(
 			&row.Group,
 			&row.Topic,

@@ -3,10 +3,13 @@ package audit
 import (
 	"context"
 	"database/sql"
-	_ "embed"
 	"errors"
 	"fmt"
 	"log/slog"
+
+	coreaudit "goodkind.io/tack/core/audit"
+
+	_ "embed"
 
 	"github.com/google/uuid"
 )
@@ -55,12 +58,12 @@ func (r *Reader) countSearchSessionHeaderDeletes(
 		ctx,
 		searchSessionHeaderDeletesSQL,
 		sql.Named("", orgID),
-		sql.Named("", TargetKindResource),
+		sql.Named("", coreaudit.TargetKindResource),
 		sql.Named("", sessionID),
-		sql.Named("", string(VerbSearchSessionDelete)),
-		sql.Named("", string(OutcomeCompleted)),
-		sql.Named("", string(PhaseChange)),
-		sql.Named("", TargetSearchSession),
+		sql.Named("", string(coreaudit.VerbSearchSessionDelete)),
+		sql.Named("", string(coreaudit.OutcomeCompleted)),
+		sql.Named("", string(coreaudit.PhaseChange)),
+		sql.Named("", coreaudit.TargetSearchSession),
 	)
 	if err != nil {
 		return 0, err

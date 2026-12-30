@@ -10,8 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // requireInvalidManifestIdentities checks correctly hashed malformed targets.
@@ -101,7 +102,7 @@ func requireHistoricalManifestAbsence(
 	t.Helper()
 	orgID := uuid.Must(uuid.NewV7())
 	event := legacyReadEvent(orgID, audit.OutcomeOK)
-	if err := audit.NewTiDBOutbox(ledger.admin).WriteOutbox(t.Context(), event); err != nil {
+	if err := auditadapter.NewTiDBOutbox(ledger.admin).WriteOutbox(t.Context(), event); err != nil {
 		t.Fatalf("write historical synthetic event: %v", err)
 	}
 

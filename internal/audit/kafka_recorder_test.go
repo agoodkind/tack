@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/twmb/franz-go/pkg/kfake"
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 const (
@@ -47,27 +48,27 @@ func newKafkaRecorderForTest(t *testing.T, cluster *kfake.Cluster) *KafkaRecorde
 	return rec
 }
 
-func makeEvent(suffix string) Event {
-	return Event{
+func makeEvent(suffix string) coreaudit.Event {
+	return coreaudit.Event{
 		Verb: "node.read",
-		Actor: Actor{
-			Type:  ActorUser,
+		Actor: coreaudit.Actor{
+			Type:  coreaudit.ActorUser,
 			ID:    uuid.New(),
 			Email: "tester+" + suffix + "@example.com",
 		},
-		Entity: Entity{
+		Entity: coreaudit.Entity{
 			Type:       "node",
 			NodeType:   "issue",
 			ID:         uuid.New(),
 			Identifier: "ISSUE-" + suffix,
 		},
-		Context: EventContext{
+		Context: coreaudit.EventContext{
 			OrgID:     uuid.New(),
-			Source:    SourceMCP,
+			Source:    coreaudit.SourceMCP,
 			Tool:      "tack_get_issue",
 			RequestID: "req-" + suffix,
 		},
-		Outcome:    OutcomeOK,
+		Outcome:    coreaudit.OutcomeOK,
 		OccurredAt: time.Date(2026, 5, 9, 12, 0, 0, 0, time.UTC),
 	}
 }
@@ -161,7 +162,7 @@ func TestKafkaRecorderPayloadShape(t *testing.T) {
 		t.Fatalf("consumed %d records, want 1", len(records))
 	}
 
-	var got Event
+	var got coreaudit.Event
 	if err := json.Unmarshal(records[0].Value, &got); err != nil {
 		t.Fatalf("unmarshal value: %v", err)
 	}

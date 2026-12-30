@@ -8,7 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )
@@ -127,7 +128,7 @@ func auditDLQReplayOp(f *cli.Factory) clispec.Operation[auditDLQReplayInput] {
 	}
 }
 
-func auditDLQReader(ctx context.Context, f *cli.Factory) (*audit.Reader, error) {
+func auditDLQReader(ctx context.Context, f *cli.Factory) (*auditadapter.Reader, error) {
 	if f == nil || f.Cfg == nil || strings.TrimSpace(f.Cfg.AuditReaderDSN) == "" {
 		err := errors.New("the dead-letter commands need AUDIT_READER_DSN")
 		slog.ErrorContext(ctx, "audit.dlq.reader_dsn_missing", slog.String("err", err.Error()))

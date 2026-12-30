@@ -5,29 +5,31 @@ package audit
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
-// BatchRecorder records multiple events in one request and returns refused
-// events for durable storage by the caller. The error reports a failure of
-// the whole batch rather than an individual event.
-type BatchRecorder interface {
-	RecordBatch(ctx context.Context, events []Event) (refused []Event, err error)
-}
-
 // RecordBatch produces every event in one synchronous call and returns events
-// the broker refused. It counts encoding failures as dropped and excludes
+// the broker refused.
+//
+// It counts encoding failures as dropped and excludes
 // those events because retrying cannot change their bytes.
-func (k *KafkaRecorder) RecordBatch(ctx context.Context, events []Event) ([]Event, error) {
+//
+// Example:
+//
+//	[]Event{{Verb: "node.read"}}
+func (k *KafkaRecorder) RecordBatch(
+	ctx context.Context,
+	events []coreaudit.Event,
+) ([]coreaudit.Event, error) {
 	records := make([]*kgo.Record, 0, len(events))
 
-	produced := make([]Event, 0, len(events))
+	produced := make([]coreaudit.Event, 0, len(events))
 	for _, ev := range events {
-		payload, err := MarshalEvent(ev)
+		payload, err := coreaudit.MarshalEvent(ev)
 		if err != nil {
 			telemetry.IncAuditDropped(ev.Verb, "kafka_marshal")
 			telemetry.IncAuditKafkaProduce("error")
@@ -36,7 +38,7 @@ func (k *KafkaRecorder) RecordBatch(ctx context.Context, events []Event) ([]Even
 
 		records = append(
 			records,
-			&kgo.Record{Topic: k.topic, Key: kafkaPartitionKey(ev), Value: payload},
+			&kgo.Record{Topic: k.topic, Key: coreaudit.PartitionKey(ev), Value: payload},
 		)
 		produced = append(produced, ev)
 	}
@@ -51,7 +53,7 @@ func (k *KafkaRecorder) RecordBatch(ctx context.Context, events []Event) ([]Even
 	results := k.client.ProduceSync(produceCtx, records...)
 	telemetry.ObserveAuditKafkaProduceLatency(sinceMs(start))
 
-	var refused []Event
+	var refused []coreaudit.Event
 
 	for index, result := range results {
 		if result.Err == nil {
@@ -73,7 +75,7 @@ func (k *KafkaRecorder) RecordBatch(ctx context.Context, events []Event) ([]Even
 
 // noteRefusal logs a refused produce once per outage at Warn and at Debug
 // after that, matching Record (TACK-320).
-func (k *KafkaRecorder) noteRefusal(ctx context.Context, ev Event, produceErr error) {
+func (k *KafkaRecorder) noteRefusal(ctx context.Context, ev coreaudit.Event, produceErr error) {
 	attrs := []slog.Attr{
 		slog.String("err", produceErr.Error()),
 		slog.String("topic", k.topic),
@@ -86,54 +88,4 @@ func (k *KafkaRecorder) noteRefusal(ctx context.Context, ev Event, produceErr er
 	}
 
 	slog.LogAttrs(ctx, slog.LevelDebug, "kafka.produce.failed", attrs...)
-}
-
-// RecordBatch records through Primary and appends each refused event to the
-// outbox with the same outage logging as Record.
-func (s *SpillRecorder) RecordBatch(ctx context.Context, events []Event) ([]Event, error) {
-	batcher, ok := s.Primary.(BatchRecorder)
-	if !ok {
-		return s.recordOneByOne(ctx, events)
-	}
-
-	refused, err := batcher.RecordBatch(ctx, events)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.spill.batch_failed",
-			slog.Int("batch", len(events)),
-			slog.String("err", err.Error()),
-		)
-
-		return nil, fmt.Errorf("batch through primary: %w", err)
-	}
-
-	if len(refused) == 0 {
-		s.noteRecovered(ctx)
-		return nil, nil
-	}
-
-	var lost []Event
-
-	for _, ev := range refused {
-		if spillErr := s.spill(ctx, ev, errBrokerRefused); spillErr != nil {
-			lost = append(lost, ev)
-		}
-	}
-
-	return lost, nil
-}
-
-// recordOneByOne records a batch with a primary that accepts one event per
-// call.
-func (s *SpillRecorder) recordOneByOne(ctx context.Context, events []Event) ([]Event, error) {
-	var lost []Event
-
-	for _, ev := range events {
-		if err := s.Record(ctx, ev); err != nil {
-			lost = append(lost, ev)
-		}
-	}
-
-	return lost, nil
 }

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // epicScopeCaseKey is the map key for the tack_create_issue runtime audit case

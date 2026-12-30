@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/core/auth"
 )
 
 func (f *authzFixture) ctx() context.Context {
