@@ -51,9 +51,9 @@ func readNodeAndView(
 	return &current, &view, encodedNode, nil
 }
 
-// readRootParent derives the parent of rootID from its child_of edges.
-// It returns [uuid.Nil] for missing edges, more edges than one page permits,
-// or a parent outside orgID. Conflicting targets return an error that matches
+// readRootParent derives the parent of rootID from its child_of edges. It
+// returns [uuid.Nil] for missing edges, more edges than one page permits, or
+// a parent outside orgID. Conflicting targets return an error that matches
 // node.ErrNoHierarchyParent and prevent subtree deletion.
 func readRootParent(
 	ctx context.Context,

@@ -8,8 +8,9 @@ import (
 	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
-// rolloutStep verifies the rollout claim and stored state before applying step.
-// The completion transaction records the initiating command's final result.
+// rolloutStep verifies the rollout claim and stored state before applying
+// step. The completion transaction records the initiating command's final
+// result.
 func (s *SearchAccessRolloutStore) rolloutStep(
 	ctx context.Context,
 	work searchdomain.Work,

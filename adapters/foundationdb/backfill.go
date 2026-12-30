@@ -17,8 +17,8 @@ const parentMigrationNodeTupleSize = 4
 
 // ParentRelationshipPage reports one bounded page of the parent migration.
 // Changed counts nodes with the legacy property in their primary or view
-// record.
-// Added counts missing child_of relationships. Next selects the following page.
+// record. Added counts missing child_of relationships. Next selects the
+// following page.
 type ParentRelationshipPage struct {
 	Scanned int
 	Changed int
@@ -30,16 +30,10 @@ type ParentRelationshipPage struct {
 // removes the legacy parent property.
 //
 // Each node commits its relationship, primary record, read view, index
-// removal, and audit evidence together. With write false, it
-// validates and counts the proposed changes without modifying records.
+// removal, and audit evidence together. With write false, it validates and
+// counts the proposed changes without modifying records.
 //
-// For example, a dry run starts with an empty cursor and inspects the page:
-//
-//	page, err := store.BackfillParentRelationships(ctx, "", false)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(page.Changed, page.Added, page.Next)
+//   - A dry run can report 8 scanned nodes and 2 missing edges.
 func (s *NodeStore) BackfillParentRelationships(
 	ctx context.Context,
 	cursor string,
@@ -50,6 +44,25 @@ func (s *NodeStore) BackfillParentRelationships(
 	page, operationErr := s.backfillParentRelationships(ctx, cursor, write)
 
 	return page, operationErr
+}
+
+func checkParentMigrationIdentity(ctx context.Context, key fdb.Key, current *node.Node) error {
+	values, err := tuple.Unpack(stripPrefix(key))
+	if err != nil {
+		return nodeOperationFailure(ctx, "decode a primary key for parent migration", err)
+	}
+
+	if len(values) != parentMigrationNodeTupleSize || values[1] != current.OrgID.String() ||
+		values[2] != current.NodeType || values[3] != current.ID.String() {
+		return mutationRefusal(
+			ctx,
+			current.ID,
+			"the primary key and node identity disagree; repair the record before migrating parents",
+			domain.ErrInvalidArgument,
+		)
+	}
+
+	return nil
 }
 
 func (s *NodeStore) backfillParentRelationships(
@@ -111,23 +124,4 @@ func (s *NodeStore) backfillParentRelationships(
 	}
 
 	return page, nil
-}
-
-func checkParentMigrationIdentity(ctx context.Context, key fdb.Key, current *node.Node) error {
-	values, err := tuple.Unpack(stripPrefix(key))
-	if err != nil {
-		return nodeOperationFailure(ctx, "decode a primary key for parent migration", err)
-	}
-
-	if len(values) != parentMigrationNodeTupleSize || values[1] != current.OrgID.String() ||
-		values[2] != current.NodeType || values[3] != current.ID.String() {
-		return mutationRefusal(
-			ctx,
-			current.ID,
-			"the primary key and node identity disagree; repair the record before migrating parents",
-			domain.ErrInvalidArgument,
-		)
-	}
-
-	return nil
 }

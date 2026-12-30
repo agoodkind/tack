@@ -5,17 +5,12 @@
 package foundationdb
 
 import (
-	"context"
-	"errors"
-	"fmt"
-	"log/slog"
 	"time"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/searchaccess"
-	"goodkind.io/tack/core/telemetry"
 )
 
 // Stores bundles the generic FDB adapters.
@@ -32,8 +27,12 @@ type Stores struct {
 	OpsOutbox *OpsOutboxStore
 }
 
-// NewStores opens FDB once and wires all generic stores to the same connection.
+// NewStores opens FDB once and wires all generic stores to the same
+// connection.
+//
 // transactionTimeout bounds every transaction these stores run; see [Open].
+//
+//   - The node and view stores can share one database handle.
 func NewStores(
 	clusterFile string,
 	transactionTimeout time.Duration,
@@ -46,20 +45,20 @@ func NewStores(
 	return newStores(db), nil
 }
 
-func newStores(db fdb.Database) *Stores {
+func newStores(database fdb.Database) *Stores {
 	source := processClock{}
-	nodes := NewNodeStore(db, source)
+	nodes := NewNodeStore(database, source)
 
 	return &Stores{
-		db:            db,
-		NodeTypes:     NewNodeTypeStore(db, source),
-		PropertyDefs:  NewPropertyDefStore(db, source),
+		db:            database,
+		NodeTypes:     NewNodeTypeStore(database, source),
+		PropertyDefs:  NewPropertyDefStore(database, source),
 		Nodes:         nodes,
-		Views:         NewViewStore(db),
-		Relationships: NewRelationshipStore(db, source),
-		Inspect:       NewInspectStore(db),
+		Views:         NewViewStore(database),
+		Relationships: NewRelationshipStore(database, source),
+		Inspect:       NewInspectStore(database),
 		NodeDeleter:   NewNodeDeleteStore(nodes),
-		OpsOutbox:     NewOpsOutboxStore(db),
+		OpsOutbox:     NewOpsOutboxStore(database),
 	}
 }
 
@@ -72,8 +71,12 @@ func (processClock) Now() time.Time { return clock.Now() }
 func (processClock) Since(start time.Time) time.Duration { return clock.Since(start) }
 
 // UseClock sets the clock that timestamps the search work that node,
-// relationship, property definition, and node type writes schedule. The
-// runtime graph sets its clock once, before the stores serve any request.
+// relationship, property definition, and node type writes schedule.
+//
+// The runtime graph sets its clock once, before the stores serve any
+// request.
+//
+//   - Node and relationship writes can use one test clock.
 func (s *Stores) UseClock(source clock.Clock) {
 	s.NodeTypes.clock = source
 	s.PropertyDefs.clock = source
@@ -82,9 +85,13 @@ func (s *Stores) UseClock(source clock.Clock) {
 }
 
 // EnableSearchWork turns on search work scheduling in node, relationship,
-// property definition, and node type writes. Callers turn it on only when
-// OPENSEARCH_ENDPOINT is set. Without it, those writes store no search work,
-// search access, fanout, or permission event key.
+// property definition, and node type writes.
+//
+// Callers turn it on only when OPENSEARCH_ENDPOINT is set. Without it,
+// those writes store no search work, search access, fanout, or permission
+// event key.
+//
+//   - A node update can now schedule a content refresh.
 func (s *Stores) EnableSearchWork() {
 	s.NodeTypes.searchWork = true
 	s.PropertyDefs.searchWork = true
@@ -92,78 +99,43 @@ func (s *Stores) EnableSearchWork() {
 	s.Relationships.searchWork = true
 }
 
-// SearchContent constructs a content reader on the shared FoundationDB connection.
+// SearchContent constructs a content reader on the shared FoundationDB
+// connection.
+//
+// The reader checks the revision when it reads a page.
+//
+//   - A reader can retrieve a page of node text.
 func (s *Stores) SearchContent(policies *searchaccess.PolicySet) *NodeContentStore {
 	return NewNodeContentStore(s.db, policies)
 }
 
-// SearchWork constructs a durable search work store on the shared connection.
+// SearchWork constructs a durable search work store on the shared
+// connection.
+//
+// Workers use this store to claim and complete updates.
+//
+//   - A worker can claim a content update.
 func (s *Stores) SearchWork(source clock.Clock) *SearchWorkStore {
 	return NewSearchWorkStore(s.db, source)
 }
 
 // SearchAccess constructs an access-state store on the shared connection.
+//
+// The store compiles access for search workers.
+//
+//   - A worker can compile access for one node.
 func (s *Stores) SearchAccess(policies *searchaccess.PolicySet) *SearchAccessStateStore {
 	return NewSearchAccessStateStore(s.db, policies)
 }
 
-// SearchPolicySet constructs the production access policy set. It
-// reads node types through the type-key index and relationships in bounded
-// pages.
+// SearchPolicySet constructs the production access policy set.
+//
+// It reads node types through the type-key index and relationships in
+// bounded pages.
+//
+//   - A policy can consult a stored node type.
 func (s *Stores) SearchPolicySet() *searchaccess.PolicySet {
 	return searchaccess.NewPolicySet(s.Views, s.NodeTypes, s.Relationships)
 }
 
 var _ node.Reader = (*ViewStore)(nil)
-
-// Ping fetches a read version to verify the FoundationDB client can serve a
-// read. A context deadline bounds each FDB retry.
-func (s *Stores) Ping(ctx context.Context) (err error) {
-	defer telemetry.FDBOp(ctx, "store.ping")(&err)
-	if contextErr := ctx.Err(); contextErr != nil {
-		return fdbPingError(ctx, contextErr)
-	}
-
-	transaction, transactionErr := s.db.CreateTransaction()
-	if transactionErr != nil {
-		return fdbPingError(ctx, transactionErr)
-	}
-	defer transaction.Cancel()
-
-	deadline, hasDeadline := ctx.Deadline()
-	if hasDeadline {
-		timeoutMilliseconds := deadline.Sub(clock.Now()).Milliseconds()
-		if timeoutMilliseconds <= 0 {
-			return fdbPingError(ctx, context.DeadlineExceeded)
-		}
-
-		if timeoutErr := transaction.Options().SetTimeout(timeoutMilliseconds); timeoutErr != nil {
-			return fdbPingError(ctx, timeoutErr)
-		}
-	}
-
-	for {
-		_, readErr := transaction.GetReadVersion().Get()
-		if readErr == nil {
-			return nil
-		}
-
-		if contextErr := ctx.Err(); contextErr != nil {
-			return fdbPingError(ctx, contextErr)
-		}
-
-		var fdbErr fdb.Error
-		if !errors.As(readErr, &fdbErr) {
-			return fdbPingError(ctx, readErr)
-		}
-
-		if retryErr := transaction.OnError(fdbErr).Get(); retryErr != nil {
-			return fdbPingError(ctx, retryErr)
-		}
-	}
-}
-
-func fdbPingError(ctx context.Context, err error) error {
-	slog.ErrorContext(ctx, "foundationdb.ping_failed", slog.String("err", err.Error()))
-	return fmt.Errorf("foundationdb ping: %w", err)
-}

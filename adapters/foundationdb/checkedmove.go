@@ -76,8 +76,8 @@ func checkMoveScope(
 	)
 }
 
-// mutationRefusal logs a refused mutation of nodeID with reason and returns an
-// error that wraps sentinel.
+// mutationRefusal logs a refused mutation of nodeID with reason and returns
+// an error that wraps sentinel.
 func mutationRefusal(ctx context.Context, nodeID uuid.UUID, reason string, sentinel error) error {
 	wrapped := fmt.Errorf("mutate node %s: %s: %w", nodeID, reason, sentinel)
 	slog.WarnContext(

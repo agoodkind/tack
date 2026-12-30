@@ -3,13 +3,9 @@ package foundationdb
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"log/slog"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
@@ -22,157 +18,131 @@ type ViewStore struct {
 	db fdb.Database
 }
 
+// NewViewStore reads materialized node views from db.
+//
+// The reader uses global resolution records to locate each view.
+//
+//   - A read can resolve a view from a single node ID.
 func NewViewStore(db fdb.Database) *ViewStore {
 	return &ViewStore{db: db}
 }
 
-// Get resolves the node by ID via the global resolve record, then fetches its
-// materialized view. No org context required from the caller.
-func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.View, err error) {
-	defer telemetry.FDBOp(ctx, "store.view.get")(&err)
-	val, err := s.db.ReadTransact(func(tr fdb.ReadTransaction) (any, error) {
-		resolveBytes, err := tr.Get(fdb.Key(nodeResolveKey(nodeID))).Get()
-		if err != nil || len(resolveBytes) == 0 {
-			return nil, err
-		}
+// Get resolves the node by ID via the global resolve record, then fetches
+// its materialized view.
+//
+// The caller only needs the node ID.
+//
+//   - A missing resolution record returns nil.
+func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (*node.View, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.view.get")(&operationErr)
+	view, operationErr := s.get(ctx, nodeID)
 
-		var resolve node.Resolve
-		if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
-			return nil, fmt.Errorf("unmarshal resolve: %w", err)
-		}
+	return view, operationErr
+}
 
-		return tr.Get(fdb.Key(nodeViewKey(resolve.OrgID, resolve.NodeType, nodeID))).Get()
-	})
+func readResolution(
+	ctx context.Context,
+	transaction fdb.Transaction,
+	nodeID uuid.UUID,
+) (*node.Resolve, error) {
+	encoded, err := transaction.Get(fdb.Key(nodeResolveKey(nodeID))).Get()
 	if err != nil {
-		return nil, fmt.Errorf("view get: %w", classifyStorageTimeout(err))
+		return nil, nodeOperationFailure(ctx, "read resolution "+nodeID.String(), err)
 	}
 
-	b, ok := val.([]byte)
-	if !ok || len(b) == 0 {
+	if len(encoded) == 0 {
 		return nil, nil
 	}
 
-	var v node.View
-	if err := json.Unmarshal(b, &v); err != nil {
-		return nil, fmt.Errorf("unmarshal view: %w", err)
+	var resolved node.Resolve
+	if err := json.Unmarshal(encoded, &resolved); err != nil {
+		return nil, nodeOperationFailure(ctx, "unmarshal resolve", err)
 	}
 
-	return &v, nil
+	return &resolved, nil
 }
 
 // Resolve returns the org / type context for any node UUID.
+//
+// The caller can look up the organization without reading the view.
+//
+//   - A missing resolution record returns ErrNotFound.
 func (s *ViewStore) Resolve(
 	ctx context.Context,
 	nodeID uuid.UUID,
-) (r *node.Resolve, err error) {
-	defer telemetry.FDBOp(ctx, "store.view.resolve")(&err)
-	key := fdb.Key(nodeResolveKey(nodeID))
-	var result *node.Resolve
-	_, err = s.db.ReadTransact(func(tr fdb.ReadTransaction) (any, error) {
-		b := tr.Get(key).MustGet()
-		if len(b) == 0 {
-			return nil, domain.ErrNotFound
-		}
+) (*node.Resolve, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.view.resolve")(&operationErr)
+	r, operationErr := s.resolve(ctx, nodeID)
 
-		var r node.Resolve
-		if err := json.Unmarshal(b, &r); err != nil {
-			return nil, fmt.Errorf("unmarshal resolve: %w", err)
-		}
+	return r, operationErr
+}
 
-		result = &r
+func (s *ViewStore) get(ctx context.Context, nodeID uuid.UUID) (*node.View, error) {
+	var encoded []byte
+	err := readWithRetries(
+		ctx,
+		s.db,
+		func(transaction fdb.Transaction) error {
+			resolve, err := readResolution(ctx, transaction, nodeID)
+			if err != nil {
+				return err
+			}
 
-		return nil, nil
-	})
+			if resolve == nil {
+				encoded = nil
+
+				return nil
+			}
+
+			key := fdb.Key(nodeViewKey(resolve.OrgID, resolve.NodeType, nodeID))
+			encoded, err = transaction.Get(key).Get()
+			if err != nil {
+				return nodeOperationFailure(ctx, "read view "+nodeID.String(), err)
+			}
+
+			return nil
+		},
+	)
 	if err != nil {
-		return nil, err
+		return nil, nodeOperationFailure(ctx, "view get", classifyStorageTimeout(err))
 	}
 
-	return result, nil
+	if len(encoded) == 0 {
+		return nil, nil
+	}
+
+	var view node.View
+	if err := json.Unmarshal(encoded, &view); err != nil {
+		return nil, nodeOperationFailure(ctx, "unmarshal view", err)
+	}
+
+	return &view, nil
 }
 
-// List scans matching views across bounded page transactions and applies
-// PropFilters and time bounds in-memory.
-func (s *ViewStore) List(
+func (s *ViewStore) resolve(
 	ctx context.Context,
-	q node.ListQuery,
-) ([]*node.View, error) {
-	var operationErr error
-	defer telemetry.FDBOp(ctx, "store.view.list")(&operationErr)
-	out, operationErr := s.list(ctx, q)
-
-	return out, operationErr
-}
-
-// Stream reads matching views across bounded page transactions and sends each
-// matching view on the returned channel as pages load.
-func (s *ViewStore) Stream(
-	ctx context.Context,
-	q node.ListQuery,
-) (<-chan node.StreamResult, error) {
-	ch := make(chan node.StreamResult, 64)
-	go func() {
-		defer func() {
-			if r := recover(); r != nil {
-				slog.ErrorContext(ctx, "store.view.stream.panic", slog.Any("err", r))
-			}
-		}()
-		defer close(ch)
-		ctx, span := telemetry.StartSpan(
-			ctx,
-			"store.view.stream",
-			trace.WithSpanKind(trace.SpanKindInternal),
-			trace.WithAttributes(
-				attribute.String("org.id", q.OrgID.String()),
-				attribute.String("node.type", q.NodeType),
-			),
-		)
-		defer span.End()
-		ctx = telemetry.WithTraceLogger(
-			ctx,
-			slog.String("org_id", q.OrgID.String()),
-			slog.String("node_type", q.NodeType),
-		)
-		sent := 0
-		err := s.forEachViewBatch(
-			ctx,
-			q,
-			func(v *node.View) bool {
-				select {
-				case <-ctx.Done():
-					return false
-				case ch <- node.StreamResult{View: v, Err: nil}:
-					sent++
-
-					return q.Limit <= 0 || sent < q.Limit
-				}
-			},
-		)
-		if err != nil {
-			ch <- node.StreamResult{View: nil, Err: err}
-			return
-		}
-	}()
-
-	return ch, nil
-}
-
-func (s *ViewStore) list(
-	ctx context.Context,
-	query node.ListQuery,
-) ([]*node.View, error) {
-	var out []*node.View
-	err := s.forEachViewBatch(
+	nodeID uuid.UUID,
+) (*node.Resolve, error) {
+	var result *node.Resolve
+	err := readWithRetries(
 		ctx,
-		query,
-		func(v *node.View) bool {
-			out = append(out, v)
+		s.db,
+		func(transaction fdb.Transaction) error {
+			var readErr error
+			result, readErr = readResolution(ctx, transaction, nodeID)
 
-			return query.Limit <= 0 || len(out) < query.Limit
+			return readErr
 		},
 	)
 	if err != nil {
 		return nil, err
 	}
 
-	return out, nil
+	if result == nil {
+		return nil, domain.ErrNotFound
+	}
+
+	return result, nil
 }

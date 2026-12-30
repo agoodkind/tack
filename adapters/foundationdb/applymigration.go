@@ -9,6 +9,24 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
+func clearLegacyParentIndex(transaction fdb.Transaction, current *node.Node, raw json.RawMessage) {
+	if len(raw) == 0 {
+		return
+	}
+
+	transaction.Clear(
+		fdb.Key(
+			nodeByPropertyKey(
+				current.OrgID,
+				current.NodeType,
+				legacyParentProperty,
+				encodePropertyValue(raw),
+				current.ID,
+			),
+		),
+	)
+}
+
 func (s *NodeStore) applyParentMigration(
 	ctx context.Context,
 	transaction fdb.Transaction,
@@ -83,22 +101,4 @@ func (s *NodeStore) scheduleParentMigration(
 	}
 
 	return scheduleRelatedSearchWork(ctx, transaction, now, relationships)
-}
-
-func clearLegacyParentIndex(transaction fdb.Transaction, current *node.Node, raw json.RawMessage) {
-	if len(raw) == 0 {
-		return
-	}
-
-	transaction.Clear(
-		fdb.Key(
-			nodeByPropertyKey(
-				current.OrgID,
-				current.NodeType,
-				legacyParentProperty,
-				encodePropertyValue(raw),
-				current.ID,
-			),
-		),
-	)
 }

@@ -8,8 +8,8 @@ import (
 )
 
 // planRelationshipChanges returns the relationship changes from plan and
-// sets
-// the organization and source of each added relationship if they are empty.
+// sets the organization and source of each added relationship if they are
+// empty.
 func planRelationshipChanges(plan node.MutationPlan) node.RelationshipChanges {
 	added := make([]*node.Relationship, 0, len(plan.Relationships.Add))
 	for _, relationship := range plan.Relationships.Add {
