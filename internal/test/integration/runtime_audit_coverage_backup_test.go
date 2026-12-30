@@ -13,7 +13,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // coverageBackupConfig groups the object storage and TiDB configuration for
@@ -28,7 +29,7 @@ func startCoverageBackup(t *testing.T) *coverageBackupConfig {
 	t.Helper()
 	bucket := testenv.ObjectStore(t)
 	cfg := &config.Config{
-		DatabaseURL:        testenv.TiDB(t),
+		DatabaseURL:        tidbtest.Engine.TiDB(t),
 		BackupRoot:         t.TempDir(),
 		BackupFDBNetwork:   "tack-testenv",
 		BackupS3Endpoint:   bucket.Endpoint,

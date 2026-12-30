@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // attributionClockSkew widens the export window before the ledger clock
@@ -30,7 +30,7 @@ func requireVerifiedBundle(
 	count int,
 ) {
 	t.Helper()
-	readerPool := testenv.TiDBPool(t, ledgerDSN)
+	readerPool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)

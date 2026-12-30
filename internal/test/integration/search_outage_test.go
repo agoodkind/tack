@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/moby/moby/client"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

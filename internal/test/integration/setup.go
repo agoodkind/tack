@@ -1,5 +1,5 @@
 // Package integration tests the real FDB cluster, generic NodeService,
-// resolver, and seed. internal/testenv starts a single-node FoundationDB
+// resolver, and seed. testenv starts a single-node FoundationDB
 // cluster and migrated TiDB database through the Docker SDK.
 // Tests skip only under go test -short.
 // Each test uses a separate FDB key prefix. A cleanup hook deletes keys
@@ -21,8 +21,9 @@ import (
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // testTransactionTimeout bounds product-store transactions and retries using
@@ -117,7 +118,7 @@ func clearPrefix(t *testing.T, clusterFile string, prefix []byte) {
 func SetupTestEnv(t *testing.T) *TestEnv {
 	t.Helper()
 	clusterFile := testenv.FoundationDB(t)
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 
 	prefix := uuid.New()
 	prefixBytes := append([]byte("tack-test:"), prefix[:]...)
@@ -130,7 +131,7 @@ func SetupTestEnv(t *testing.T) *TestEnv {
 	}
 
 	ctx := WithTestOperation(t, context.Background())
-	pool := testenv.TiDBPool(t, tidbDSN)
+	pool := tidbtest.Engine.TiDBPool(t, tidbDSN)
 
 	// Use a stable org UUID within each test's separate FDB key prefix.
 	const seedSlug = "test-org"

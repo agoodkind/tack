@@ -10,7 +10,7 @@ import (
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // requirePermanentSearchResults delivers the command and final-result events

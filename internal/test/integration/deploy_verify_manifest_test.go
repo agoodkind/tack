@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestDeployVerifyRefusesASingleManifestImage pushes a single-platform image

@@ -8,7 +8,8 @@ import (
 	"github.com/moby/moby/client"
 
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // deployFixture is a disposable daemon with a registry running inside it. The
@@ -29,7 +30,7 @@ func startDeployFixture(
 	start func(*testing.T) (string, *client.Client),
 ) deployFixture {
 	t.Helper()
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	testenv.RequireDocker(t)
 	endpoint, cli := start(t)
 	t.Setenv("DOCKER_HOST", endpoint)

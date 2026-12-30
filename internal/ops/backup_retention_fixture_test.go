@@ -15,12 +15,13 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 const backupOperationLockName = ".backup-operation.lock"
@@ -54,7 +55,7 @@ func newRetentionCommandFixture(t *testing.T) *retentionCommandFixture {
 			"",
 		),
 	})
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	now := time.Date(2026, time.October, 23, 12, 0, 0, 0, time.UTC)
 	ops.SetBackupRetentionTestClock(t, now)
 

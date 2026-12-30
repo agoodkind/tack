@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // opaqueKind represents a generated node type with one included and one
@@ -129,7 +129,7 @@ func entryTypeKeys(t *testing.T, stores *fdbadapter.Stores, orgID uuid.UUID) []s
 func fixtureNodeService(t *testing.T, fixture queryFixture) *service.NodeService {
 	t.Helper()
 	stores := fixture.Stores
-	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.Config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, fixture.Config.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

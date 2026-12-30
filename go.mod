@@ -9,9 +9,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.4
 	github.com/aws/smithy-go v1.33.1
 	github.com/brianvoe/gofakeit/v7 v7.20.6
-	github.com/compose-spec/compose-go/v2 v2.18.0
 	github.com/containerd/errdefs v1.0.0
-	github.com/go-git/go-billy/v6 v6.0.0-beta.1
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/uuid v1.6.0
@@ -28,13 +26,12 @@ require (
 	github.com/twmb/franz-go/pkg/kmsg v1.15.3
 	go.opentelemetry.io/otel v1.48.0
 	go.opentelemetry.io/otel/trace v1.48.0
-	go.yaml.in/yaml/v3 v3.0.6
 	golang.org/x/crypto v0.62.0
-	golang.org/x/mod v0.44.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
 	goodkind.io/tack/adapters/opensearch v0.0.0
 	goodkind.io/tack/core v0.0.0
+	goodkind.io/tack/testenv v0.0.0
 )
 
 require (
@@ -53,6 +50,7 @@ require (
 	github.com/cenkalti/backoff/v7 v7.1.5 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
 	github.com/cloudflare/circl v1.6.3 // indirect
+	github.com/compose-spec/compose-go/v2 v2.18.0 // indirect
 	github.com/containerd/errdefs/pkg v0.3.0 // indirect
 	github.com/distribution/reference v0.6.0 // indirect
 	github.com/docker/go-connections v0.8.2 // indirect
@@ -60,6 +58,7 @@ require (
 	github.com/emirpasic/gods v1.18.1 // indirect
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/go-git/gcfg/v2 v2.0.3 // indirect
+	github.com/go-git/go-billy/v6 v6.0.0-beta.1 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
@@ -99,7 +98,9 @@ require (
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.12.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
+	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	go.yaml.in/yaml/v4 v4.0.0 // indirect
+	golang.org/x/mod v0.44.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
@@ -114,3 +115,5 @@ require (
 replace goodkind.io/tack/adapters/opensearch => ./adapters/opensearch
 
 replace goodkind.io/tack/core => ./core
+
+replace goodkind.io/tack/testenv => ./testenv

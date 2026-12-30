@@ -8,7 +8,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 func createThroughputWorkerNode(
@@ -22,7 +22,7 @@ func createThroughputWorkerNode(
 ) uuid.UUID {
 	t.Helper()
 	stores := fixture.Stores
-	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.Config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, fixture.Config.DatabaseURL))
 	svc, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

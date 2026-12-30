@@ -14,9 +14,9 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -128,7 +128,7 @@ func TestAuditExportReaderErrorOmitsConnectionString(t *testing.T) {
 // stored audit rows for forbidden text.
 func TestAuditReaderErrorsOmitConnectionStrings(t *testing.T) {
 	ledger := startNodeAuditLedger(t)
-	parsed, err := mysql.ParseDSN(testenv.TiDB(t))
+	parsed, err := mysql.ParseDSN(tidbtest.Engine.TiDB(t))
 	if err != nil {
 		t.Fatalf("parse the TiDB DSN: %v", err)
 	}

@@ -13,7 +13,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestRuntimeAuditExternalRecovery interrupts an operation after an S3 upload

@@ -10,8 +10,9 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func localTarget(cfg *config.Config) { cfg.DatagenAllowTarget = "local" }
@@ -39,7 +40,9 @@ func addDatagenCommandCases(cases map[string]coverageCase) {
 		audit.VerbOpsDatagenSeed,
 		audit.OutcomeAttempted,
 		func(t *testing.T, env *coverageEnv) commandInput {
-			ledger, brokers, topic := testenv.TiDB(t), testenv.Kafka(t), env.ledger.stack.topic
+			ledger, brokers, topic := tidbtest.Engine.TiDB(t), testenv.Kafka(
+				t,
+			), env.ledger.stack.topic
 			return commandInput{
 				args: []string{
 					"ops",
@@ -115,7 +118,7 @@ func addDatagenCommandCases(cases map[string]coverageCase) {
 				verb,
 				audit.OutcomeAttempted,
 				func(t *testing.T, _ *coverageEnv) commandInput {
-					ledger := testenv.TiDB(t)
+					ledger := tidbtest.Engine.TiDB(t)
 					return commandInput{
 						args:   slices.Concat(command, committed),
 						outbox: nil,

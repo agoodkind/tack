@@ -12,8 +12,9 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 type bucketStepEvidence struct {
@@ -217,5 +218,5 @@ func operationIDs(events []audit.Event) []uuid.UUID {
 func ledgerAdminPool(t *testing.T) *sql.DB {
 	t.Helper()
 
-	return testenv.TiDBPool(t, testenv.TiDB(t))
+	return tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 }

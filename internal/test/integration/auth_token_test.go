@@ -11,8 +11,8 @@ import (
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestAuthTokenIssueAuthenticatesAndIsRecorded checks that an issued bearer
@@ -27,7 +27,7 @@ func TestAuthTokenIssueAuthenticatesAndIsRecorded(t *testing.T) {
 	repos, err := accounts.Open(
 		env.Ctx,
 		&config.Config{
-			DatabaseURL: testenv.TiDB(t),
+			DatabaseURL: tidbtest.Engine.TiDB(t),
 		},
 	)
 	if err != nil {
@@ -97,7 +97,7 @@ func TestAuthTokenIssueRefusesAnUnknownUser(t *testing.T) {
 	repos, err := accounts.Open(
 		env.Ctx,
 		&config.Config{
-			DatabaseURL: testenv.TiDB(t),
+			DatabaseURL: tidbtest.Engine.TiDB(t),
 		},
 	)
 	if err != nil {

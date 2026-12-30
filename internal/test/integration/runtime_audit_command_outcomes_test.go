@@ -16,8 +16,9 @@ import (
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -95,7 +96,7 @@ func TestRuntimeAuditCommandOutcomes(t *testing.T) {
 }
 
 func testMigrateOutcomes(t *testing.T) {
-	dsn := testenv.StartEmptyTiDB(t)
+	dsn := tidbtest.Engine.StartEmptyTiDB(t)
 	clusterFile := testenv.FoundationDB(t)
 	if err := tidbmigration.MigrateTo(t.Context(), dsn, migrateTiDBStartVersion); err != nil {
 		t.Fatalf("migrating the empty TiDB database to %d failed: %v", migrateTiDBStartVersion, err)

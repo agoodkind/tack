@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func requireClusterDistribution(

@@ -11,9 +11,10 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // previewCommandTarget is the resource URI that the dry run of the metadata
@@ -27,13 +28,13 @@ const previewCommandTarget = "tack:command/" + string(audit.VerbOpsBackfillMetad
 // printed. The real relay must then publish the event and delete its outbox
 // records, which requires the published digest to match the read receipt.
 func TestRuntimeAuditGeneratedPreviewRecordsRead(t *testing.T) {
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	cfg := &config.Config{
 		DatabaseURL:           tidbDSN,
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,
 	}
-	pool := testenv.TiDBPool(t, tidbDSN)
+	pool := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}

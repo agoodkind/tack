@@ -14,7 +14,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 const searchMixedOperatorID = "019dd226-440e-729a-a442-281aaf73ca30"

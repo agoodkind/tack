@@ -13,7 +13,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // TestRuntimeAuditMigrateOutputFailure runs the built server binary with
@@ -22,7 +23,7 @@ import (
 // fails after the migrations commit. The test requires the database at
 // version 5, a recorded migration step, and the recorded command attempt.
 func TestRuntimeAuditMigrateOutputFailure(t *testing.T) {
-	dsn := testenv.StartEmptyTiDB(t)
+	dsn := tidbtest.Engine.StartEmptyTiDB(t)
 	clusterFile := testenv.FoundationDB(t)
 	if err := tidbmigration.MigrateTo(t.Context(), dsn, migrateTiDBStartVersion); err != nil {
 		t.Fatalf("migrating the empty TiDB database to %d failed: %v", migrateTiDBStartVersion, err)

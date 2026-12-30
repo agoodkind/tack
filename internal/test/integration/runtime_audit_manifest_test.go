@@ -20,7 +20,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // readTargetCount sets the number of synthetic read targets.

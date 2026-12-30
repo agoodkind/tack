@@ -10,9 +10,10 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSearchOperatorReadFailureBoundaries checks real admission and finalization
@@ -45,7 +46,7 @@ func TestSearchOperatorReadFailureBoundaries(t *testing.T) {
 			current.command+"_admission",
 			func(t *testing.T) {
 				operatorID := uuid.Must(uuid.NewV7())
-				denied := rolePool(t, testenv.TiDB(t), "tack_audit_reader")
+				denied := rolePool(t, tidbtest.Engine.TiDB(t), "tack_audit_reader")
 				cfg := fixture.Config
 				var proxy *searchReadProxy
 				if current.command == "settings" {

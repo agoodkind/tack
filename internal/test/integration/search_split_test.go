@@ -11,7 +11,7 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSearchSplitDuringChanges requires each split to finish creation with

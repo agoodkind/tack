@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestBackupAlarmIncludesCheckOutput delivers the command's report through SMTP

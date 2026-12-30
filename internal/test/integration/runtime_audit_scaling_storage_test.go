@@ -11,8 +11,9 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // ledgerStorage stores TiDB size measurements for the audit tables.
@@ -99,7 +100,7 @@ func drainEarlierOutbox(t *testing.T, clusterFile string) int64 {
 	}
 	topic := "audit.scaling-drain-" + uuid.NewString()[:8]
 	startScalingConsumer(t, topic, "tack-scaling-drain-"+uuid.NewString()[:8])
-	relayPool := testenv.TiDBPool(t, testenv.TiDB(t))
+	relayPool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{

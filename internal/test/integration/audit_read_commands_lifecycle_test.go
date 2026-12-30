@@ -10,7 +10,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const (
@@ -23,7 +23,7 @@ func TestOperatorReadCommandsRecordReadLifecycle(t *testing.T) {
 	operatorOptions := func() manifestRunOptions {
 		return manifestRunOptions{
 			readerDSN:  ledger.cfg.AuditReaderDSN,
-			outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
+			outbox:     rolePool(t, tidbtest.Engine.TiDB(t), "tack_audit_operator"),
 			operatorID: uuid.Must(uuid.NewV7()),
 		}
 	}

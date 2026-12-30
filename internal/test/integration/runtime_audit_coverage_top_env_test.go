@@ -18,7 +18,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 type topLevelEnv struct {
@@ -33,7 +34,7 @@ type topLevelEnv struct {
 
 func startTopLevelEnv(t *testing.T) *topLevelEnv {
 	t.Helper()
-	ledger := testenv.TiDB(t)
+	ledger := tidbtest.Engine.TiDB(t)
 	cluster := testenv.FreshFoundationDB(t)
 	keyPath, keyID := writeCoverageSigningKey(t)
 	logs := t.TempDir()

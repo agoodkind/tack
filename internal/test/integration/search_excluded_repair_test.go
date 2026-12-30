@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestSearchExcludedPropertyRepairClearsWarning stores the label of an option
@@ -66,7 +66,7 @@ func TestSearchExcludedPropertyRepairClearsWarning(t *testing.T) {
 	}
 
 	stores := fixture.Stores
-	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.Config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, fixture.Config.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

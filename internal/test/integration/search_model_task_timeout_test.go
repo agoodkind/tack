@@ -16,7 +16,7 @@ import (
 	"time"
 
 	search "goodkind.io/tack/adapters/opensearch"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

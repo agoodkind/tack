@@ -16,8 +16,9 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // sqlAuditScaleName is the datagen scale of the SQL audit identities.
@@ -27,7 +28,7 @@ const sqlAuditScaleName = "small"
 // FoundationDB cluster and sets its DATABASE_URL to dsn.
 func sqlAuditConfig(t *testing.T, dsn string) *config.Config {
 	t.Helper()
-	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("DATABASE_URL", tidbtest.Engine.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
 	if err != nil {
@@ -75,7 +76,12 @@ func bootstrapSQLAuditIdentities(
 // datagen.BootstrapIdentities creates for seed, without writing them.
 func plannedSQLAuditIdentities(t *testing.T, seed int64) datagen.Identities {
 	t.Helper()
-	return datagen.PlanIdentities(sqlAuditConfig(t, testenv.TiDB(t)), seed, sqlAuditScale(t))
+
+	return datagen.PlanIdentities(
+		sqlAuditConfig(t, tidbtest.Engine.TiDB(t)),
+		seed,
+		sqlAuditScale(t),
+	)
 }
 
 // createSQLAuditUser runs datagen.BootstrapIdentities for a new seed with an
@@ -88,7 +94,12 @@ func createSQLAuditUser(
 ) *user.User {
 	t.Helper()
 	ctx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, ctx, testenv.TiDB(t), clock.Now().UnixNano())
+	identities := bootstrapSQLAuditIdentities(
+		t,
+		ctx,
+		tidbtest.Engine.TiDB(t),
+		clock.Now().UnixNano(),
+	)
 	holderID := identities.Workspaces[0].Actors[0].UserID
 	holder, err := tidb.NewUserRepo(pool).GetByID(t.Context(), holderID)
 	if err != nil {

@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"os"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // startSearchCluster starts an OpenSearch cluster of members behind a

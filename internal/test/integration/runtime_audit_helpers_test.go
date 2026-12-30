@@ -19,8 +19,9 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 //go:embed testdata/runtime_audit_dead_letter.sql
@@ -48,9 +49,9 @@ type runtimeAuditStack struct {
 func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	t.Helper()
 	ctx := t.Context()
-	adminDSN := testenv.TiDB(t)
+	adminDSN := tidbtest.Engine.TiDB(t)
 	brokers := testenv.Kafka(t)
-	admin := testenv.TiDBPool(t, adminDSN)
+	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
 	consumer, err := auditadapter.NewTiDBConsumer(
 		ctx,
@@ -71,7 +72,7 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
-	readerPool := testenv.TiDBPool(t, adminDSN)
+	readerPool := tidbtest.Engine.TiDBPool(t, adminDSN)
 	reader, err := auditadapter.NewTiDBReader(ctx, readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)

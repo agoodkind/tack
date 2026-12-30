@@ -11,8 +11,9 @@ import (
 	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // auditUnavailableResponse is the body of the HTTP 503 response for a refused
@@ -40,13 +41,13 @@ func TestRuntimeAuditTokenUseRefusedWhenRecordingFails(t *testing.T) {
 	t.Setenv("ENV", "production")
 
 	cfg := publicConfig(t)
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = testenv.Kafka(t), stack.topic
 	cfg.AuditAllowUnrecorded = false
 	server := buildPublicServer(t, cfg, nil)
 
 	bareDSN := createTiDBUserDSN(t, stack.admin, tidbDSN, "tack_test_bare_", nil)
-	barePool := testenv.TiDBPool(t, bareDSN)
+	barePool := tidbtest.Engine.TiDBPool(t, bareDSN)
 	refusingAuth := auth.Bearer(
 		tidb.NewTokenRepo(stack.admin),
 		tidb.NewOrgMemberRepo(stack.admin),

@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestDeployVerifyRefusesTheClassicImageStore runs the same flow as the index

@@ -11,8 +11,9 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 var (
@@ -39,9 +40,9 @@ type partsPipeline struct {
 // TiDB ledger connections with test cleanup.
 func newPartsPipeline(t *testing.T) partsPipeline {
 	t.Helper()
-	tidbDSN := testenv.TiDB(t)
-	admin := testenv.TiDBPool(t, tidbDSN)
-	readerPool := testenv.TiDBPool(t, tidbDSN)
+	tidbDSN := tidbtest.Engine.TiDB(t)
+	admin := tidbtest.Engine.TiDBPool(t, tidbDSN)
+	readerPool := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)

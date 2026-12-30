@@ -8,9 +8,10 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 const (
@@ -35,10 +36,10 @@ const (
 // with actor kind 2 and the same extra payload. A signed export of those rows
 // passes audit.VerifyBundle.
 func TestOpsDBSQLRecordsAgentAttribution(t *testing.T) {
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	mail := testenv.Mailpit(t)
 	brokers := testenv.Kafka(t)
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	operatorID := accountableOperatorID(t, attributionEmail)
 	if err := mail.DeleteAll(t.Context()); err != nil {
 		t.Fatalf("clear the Mailpit mailbox: %v", err)
@@ -123,9 +124,9 @@ func TestOpsDBSQLRecordsAgentAttribution(t *testing.T) {
 // with a session and an operator but no service to refuse at the identity
 // check, before the command mails or writes an outbox row.
 func TestOpsDBSQLRefusesSessionWithoutService(t *testing.T) {
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	mail := testenv.Mailpit(t)
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	operatorID := accountableOperatorID(t, attributionEmail)
 	if err := mail.DeleteAll(t.Context()); err != nil {
 		t.Fatalf("clear the Mailpit mailbox: %v", err)

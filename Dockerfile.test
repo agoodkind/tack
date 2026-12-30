@@ -1,5 +1,5 @@
 # This runner builds Go test binaries with the production FDB client version.
-# internal/testenv attaches the runner container to the test engines' network.
+# testenv attaches the runner container to the test engines' network.
 # FDB reconnects use that network instead of Docker Desktop host port forwarding.
 
 ARG FDB_VERSION=7.4.8
@@ -31,6 +31,9 @@ WORKDIR /src
 
 # Cache the module download layer so re-runs on unchanged go.mod skip the pull.
 COPY go.mod go.sum ./
+COPY core/go.mod core/go.sum ./core/
+COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
+COPY testenv/go.mod testenv/go.sum ./testenv/
 RUN go mod download
 
 # The container runs `go test` against a bind-mount of the working tree, so

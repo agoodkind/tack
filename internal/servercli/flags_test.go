@@ -14,9 +14,9 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestAuditSignersCommandAppliesVerificationFlags runs the command against
@@ -24,9 +24,9 @@ import (
 // --allow-unverified and --since change verification results and exit status.
 // The config supplies the signer set, local key, and reader DSN.
 func TestAuditSignersCommandAppliesVerificationFlags(t *testing.T) {
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 	ctx := context.Background()
-	pool := testenv.TiDBPool(t, dsn)
+	pool := tidbtest.Engine.TiDBPool(t, dsn)
 	orgID := uuid.Must(uuid.NewV7())
 	t.Cleanup(func() {
 		_, _ = pool.ExecContext(ctx, `DELETE FROM audit.notarizations WHERE org_id = ?`, orgID[:])

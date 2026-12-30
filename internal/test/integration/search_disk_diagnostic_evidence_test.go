@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 type diskProbeFilesystem struct {

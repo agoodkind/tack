@@ -12,10 +12,11 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // searchSettingsReport is the result that ops search settings writes.
@@ -133,7 +134,7 @@ func TestSearchSettingsReportsEffectivePointInTimeLimit(t *testing.T) {
 // of want. It then requires one final read with the exact result digest.
 func requireSearchSettings(t *testing.T, cfg *config.Config, want searchSettingsReport) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	operatorID := uuid.Must(uuid.NewV7())
 	raw := runSearchSettingsCommand(t, cfg, pool, operatorID)
 	requireSearchSettingsAudit(t, pool, operatorID, raw)

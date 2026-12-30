@@ -22,7 +22,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	search "goodkind.io/tack/adapters/opensearch"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // bulkRecord is the target index and body length of one bulk request, with

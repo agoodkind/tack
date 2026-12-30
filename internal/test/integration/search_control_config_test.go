@@ -7,7 +7,8 @@ import (
 	"time"
 
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // searchControlConfig returns the production configuration the audited search
@@ -35,7 +36,7 @@ func searchControlConfig(t *testing.T, fixture testenv.OpenSearchFixture) *confi
 		SearchPassword:        pass,
 		SearchRequestTimeout:  2 * time.Minute,
 		SearchMaxRetries:      1,
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: testTransactionTimeout,
 	}

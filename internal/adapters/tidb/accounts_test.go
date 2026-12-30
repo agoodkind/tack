@@ -12,13 +12,13 @@ import (
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 func TestTiDBAccountChangesQueueDigests(t *testing.T) {
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 	ctx := t.Context()
-	admin := testenv.TiDBPool(t, dsn)
+	admin := tidbtest.Engine.TiDBPool(t, dsn)
 
 	app := integrationRoleLogin(t, dsn, "tack_app")
 	users, tokens, members := tidb.NewUserRepo(app), tidb.NewTokenRepo(app), tidb.NewOrgMemberRepo(

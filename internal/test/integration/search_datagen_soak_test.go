@@ -6,10 +6,10 @@ import (
 	"strconv"
 	"testing"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -167,7 +167,7 @@ func runDatagenSoakCommit(t *testing.T, cfg *config.Config) datagenSoakOutput {
 	t.Helper()
 	cfgCopy := *cfg
 
-	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
 	output := &bytes.Buffer{}
 	factory := cli.System(&cfgCopy)
 	factory.Out = output

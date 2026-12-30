@@ -13,9 +13,10 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // MCPHarness calls MCP tools through the production HTTP handler with a real
@@ -36,7 +37,7 @@ type MCPHarness struct {
 // testenv starts for this process.
 func harnessConfig(t *testing.T) *config.Config {
 	t.Helper()
-	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("DATABASE_URL", tidbtest.Engine.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
 	if err != nil {

@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 var (

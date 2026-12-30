@@ -8,14 +8,15 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/core/response"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // datagenRepairResult decodes the fields of the ops qa datagen repair result
@@ -145,7 +146,7 @@ func TestNodeIntegrityRepairDatagenProvesEveryClass(t *testing.T) {
 func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, error) {
 	t.Helper()
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,
 		RepairDir:             repairDirectory(t),
@@ -154,7 +155,7 @@ func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, 
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	root.SetArgs([]string{

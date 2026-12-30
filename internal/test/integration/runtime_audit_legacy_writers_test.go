@@ -10,9 +10,10 @@ import (
 
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -200,7 +201,7 @@ func TestRuntimeAuditLegacyDeadLetterReplay(t *testing.T) {
 				pipeline := newPartsPipeline(t)
 				pipeline.startConsumer(t)
 				cfg := &config.Config{
-					AuditReaderDSN:           testenv.TiDB(t),
+					AuditReaderDSN:           tidbtest.Engine.TiDB(t),
 					AuditKafkaBrokers:        pipeline.brokers,
 					AuditKafkaTopic:          pipeline.topic,
 					AuditKafkaProduceTimeout: 30 * time.Second,

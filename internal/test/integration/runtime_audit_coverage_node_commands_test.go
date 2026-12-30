@@ -18,9 +18,9 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // coverageLegacyProperty is the property key that repair cases add to a node
@@ -478,7 +478,7 @@ func (env *coverageEnv) repairProfile() *ops.RepairReferenceProfile {
 func (env *coverageEnv) repairToken(t *testing.T, nodeID uuid.UUID) string {
 	t.Helper()
 	stores := env.stores(t)
-	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, env.server.config.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, env.server.config.DatabaseURL))
 	console, err := ops.NewRepairConsole(
 		stores.Nodes,
 		stores.Views,

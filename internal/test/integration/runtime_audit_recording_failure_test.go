@@ -10,7 +10,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestRuntimeAuditCancelledProductRead checks the response after cancellation.
@@ -50,7 +50,7 @@ func TestRuntimeAuditCancelledProductRead(t *testing.T) {
 // rolePool opens a TiDB pool authenticated as a disposable user granted role.
 func rolePool(t *testing.T, dsn, role string) *sql.DB {
 	t.Helper()
-	admin := testenv.TiDBPool(t, dsn)
+	admin := tidbtest.Engine.TiDBPool(t, dsn)
 
-	return testenv.TiDBPool(t, roleLoginDSN(t, admin, dsn, role))
+	return tidbtest.Engine.TiDBPool(t, roleLoginDSN(t, admin, dsn, role))
 }

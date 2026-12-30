@@ -12,8 +12,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
 )
 
 func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
@@ -37,7 +37,7 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 		TraceID:   "",
 		Limit:     1,
 	}
-	withoutAccessPool := testenv.TiDBPool(t, ledgerLoginDSN(t, ledger, lastChangeAppRole))
+	withoutAccessPool := tidbtest.Engine.TiDBPool(t, ledgerLoginDSN(t, ledger, lastChangeAppRole))
 	withoutAccess, err := auditadapter.NewTiDBReader(t.Context(), withoutAccessPool)
 	if err != nil {
 		t.Fatalf("open the reader without audit read access: %v", err)
@@ -50,7 +50,7 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 		t.Errorf("Reader.Query error = %v, want TiDB reader server code 1142", denied)
 	}
 
-	parsed, err := mysql.ParseDSN(testenv.TiDB(t))
+	parsed, err := mysql.ParseDSN(tidbtest.Engine.TiDB(t))
 	if err != nil {
 		t.Fatalf("parse the TiDB DSN: %v", err)
 	}

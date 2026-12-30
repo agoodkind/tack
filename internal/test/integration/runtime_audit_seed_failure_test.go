@@ -11,7 +11,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // seedFailureRows counts the stored rows of the seed user and the outbox
@@ -28,8 +29,8 @@ type seedFailureRows struct {
 // users, api_tokens, and org_members rows of the seed email must stay absent,
 // and the outbox must not gain a change event by the operator.
 func TestRuntimeAuditSeedFailedUserCreate(t *testing.T) {
-	tidbDSN := testenv.TiDB(t)
-	admin := testenv.TiDBPool(t, tidbDSN)
+	tidbDSN := tidbtest.Engine.TiDB(t)
+	admin := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	binary := buildMigrateServer(t)
 	suffix := uuid.NewString()[:8]
 	email := "seed-audit-failure-" + suffix + "@example.test"

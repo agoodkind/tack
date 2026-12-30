@@ -10,7 +10,7 @@ import (
 
 	"goodkind.io/tack/core/domain/node"
 	appruntime "goodkind.io/tack/internal/runtime"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

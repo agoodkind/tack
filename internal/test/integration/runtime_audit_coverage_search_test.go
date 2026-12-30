@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSearchRuntimeAuditCoverage runs successful audit cases for operations

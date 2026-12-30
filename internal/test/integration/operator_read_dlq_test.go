@@ -11,7 +11,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestOperatorReadDLQSummary records exact summary-group identities and the
@@ -46,7 +46,7 @@ func TestOperatorReadDLQSummary(t *testing.T) {
 			t.Errorf("delete synthetic summary input: %v", err)
 		}
 	})
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	cfg := &config.Config{
 		DatabaseURL:    tidbDSN,
 		AuditReaderDSN: tidbDSN,

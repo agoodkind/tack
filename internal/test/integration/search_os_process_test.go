@@ -10,8 +10,9 @@ import (
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSearchCursorActualOSProcesses uses a fresh cluster because production servers use unprefixed keys.
@@ -181,7 +182,7 @@ func TestSearchCursorActualOSProcesses(t *testing.T) {
 		t.Fatalf("fresh process replay differs: %v", err)
 	}
 
-	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
 	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		WithTestOperation(t, t.Context()),
 		workspace.OrgID,

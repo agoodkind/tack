@@ -15,7 +15,8 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // operatorReadRow is the action, outcome, and error code of one ledger row of
@@ -87,7 +88,7 @@ func lastChangeCommand(
 // keeps log lines out of standard output.
 func builtAuditCommand(t *testing.T, readerDSN string, args ...string) builtAuditRun {
 	t.Helper()
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	logs := t.TempDir()
 	textLog := filepath.Join(logs, "tack.log")
 	process := exec.CommandContext(t.Context(), buildMigrateServer(t), args...)
