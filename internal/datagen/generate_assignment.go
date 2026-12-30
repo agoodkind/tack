@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/adapters/mcp/tools"
+	"goodkind.io/tack/adapters/mcp/tools"
 )
 
 // errAssignmentStillRendered reports that tack_get_issue still showed an

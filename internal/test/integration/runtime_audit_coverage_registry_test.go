@@ -11,7 +11,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
+	mcpadapter "goodkind.io/tack/adapters/mcp"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"

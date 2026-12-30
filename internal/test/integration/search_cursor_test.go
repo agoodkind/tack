@@ -12,10 +12,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/adapters/mcp/tools"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
 )
 
 const (
