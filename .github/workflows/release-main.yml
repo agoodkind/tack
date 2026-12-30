@@ -147,7 +147,9 @@ jobs:
   update-configs:
     name: Publish Tack release to Configs
     needs: [publish-latest, image-references]
-    environment: image-updates
+    environment:
+      name: image-updates
+      deployment: false
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions: {}
