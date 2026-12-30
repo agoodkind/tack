@@ -36,9 +36,11 @@ type RelationshipSnapshot struct {
 
 // MutationSnapshot represents the state of one node that one FoundationDB
 // transaction read. Exists is false if the node does not have a primary record
-// in the organization. Outgoing lists every relationship from the node.
-// Incoming lists every relationship to the node if the count does not exceed
-// MutationEdgeLimit. Otherwise, IncomingOverflow is true and Incoming is empty.
+// in the organization. Outgoing lists every relationship from the node when
+// the count does not exceed MutationEdgeLimit; otherwise OutgoingOverflow is
+// true and Outgoing lists only child_of relationships. Incoming lists every
+// relationship to the node when the count does not exceed MutationEdgeLimit;
+// otherwise IncomingOverflow is true and Incoming is empty.
 type MutationSnapshot struct {
 	Exists        bool
 	Node          Node
@@ -47,6 +49,7 @@ type MutationSnapshot struct {
 	// ParentID derives from child_of. Ambiguous outgoing parents produce uuid.Nil.
 	ParentID         uuid.UUID
 	Outgoing         []RelationshipSnapshot
+	OutgoingOverflow bool
 	Incoming         []RelationshipSnapshot
 	IncomingOverflow bool
 }

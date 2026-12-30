@@ -217,34 +217,47 @@ func (s *RelationshipStore) ListBySource(
 		)
 	}
 
-	var kvs []fdb.KeyValue
-	err = runNodeReadTransaction(
-		ctx,
-		s.db,
-		"list relationships by source",
-		func(tr fdb.Transaction) error {
-			var readErr error
-			kvs, readErr = tr.GetRange(pr, fdb.RangeOptions{}).GetSliceWithError()
-			if readErr != nil {
-				return searchReadFailure(
-					ctx,
-					"read relationships of node "+sourceID.String(),
-					readErr,
-				)
-			}
+	begin := fdb.FirstGreaterOrEqual(pr.Begin)
+	end := fdb.FirstGreaterOrEqual(pr.End)
 
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
+	for {
+		var kvs []fdb.KeyValue
+		err = runNodeReadTransaction(
+			ctx,
+			s.db,
+			"list relationships by source",
+			func(tr fdb.Transaction) error {
+				var readErr error
+				kvs, readErr = tr.GetRange(
+					fdb.SelectorRange{Begin: begin, End: end},
+					fdb.RangeOptions{Limit: maxRelationshipPage},
+				).GetSliceWithError()
+				if readErr != nil {
+					return searchReadFailure(
+						ctx,
+						"read relationships of node "+sourceID.String(),
+						readErr,
+					)
+				}
+
+				return nil
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		rels = append(rels, decodeRelationships(kvs)...)
+		if len(kvs) < maxRelationshipPage {
+			return rels, nil
+		}
+
+		begin = fdb.FirstGreaterThan(kvs[len(kvs)-1].Key)
 	}
-
-	return decodeRelationships(kvs), nil
 }
 
 // ListByTarget reads the reverse keys of targetID, which store empty values,
-// and then reads the forward value of each relationship.
+// and then reads the forward values in bounded page transactions.
 func (s *RelationshipStore) ListByTarget(
 	ctx context.Context,
 	orgID uuid.UUID,
@@ -261,40 +274,67 @@ func (s *RelationshipStore) ListByTarget(
 		)
 	}
 
-	err = runNodeReadTransaction(
-		ctx,
-		s.db,
-		"list relationships by target",
-		func(tr fdb.Transaction) error {
-			var readErr error
-			rels, readErr = readRelationshipsByTarget(ctx, tr, revPR, orgID, targetID)
+	begin := fdb.FirstGreaterOrEqual(revPR.Begin)
+	end := fdb.FirstGreaterOrEqual(revPR.End)
 
-			return readErr
-		},
-	)
-	if err != nil {
-		return nil, err
+	for {
+		var page []*node.Relationship
+		var lastKey fdb.Key
+		var count int
+		err = runNodeReadTransaction(
+			ctx,
+			s.db,
+			"list relationships by target",
+			func(tr fdb.Transaction) error {
+				var readErr error
+				page, lastKey, count, readErr = readRelationshipsByTargetPage(
+					ctx,
+					tr,
+					fdb.SelectorRange{Begin: begin, End: end},
+					orgID,
+					targetID,
+				)
+
+				return readErr
+			},
+		)
+		if err != nil {
+			return nil, err
+		}
+
+		rels = append(rels, page...)
+		if count < maxRelationshipPage {
+			return rels, nil
+		}
+
+		begin = fdb.FirstGreaterThan(lastKey)
 	}
-
-	return rels, nil
 }
 
-// readRelationshipsByTarget reads reverse keys in revPR and their forward values inside tr.
+// readRelationshipsByTargetPage reads one bounded page of reverse keys in
+// selection and issues parallel forward reads for their values inside tr.
 // It skips a relationship if it cannot decode the key or parse its source ID.
 // It also skips a relationship if the forward value is empty or it cannot read or decode it.
-func readRelationshipsByTarget(
+func readRelationshipsByTargetPage(
 	ctx context.Context,
 	tr fdb.Transaction,
-	revPR fdb.KeyRange,
+	selection fdb.SelectorRange,
 	orgID uuid.UUID,
 	targetID uuid.UUID,
-) ([]*node.Relationship, error) {
-	revKVs, err := tr.GetRange(revPR, fdb.RangeOptions{}).GetSliceWithError()
+) ([]*node.Relationship, fdb.Key, int, error) {
+	revKVs, err := tr.GetRange(
+		selection,
+		fdb.RangeOptions{Limit: maxRelationshipPage},
+	).GetSliceWithError()
 	if err != nil {
-		return nil, searchReadFailure(ctx, "read relationships to node "+targetID.String(), err)
+		return nil, nil, 0, searchReadFailure(
+			ctx,
+			"read relationships to node "+targetID.String(),
+			err,
+		)
 	}
 
-	rs := make([]*node.Relationship, 0, len(revKVs))
+	futures := make([]fdb.FutureByteSlice, 0, len(revKVs))
 	for _, kv := range revKVs {
 		t, terr := tuple.Unpack(stripPrefix(kv.Key))
 		if terr != nil || len(t) < 5 {
@@ -308,7 +348,15 @@ func readRelationshipsByTarget(
 			continue
 		}
 
-		fwd, err := tr.Get(fdb.Key(relationshipKey(orgID, sourceID, relType, targetID))).Get()
+		futures = append(
+			futures,
+			tr.Get(fdb.Key(relationshipKey(orgID, sourceID, relType, targetID))),
+		)
+	}
+
+	rs := make([]*node.Relationship, 0, len(futures))
+	for _, future := range futures {
+		fwd, err := future.Get()
 		if err != nil || len(fwd) == 0 {
 			continue
 		}
@@ -321,7 +369,12 @@ func readRelationshipsByTarget(
 		rs = append(rs, &rel)
 	}
 
-	return rs, nil
+	var lastKey fdb.Key
+	if len(revKVs) > 0 {
+		lastKey = revKVs[len(revKVs)-1].Key
+	}
+
+	return rs, lastKey, len(revKVs), nil
 }
 
 func decodeRelationships(kvs []fdb.KeyValue) []*node.Relationship {

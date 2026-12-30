@@ -103,7 +103,8 @@ type NodeRepository interface {
 	) error
 
 	// Delete removes the primary node, view, resolve record, all property
-	// indexes, and all relationships where the node is source or target.
+	// indexes, and all relationships where the node is source or target in
+	// bounded FoundationDB transactions.
 	Delete(ctx context.Context, orgID, nodeID uuid.UUID) error
 
 	// SetReferenceKeys replaces the rendered references owned by a node.

@@ -65,6 +65,7 @@ func readNodeSnapshot(
 		PrimaryDigest:    node.Digest{},
 		ParentID:         uuid.Nil,
 		Outgoing:         nil,
+		OutgoingOverflow: false,
 		Incoming:         nil,
 		IncomingOverflow: false,
 	}
@@ -73,7 +74,7 @@ func readNodeSnapshot(
 		return snapshot, err
 	}
 
-	outgoing, err := readOutgoingSnapshots(ctx, transaction, orgID, nodeID, "")
+	outgoing, outgoingOverflow, err := readBoundedOutgoingSnapshots(ctx, transaction, orgID, nodeID)
 	if err != nil {
 		return snapshot, err
 	}
@@ -86,7 +87,8 @@ func readNodeSnapshot(
 	snapshot.Exists, snapshot.Node, snapshot.Encoding = true, source.Node, source.Encoding
 	snapshot.PrimaryDigest = node.PrimaryDigest(source.Encoding)
 	snapshot.ParentID = snapshotParent(outgoing)
-	snapshot.Outgoing, snapshot.Incoming, snapshot.IncomingOverflow = outgoing, incoming, overflow
+	snapshot.Outgoing, snapshot.OutgoingOverflow = outgoing, outgoingOverflow
+	snapshot.Incoming, snapshot.IncomingOverflow = incoming, overflow
 
 	return snapshot, nil
 }

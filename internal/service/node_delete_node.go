@@ -14,7 +14,9 @@ import (
 // delete in one transaction. The node must not have an incoming child_of edge
 // or more than node.MutationEdgeLimit relationships in either direction.
 func deletesAlone(snapshot node.MutationSnapshot) bool {
-	if snapshot.IncomingOverflow || len(snapshot.Outgoing) > node.MutationEdgeLimit {
+	if snapshot.IncomingOverflow ||
+		snapshot.OutgoingOverflow ||
+		len(snapshot.Outgoing) > node.MutationEdgeLimit {
 		return false
 	}
 

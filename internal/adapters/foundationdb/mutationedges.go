@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/internal/domain/node"
 )
 
-// readOutgoingSnapshots reads every relationship of relationType from nodeID
-// inside transaction. It reads every type when relationType is empty.
+// readOutgoingSnapshots reads relationships of relationType from nodeID inside
+// transaction, bounded by node.MutationEdgeLimit.
 func readOutgoingSnapshots(
 	ctx context.Context,
 	transaction fdb.Transaction,
@@ -18,20 +18,97 @@ func readOutgoingSnapshots(
 	nodeID uuid.UUID,
 	relationType string,
 ) ([]node.RelationshipSnapshot, error) {
+	items, _, err := readBoundedOutgoingItems(ctx, transaction, orgID, nodeID, relationType)
+	if err != nil {
+		return nil, err
+	}
+
+	return decodeRelationshipSnapshots(ctx, items)
+}
+
+// readBoundedOutgoingSnapshots reads outgoing relationships from nodeID inside
+// transaction, bounded by node.MutationEdgeLimit. When the outgoing count
+// exceeds the limit, it reports true and returns only outgoing child_of
+// relationships so ParentID and parent updates stay exact.
+func readBoundedOutgoingSnapshots(
+	ctx context.Context,
+	transaction fdb.Transaction,
+	orgID uuid.UUID,
+	nodeID uuid.UUID,
+) ([]node.RelationshipSnapshot, bool, error) {
+	items, overflow, err := readBoundedOutgoingItems(ctx, transaction, orgID, nodeID, "")
+	if err != nil {
+		return nil, false, err
+	}
+
+	if overflow {
+		childItems, _, childErr := readBoundedOutgoingItems(
+			ctx,
+			transaction,
+			orgID,
+			nodeID,
+			node.RelChildOf,
+		)
+		if childErr != nil {
+			return nil, false, childErr
+		}
+
+		snapshots, decodeErr := decodeRelationshipSnapshots(ctx, childItems)
+		if decodeErr != nil {
+			return nil, false, decodeErr
+		}
+
+		return snapshots, true, nil
+	}
+
+	snapshots, decodeErr := decodeRelationshipSnapshots(ctx, items)
+	if decodeErr != nil {
+		return nil, false, decodeErr
+	}
+
+	return snapshots, false, nil
+}
+
+func readBoundedOutgoingItems(
+	ctx context.Context,
+	transaction fdb.Transaction,
+	orgID uuid.UUID,
+	nodeID uuid.UUID,
+	relationType string,
+) ([]fdb.KeyValue, bool, error) {
 	keyRange, err := fdb.PrefixRange(relationshipPrefixBySource(orgID, nodeID, relationType))
 	if err != nil {
-		return nil, nodeOperationFailure(
+		return nil, false, nodeOperationFailure(
 			ctx,
 			"create relationship range for node "+nodeID.String(),
 			err,
 		)
 	}
 
-	items, err := transaction.GetRange(keyRange, fdb.RangeOptions{}).GetSliceWithError()
+	limit := node.MutationEdgeLimit + 1
+	items, err := transaction.GetRange(
+		keyRange,
+		fdb.RangeOptions{Limit: limit},
+	).GetSliceWithError()
 	if err != nil {
-		return nil, searchReadFailure(ctx, "read relationships of node "+nodeID.String(), err)
+		return nil, false, searchReadFailure(
+			ctx,
+			"read relationships of node "+nodeID.String(),
+			err,
+		)
 	}
 
+	if len(items) > node.MutationEdgeLimit {
+		return items[:node.MutationEdgeLimit], true, nil
+	}
+
+	return items, false, nil
+}
+
+func decodeRelationshipSnapshots(
+	ctx context.Context,
+	items []fdb.KeyValue,
+) ([]node.RelationshipSnapshot, error) {
 	snapshots := make([]node.RelationshipSnapshot, 0, len(items))
 	for _, item := range items {
 		snapshot, err := decodeRelationshipSnapshot(ctx, item.Value)
