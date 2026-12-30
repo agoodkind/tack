@@ -2,7 +2,6 @@ package testenv
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"os"
@@ -10,16 +9,14 @@ import (
 	"sync"
 	"testing"
 
-	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/client"
-	"golang.org/x/sys/unix"
 )
 
 const (
 	// runLabel stores an identifier unique to the creating process. Release
-	// removes every container and network with this value, including containers
-	// that a failed or canceled Docker call created before this process recorded
-	// them.
+	// removes every container and network with this value, including
+	// containers that a failed or canceled Docker call created before this
+	// process recorded them.
 	runLabel = managedLabel + ".run"
 	// hostLabel records the host name of the creating process.
 	hostLabel = managedLabel + ".host"
@@ -48,6 +45,7 @@ var (
 	// ownerState stores this process's identity after the first lookup.
 	ownerState struct {
 		sync.Mutex
+
 		owner processOwner
 	}
 	// testProcessPrepared runs preparation once per test binary.
@@ -66,7 +64,7 @@ func currentOwner(ctx context.Context, cli *client.Client) (processOwner, error)
 		return ownerState.owner, nil
 	}
 
-	run, err := randomHex(ctx, 8)
+	run, err := randomHex(ctx, runIDBytes)
 	if err != nil {
 		return processOwner{}, err
 	}
@@ -74,6 +72,7 @@ func currentOwner(ctx context.Context, cli *client.Client) (processOwner, error)
 	host, err := os.Hostname()
 	if err != nil {
 		slog.ErrorContext(ctx, "testenv.hostname_failed", slog.String("err", err.Error()))
+
 		return processOwner{}, fmt.Errorf("read this host's name: %w", err)
 	}
 
@@ -109,12 +108,13 @@ func knownOwner() (processOwner, bool) {
 }
 
 // prepareCreate returns the identity of this process before each testenv
-// function creates a container or network. In a test binary, the first call
-// installs a handler that removes this process's engines on SIGINT or SIGTERM.
-// Outside a verified native Mac runner, the first call also starts a watcher
-// process. The watcher removes this process's engines when this process ends.
-// It also removes containers and networks of test processes that have exited.
-// The native Mac runner records final logs and removes its own resources.
+// function creates a container or network. In a test binary, the first
+// call installs a handler that removes this process's engines on SIGINT or
+// SIGTERM. Outside a verified native Mac runner, the first call also
+// starts a watcher process. The watcher removes this process's engines
+// when this process ends. It also removes containers and networks of test
+// processes that have exited. The native Mac runner records final logs and
+// removes its own resources.
 func prepareCreate(ctx context.Context, cli *client.Client) (processOwner, error) {
 	owner, err := currentOwner(ctx, cli)
 	if err != nil {
@@ -140,85 +140,19 @@ func prepareCreate(ctx context.Context, cli *client.Client) (processOwner, error
 	return owner, nil
 }
 
-// ownerLabels returns the labels for a container or network that owner creates.
-// It adds the operator label when owner.operator is true.
+// ownerLabels returns the labels for a container or network that owner
+// creates. It adds the operator label when owner.operator is true.
 func ownerLabels(owner processOwner) map[string]string {
 	labels := map[string]string{
-		managedLabel: "true",
+		managedLabel: trueValue,
 		processLabel: strconv.Itoa(os.Getpid()),
 		runLabel:     owner.run,
 		hostLabel:    owner.host,
 		runnerLabel:  owner.runner,
 	}
 	if owner.operator {
-		labels[operatorLabel] = "true"
+		labels[operatorLabel] = trueValue
 	}
 
 	return labels
-}
-
-// ownerExited reports whether the test process that created a container or
-// network has exited. It returns false for operator engines, missing owner
-// labels, or owners it cannot check. It checks whether a different runner
-// container is gone or stopped, or checks the process ID when the owner
-// shares this process's host and runner. It cannot check another host's
-// process ID or a Docker host's process ID from a container.
-func ownerExited(
-	ctx context.Context,
-	cli *client.Client,
-	self processOwner,
-	labels map[string]string,
-) (bool, error) {
-	host, labeled := labels[hostLabel]
-	process, numbered := labeledProcess(labels)
-	if !labeled || !numbered || labels[operatorLabel] == "true" {
-		return false, nil
-	}
-
-	runner := labels[runnerLabel]
-	switch {
-	case runner != "" && runner != self.runner:
-		return runnerStopped(ctx, cli, runner)
-	case runner == self.runner && host == self.host:
-		return !processRuns(process), nil
-	default:
-		return false, nil
-	}
-}
-
-// labeledProcess returns the process ID from labels[processLabel]. It returns
-// false if the label is missing or is not a number.
-func labeledProcess(labels map[string]string) (int, bool) {
-	process, err := strconv.Atoi(labels[processLabel])
-	if err != nil {
-		return 0, false
-	}
-
-	return process, true
-}
-
-// runnerStopped reports whether the container with ID runner is gone or
-// stopped. A stopped container runs none of its processes.
-func runnerStopped(ctx context.Context, cli *client.Client, runner string) (bool, error) {
-	inspected, err := cli.ContainerInspect(ctx, runner, client.ContainerInspectOptions{Size: false})
-	if cerrdefs.IsNotFound(err) {
-		return true, nil
-	}
-
-	if err != nil {
-		slog.ErrorContext(ctx, "testenv.sweep.inspect_failed", slog.String("err", err.Error()))
-		return false, fmt.Errorf("inspect runner container %s: %w", runner, err)
-	}
-
-	state := inspected.Container.State
-
-	return state != nil && !state.Running, nil
-}
-
-// processRuns reports whether process exists in this process's PID namespace.
-// Signal 0 checks without sending a signal; EPERM means the process exists
-// under another user.
-func processRuns(process int) bool {
-	err := unix.Kill(process, 0)
-	return err == nil || errors.Is(err, unix.EPERM)
 }

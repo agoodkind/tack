@@ -19,26 +19,26 @@ type removalTest func(
 	labels map[string]string,
 ) (bool, error)
 
-// engineSelection stores the containers and networks that removeEngines removes
-// and the container names for its log entry.
+// engineSelection stores the containers and networks that removeEngines
+// removes and the container names for its log entry.
 type engineSelection struct {
 	containers []string
 	names      []string
 	networks   []selectedNetwork
 }
 
-// selectedNetwork records a network that removeEngines removes and the runner
-// container ID of the process that created it.
+// selectedNetwork records a network that removeEngines removes and the
+// runner container ID of the process that created it.
 type selectedNetwork struct {
 	name   string
 	runner string
 }
 
-// removeEngines checks all testenv containers and networks before any removal
-// and returns an error if a list or owner check fails.
-// It removes selected containers, then removes each selected network after
-// detaching its owner's runner container.
-// It returns the number of containers it removes.
+// removeEngines checks all testenv containers and networks before any
+// removal and returns an error if a list or owner check fails. It removes
+// selected containers, then removes each selected network after detaching
+// its owner's runner container. It returns the number of containers it
+// removes.
 func removeEngines(
 	ctx context.Context,
 	cli *client.Client,
@@ -88,8 +88,8 @@ func removeEngines(
 	return len(selection.containers), nil
 }
 
-// selectEngines lists testenv containers and networks and returns those that
-// selected chooses.
+// selectEngines lists testenv containers and networks and returns those
+// that selected chooses.
 func selectEngines(
 	ctx context.Context,
 	cli *client.Client,
@@ -101,6 +101,7 @@ func selectEngines(
 	listed, err := cli.ContainerList(ctx, client.ContainerListOptions{All: true, Filters: managed})
 	if err != nil {
 		slog.ErrorContext(ctx, "testenv.sweep.list_failed", slog.String("err", err.Error()))
+
 		return selection, fmt.Errorf("list test engines: %w", err)
 	}
 
@@ -119,6 +120,7 @@ func selectEngines(
 	networks, err := cli.NetworkList(ctx, client.NetworkListOptions{Filters: managed})
 	if err != nil {
 		slog.ErrorContext(ctx, "testenv.sweep.list_failed", slog.String("err", err.Error()))
+
 		return selection, fmt.Errorf("list test networks: %w", err)
 	}
 
@@ -139,7 +141,8 @@ func selectEngines(
 	return selection, nil
 }
 
-// removeRun removes every container and network with this process's run label.
+// removeRun removes every container and network with this process's run
+// label.
 func removeRun(ctx context.Context, self processOwner) error {
 	cli, err := dockerClient(ctx)
 	if err != nil {
@@ -162,15 +165,15 @@ func removeRun(ctx context.Context, self processOwner) error {
 	return err
 }
 
-// removeForOperator selects operator engines and the engines of exited test
-// processes for testenv down.
+// removeForOperator selects operator engines and the engines of exited
+// test processes for testenv down.
 func removeForOperator(
 	ctx context.Context,
 	cli *client.Client,
 	self processOwner,
 	labels map[string]string,
 ) (bool, error) {
-	if labels[operatorLabel] == "true" {
+	if labels[operatorLabel] == trueValue {
 		return true, nil
 	}
 

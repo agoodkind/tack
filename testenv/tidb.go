@@ -32,7 +32,8 @@ var (
 	errTiDBQuery   = errors.New("query TiDB")
 )
 
-// tidbCommand starts a single-node in-memory unistore TiDB engine for tests.
+// tidbCommand starts a single-node in-memory unistore TiDB engine for
+// tests.
 var tidbCommand = []string{
 	"--store=unistore",
 	"--path=",
@@ -46,11 +47,13 @@ type TiDBFixture struct {
 
 var tidbState provisioned
 
-// TiDB returns the connection string for this process's migrated TiDB engine.
+// TiDB returns the connection string for this process's migrated TiDB
+// engine.
 //
-// The first call in a process starts one TiDB container from docker-compose.yml
-// and applies every embedded TiDB migration. Later calls in the same process
-// return the same root connection string so tests can create isolated logins.
+// The first call in a process starts one TiDB container from
+// docker-compose.yml and applies every embedded TiDB migration. Later
+// calls in the same process return the same root connection string so
+// tests can create isolated logins.
 //
 //   - Under `go test -short`, TiDB skips the calling test.
 //   - When Docker is reachable, TiDB returns a MySQL DSN such as
@@ -62,12 +65,14 @@ func (fixture TiDBFixture) TiDB(t T) string {
 	return tidbState.get(t, fixture.provisionTiDB)
 }
 
-// TiDBPool opens a TiDB connection pool at dsn and closes it on test cleanup.
+// TiDBPool opens a TiDB connection pool at dsn and closes it on test
+// cleanup.
 //
-// It requires a [testing.TB] because [T] does not provide Cleanup registration.
+// It requires a [testing.TB] because [T] does not provide Cleanup
+// registration.
 //
-//   - A reachable DSN returns an open `*sql.DB` pool that closes after a test.
-//   - An unreachable or invalid DSN fails the test immediately.
+//   - A valid connection opens a pool that cleanup closes after the test.
+//   - A connection failure stops the test immediately.
 func (fixture TiDBFixture) TiDBPool(tb testing.TB, dsn string) *sql.DB {
 	tb.Helper()
 	pool, err := fixture.NewPool(tb.Context(), dsn)
@@ -80,8 +85,8 @@ func (fixture TiDBFixture) TiDBPool(tb testing.TB, dsn string) *sql.DB {
 	return pool
 }
 
-// provisionTiDB starts this process's TiDB engine, migrates it, and returns
-// its MySQL connection string.
+// provisionTiDB starts this process's TiDB engine, migrates it, and
+// returns its MySQL connection string.
 func (fixture TiDBFixture) provisionTiDB(ctx context.Context) (string, error) {
 	image, err := serviceImage(ctx, tidbService)
 	if err != nil {
@@ -139,8 +144,8 @@ func (fixture TiDBFixture) provisionTiDB(ctx context.Context) (string, error) {
 	return dsn, nil
 }
 
-// waitForTiDB polls until the engine answers a query as root, or fails when
-// ctx ends with the last probe's error.
+// waitForTiDB polls until the engine answers a query as root, or fails
+// when ctx ends with the last probe's error.
 func (fixture TiDBFixture) waitForTiDB(ctx context.Context, dsn string) error {
 	for {
 		lastErr := fixture.probeTiDB(ctx, dsn)
@@ -159,8 +164,9 @@ func (fixture TiDBFixture) waitForTiDB(ctx context.Context, dsn string) error {
 	}
 }
 
-// probeTiDB attempts a connection and query within a timeout. Startup failures
-// produce debug logs and return error text for the final deadline error.
+// probeTiDB attempts a connection and query within a timeout. Startup
+// failures produce debug logs and return error text for the final deadline
+// error.
 func (fixture TiDBFixture) probeTiDB(ctx context.Context, dsn string) error {
 	probeCtx, cancel := context.WithTimeout(ctx, tidbProbeTimeout)
 	defer cancel()

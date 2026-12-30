@@ -10,16 +10,15 @@ import (
 	"github.com/go-sql-driver/mysql"
 )
 
-// StartEmptyTiDB starts an unmigrated TiDB engine for one test and removes it
-// when the test finishes.
+// StartEmptyTiDB starts an unmigrated TiDB engine for one test and removes
+// it when the test finishes.
 //
-// Each call launches a fresh unistore TiDB container from docker-compose.yml
-// without applying embedded migrations so migration and seed tests start from
-// an empty server.
+// Each call launches a fresh unistore TiDB container from
+// docker-compose.yml without applying embedded migrations so migration and
+// seed tests start from an empty server.
 //
-//   - Under `go test -short`, StartEmptyTiDB skips the calling test.
-//   - When Docker is reachable, it returns a MySQL root DSN without applying
-//     any migrations.
+//   - Short mode skips the calling test.
+//   - Docker starts a fresh server and the test receives its root DSN.
 func (fixture TiDBFixture) StartEmptyTiDB(t *testing.T) string {
 	t.Helper()
 	skipWhenShort(t)
@@ -82,7 +81,8 @@ func (fixture TiDBFixture) StartEmptyTiDB(t *testing.T) string {
 	return dsn
 }
 
-// removeTiDBAfterTest removes a single-test TiDB container when the test ends.
+// removeTiDBAfterTest removes a single-test TiDB container when the test
+// ends.
 func removeTiDBAfterTest(t *testing.T, containerName string) {
 	t.Helper()
 	t.Cleanup(func() {

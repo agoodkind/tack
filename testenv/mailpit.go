@@ -1,13 +1,7 @@
 package testenv
 
 import (
-	"context"
 	"fmt"
-	"log/slog"
-	"net"
-	"os"
-	"path/filepath"
-	"slices"
 	"strconv"
 	"sync"
 )
@@ -65,12 +59,12 @@ account default : testenv
 // MailpitFixture is this process's real SMTP server. The production mailer
 // connects to SMTPHost, runs STARTTLS, verifies the server certificate for
 // SMTPHost against the system root pool, and then logs in. A test package
-// that uses the fixture calls [TrustMailpit] in TestMain before any TLS use,
-// because Go reads the system root pool once per process. SMTPHost is the
-// holder container's address on the engines' network, the address the Kafka
-// fixture also uses, and the certificate lists that address. A test process on
-// the Docker host or on the engines' network connects to it without a name
-// lookup.
+// that uses the fixture calls [TrustMailpit] in TestMain before any TLS
+// use, because Go reads the system root pool once per process. SMTPHost is
+// the holder container's address on the engines' network, the address the
+// Kafka fixture also uses, and the certificate lists that address. A test
+// process on the Docker host or on the engines' network connects to it
+// without a name lookup.
 type MailpitFixture struct {
 	SMTPHost string
 	SMTPPort int
@@ -96,169 +90,28 @@ var mailpitState struct {
 
 // Mailpit returns the Mailpit server that [TrustMailpit] started for this
 // process. Every test in the process shares the server. A test that counts
-// delivered mail calls [MailpitFixture.DeleteAll] before it sends. The test
-// fails when TestMain did not start the server for it.
-func Mailpit(t T) MailpitFixture {
-	t.Helper()
-	skipWhenShort(t)
+// delivered mail calls [MailpitFixture.DeleteAll] before it sends. The
+// test fails when TestMain did not start the server for it.
+//
+// Tests can use the API endpoint to inspect mail after delivery.
+//
+//	APIBaseURL: http://172.18.0.4:8025
+func Mailpit(testCase T) MailpitFixture {
+	testCase.Helper()
+	skipWhenShort(testCase)
 	if mailpitState.err != nil {
-		_, _ = fmt.Fprintf(t.Output(), "testenv: %v\n", mailpitState.err)
-		t.FailNow()
+		_, _ = fmt.Fprintf(testCase.Output(), "testenv: %v\n", mailpitState.err)
+		testCase.FailNow()
 	}
 
 	if !mailpitState.trusted {
 		_, _ = fmt.Fprintln(
-			t.Output(),
-			"testenv: no Mailpit server is trusted; TestMain must call testenv.TrustMailpit with this test's name",
+			testCase.Output(),
+			"testenv: no Mailpit server is trusted; TestMain must call "+
+				"testenv.TrustMailpit with this test's name",
 		)
-		t.FailNow()
+		testCase.FailNow()
 	}
 
 	return mailpitState.fixture
-}
-
-// provisionMailpit starts the engine and returns the fixture once the HTTP
-// API reports ready. A holder container that only sleeps starts first. The
-// SMTP certificate is issued for the holder's container name. The engine then
-// starts in the holder's network stack.
-func provisionMailpit(ctx context.Context) (MailpitFixture, error) {
-	cli, err := dockerClient(ctx)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	defer func() { _ = cli.Close() }()
-	holder, err := startEngine(
-		ctx,
-		cli,
-		engineSpec{
-			kind:       "mailpit-address",
-			image:      mailpitImage,
-			platform:   nil,
-			entrypoint: []string{"sleep"},
-			cmd:        []string{mailpitHolderSeconds},
-			env:        nil,
-		},
-	)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	authority, err := newClusterAuthority(ctx)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	certificate, err := authority.issue(ctx, holder.name, []string{holder.name, holder.address})
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	started, err := startEngine(
-		ctx,
-		cli,
-		engineSpec{
-			kind:     "mailpit",
-			image:    mailpitImage,
-			platform: nil,
-			cmd:      nil,
-			env:      mailpitEnvironment,
-			files: map[string][]byte{
-				mailpitCertificatePath: certificate.certificate,
-				mailpitKeyPath:         certificate.key,
-			},
-			networkOf: holder.name,
-		},
-	)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	password, err := randomHex(ctx, mailpitPasswordBytes)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	msmtprc := fmt.Appendf(
-		nil,
-		mailpitMsmtprcFormat,
-		holder.address,
-		mailpitSMTPPort,
-		mailpitSender,
-		mailpitUser,
-		password,
-	)
-	directory, err := writeMailpitClientFiles(ctx, holder.name, msmtprc, authority.pem)
-	if err != nil {
-		return MailpitFixture{}, err
-	}
-
-	fixture := MailpitFixture{
-		SMTPHost:    holder.address,
-		SMTPPort:    mailpitSMTPPort,
-		Msmtprc:     filepath.Join(directory, "msmtprc"),
-		CA:          filepath.Join(directory, "ca.pem"),
-		TrustBundle: filepath.Join(directory, "trust-bundle.pem"),
-		APIBaseURL:  "http://" + net.JoinHostPort(holder.address, mailpitAPIPort),
-	}
-	if err := waitForMailpit(ctx, fixture); err != nil {
-		return MailpitFixture{}, engineStartFailure(ctx, cli, started.name, err)
-	}
-
-	slog.InfoContext(
-		ctx,
-		"testenv.mailpit.ready",
-		slog.String("container", started.name),
-		slog.String("smtp_host", holder.address),
-	)
-
-	return fixture, nil
-}
-
-// writeMailpitClientFiles writes the msmtp account file, the CA certificate,
-// and the trust bundle, each mode 0600, to a directory of their own under the
-// user cache directory, and records the directory for [Release].
-func writeMailpitClientFiles(
-	ctx context.Context,
-	containerName string,
-	msmtprc []byte,
-	caPEM []byte,
-) (string, error) {
-	cacheRoot, err := os.UserCacheDir()
-	if err != nil {
-		cacheRoot = os.TempDir()
-	}
-
-	directory := filepath.Join(cacheRoot, "tack-testenv", containerName)
-	if err := os.MkdirAll(directory, 0o700); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"testenv.mailpit.client_files_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return "", fmt.Errorf("create %s: %w", directory, err)
-	}
-
-	ownDirectory(directory)
-
-	trustBundle := slices.Concat(systemRoots(), caPEM)
-	for name, contents := range map[string][]byte{
-		"msmtprc":          msmtprc,
-		"ca.pem":           caPEM,
-		"trust-bundle.pem": trustBundle,
-	} {
-		path := filepath.Join(directory, name)
-		if err := os.WriteFile(path, contents, 0o600); err != nil {
-			slog.ErrorContext(
-				ctx,
-				"testenv.mailpit.client_files_failed",
-				slog.String("err", err.Error()),
-			)
-
-			return "", fmt.Errorf("write %s: %w", path, err)
-		}
-	}
-
-	return directory, nil
 }

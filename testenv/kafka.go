@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log/slog"
 	"net"
+	"net/netip"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 )
@@ -28,8 +29,12 @@ const (
 var kafkaState provisioned
 
 // Kafka returns the bootstrap address of this process's single-node Kafka
-// broker in KRaft mode. Every test in the process shares the broker. Each test
-// uses its own topic and consumer group.
+// broker in KRaft mode. Every test in the process shares the broker. Each
+// test uses its own topic and consumer group.
+//
+// Separate topic names prevent another test from consuming these records.
+//
+//	Topic: "test-orders"
 func Kafka(t T) string {
 	t.Helper()
 	skipWhenShort(t)
@@ -37,10 +42,10 @@ func Kafka(t T) string {
 	return kafkaState.get(t, provisionKafka)
 }
 
-// provisionKafka starts the broker and returns its bootstrap address once it
-// answers a metadata request. The broker advertises its own address. A
-// container that only sleeps owns that address before the broker starts, and
-// the broker shares the sleeping container's network stack.
+// provisionKafka starts the broker and returns its bootstrap address once
+// it answers a metadata request. The broker advertises its own address. A
+// container that only sleeps owns that address before the broker starts,
+// and the broker shares the sleeping container's network stack.
 func provisionKafka(ctx context.Context) (string, error) {
 	cli, err := dockerClient(ctx)
 	if err != nil {
@@ -55,9 +60,19 @@ func provisionKafka(ctx context.Context) (string, error) {
 			kind:       "kafka-address",
 			image:      kafkaImage,
 			platform:   nil,
-			entrypoint: []string{"sleep"},
+			entrypoint: []string{sleepCommand},
 			cmd:        []string{kafkaHolderSeconds},
 			env:        nil,
+
+			files:         nil,
+			networkOf:     "",
+			name:          "",
+			healthcheck:   nil,
+			attachNetwork: "",
+			ipv4Address:   netip.Addr{},
+			extraHosts:    nil,
+			privileged:    false,
+			tmpfs:         nil,
 		},
 	)
 	if err != nil {
@@ -80,6 +95,16 @@ func provisionKafka(ctx context.Context) (string, error) {
 			cmd:       nil,
 			env:       kafkaEnvironment(bootstrap, clusterID),
 			networkOf: holder.name,
+
+			files:         nil,
+			entrypoint:    nil,
+			name:          "",
+			healthcheck:   nil,
+			attachNetwork: "",
+			ipv4Address:   netip.Addr{},
+			extraHosts:    nil,
+			privileged:    false,
+			tmpfs:         nil,
 		},
 	); err != nil {
 		return "", err
@@ -122,6 +147,7 @@ func kafkaClusterID(ctx context.Context) (string, error) {
 	raw := make([]byte, kafkaClusterIDBytes)
 	if _, err := rand.Read(raw); err != nil {
 		slog.ErrorContext(ctx, "testenv.kafka.cluster_id_failed", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("generate the kafka cluster id: %w", err)
 	}
 
@@ -133,6 +159,7 @@ func waitForKafka(ctx context.Context, bootstrap string) error {
 	client, err := kgo.NewClient(kgo.SeedBrokers(bootstrap))
 	if err != nil {
 		slog.ErrorContext(ctx, "testenv.kafka.client_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("open a kafka client for %s: %w", bootstrap, err)
 	}
 	defer client.Close()

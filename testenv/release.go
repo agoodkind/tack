@@ -16,6 +16,7 @@ import (
 // directories holding their cluster files.
 var owned struct {
 	sync.Mutex
+
 	containers  []string
 	directories []string
 }
@@ -36,8 +37,12 @@ func ownDirectory(path string) {
 
 // Release removes the cluster file directories this process created and
 // every container and network with this process's run label. TestMain runs
-// Release after m.Run, the signal handler runs Release on SIGINT or SIGTERM,
-// and cmd/testenv runs Release when a command fails partway.
+// Release after m.Run, the signal handler runs Release on SIGINT or
+// SIGTERM, and cmd/testenv runs Release when a command fails partway.
+//
+// Run cleanup after the process finishes using its engines.
+//
+//	Effect: Docker removes the engines that this process started.
 func Release(ctx context.Context) error {
 	owned.Lock()
 	directories := owned.directories
@@ -57,6 +62,7 @@ func Release(ctx context.Context) error {
 
 	if err := errors.Join(failures...); err != nil {
 		slog.ErrorContext(ctx, "testenv.release_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("release test engines: %w", err)
 	}
 
@@ -68,6 +74,10 @@ func Release(ctx context.Context) error {
 // engine network if containers do not use it. It keeps engines of running
 // test processes and engines without owner labels, and returns the number
 // of removed containers.
+//
+// The count reports how many engines cleanup removed.
+//
+//	Removed engines: 2
 func Down(ctx context.Context) (int, error) {
 	cli, err := dockerClient(ctx)
 	if err != nil {
@@ -120,6 +130,7 @@ func removeContainersWith(ctx context.Context, cli *client.Client, names []strin
 
 	if err := errors.Join(failures...); err != nil {
 		slog.ErrorContext(ctx, "testenv.remove_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("remove test engines: %w", err)
 	}
 

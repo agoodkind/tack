@@ -1,6 +1,7 @@
-// Package opsoutbox reads the TiDB operator outbox, audit.pending_events, for
-// tests. It sits outside package testenv because the audit package's own tests
-// import testenv, and an audit import there would form an import cycle.
+// Package opsoutbox reads the TiDB operator outbox, audit.pending_events,
+// for tests. It sits outside package testenv because the audit package's
+// own tests import testenv, and an audit import there would form an
+// import cycle.
 package opsoutbox
 
 import (
@@ -23,27 +24,26 @@ const eventsStatement = `
 	   AND (? IS NULL OR created_at >= ?)
 	 ORDER BY created_at, event_id`
 
-// Filter selects audit.pending_events entries. A zero field adds no condition.
+// Filter selects audit.pending_events entries. A zero field adds no
+// condition.
 type Filter struct {
 	// Verb matches the event's verb.
-	Verb audit.Verb `exhaustruct:"optional"`
+	Verb audit.Verb
 	// Path and Value match the event text at the JSON path Path. An empty
 	// Path adds no condition.
-	Path  []string `exhaustruct:"optional"`
-	Value string   `exhaustruct:"optional"`
+	Path  []string
+	Value string
 	// Since matches events created at or after it.
-	Since time.Time `exhaustruct:"optional"`
+	Since time.Time
 }
 
-// JSONPath converts a slice of JSON object keys into a MySQL/TiDB JSON path.
+// JSONPath converts a slice of JSON object keys into a MySQL/TiDB JSON
+// path.
 //
-// An empty slice returns an empty string so callers can distinguish an omitted
-// path condition from a populated one.
+// An empty slice returns an empty string so callers can distinguish an
+// omitted path condition from a populated one.
 //
-// Example:
-//
-//	path := opsoutbox.JSONPath([]string{"context", "reason"})
-//	fmt.Println(path) // $.context.reason
+//	$.context.reason
 func JSONPath(path []string) string {
 	if len(path) == 0 {
 		return ""
@@ -60,10 +60,14 @@ func JSONPath(path []string) string {
 	return builder.String()
 }
 
-// Events reads the audit.pending_events entries that match filter, ordered by
-// creation time and event ID. Any read or decode error fails the test.
-func Events(t testenv.T, pool *sql.DB, filter Filter) []audit.Event {
-	t.Helper()
+// Events reads the audit.pending_events entries that match filter, ordered
+// by creation time and event ID. Any read or decode error fails the test.
+//
+// An empty result means the query did not match an event.
+//
+//	[]
+func Events(testCase testenv.T, pool *sql.DB, filter Filter) []audit.Event {
+	testCase.Helper()
 
 	var since *time.Time
 	if !filter.Since.IsZero() {
@@ -75,7 +79,7 @@ func Events(t testenv.T, pool *sql.DB, filter Filter) []audit.Event {
 	jsonPath := JSONPath(filter.Path)
 
 	rows, err := pool.QueryContext(
-		t.Context(),
+		testCase.Context(),
 		eventsStatement,
 		verb,
 		verb,
@@ -86,7 +90,7 @@ func Events(t testenv.T, pool *sql.DB, filter Filter) []audit.Event {
 		since,
 	)
 	if err != nil {
-		failRead(t, "query", err)
+		failRead(testCase, "query", err)
 	}
 
 	defer func() { _ = rows.Close() }()
@@ -96,27 +100,27 @@ func Events(t testenv.T, pool *sql.DB, filter Filter) []audit.Event {
 	for rows.Next() {
 		var body []byte
 		if err := rows.Scan(&body); err != nil {
-			failRead(t, "scan row", err)
+			failRead(testCase, "scan row", err)
 		}
 
 		var event audit.Event
 		if err := json.Unmarshal(body, &event); err != nil {
-			_, _ = fmt.Fprintf(t.Output(), "opsoutbox: decode the event %s: %v\n", body, err)
-			t.FailNow()
+			_, _ = fmt.Fprintf(testCase.Output(), "opsoutbox: decode the event %s: %v\n", body, err)
+			testCase.FailNow()
 		}
 
 		events = append(events, event)
 	}
 
 	if err := rows.Err(); err != nil {
-		failRead(t, "iterate rows", err)
+		failRead(testCase, "iterate rows", err)
 	}
 
 	return events
 }
 
-// failRead writes the failed step of an audit.pending_events read and fails
-// the test.
+// failRead writes the failed step of an audit.pending_events read and
+// fails the test.
 func failRead(t testenv.T, step string, err error) {
 	t.Helper()
 	_, _ = fmt.Fprintf(t.Output(), "opsoutbox: read audit.pending_events (%s): %v\n", step, err)
