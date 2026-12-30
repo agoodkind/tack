@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/search"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/internal/testenv"
 )
 

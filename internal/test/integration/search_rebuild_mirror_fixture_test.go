@@ -8,11 +8,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/test/integration"
 )
 

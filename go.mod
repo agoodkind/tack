@@ -34,6 +34,7 @@ require (
 	golang.org/x/mod v0.44.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
+	goodkind.io/tack/adapters/opensearch v0.0.0
 	goodkind.io/tack/core v0.0.0
 )
 
@@ -109,5 +110,7 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 )
+
+replace goodkind.io/tack/adapters/opensearch => ./adapters/opensearch
 
 replace goodkind.io/tack/core => ./core

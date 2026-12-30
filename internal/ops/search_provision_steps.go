@@ -3,8 +3,8 @@ package ops
 import (
 	"context"
 
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )

@@ -15,8 +15,8 @@ import (
 	"testing"
 	"time"
 
+	search "goodkind.io/tack/adapters/opensearch"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 type snapshotResponse struct {

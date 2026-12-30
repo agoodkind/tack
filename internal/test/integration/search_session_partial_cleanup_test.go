@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/test/integration"
 )
 

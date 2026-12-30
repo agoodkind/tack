@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 func newSearchMaintenanceAdapter(ctx context.Context, cfg *config.Config) (*search.Adapter, error) {

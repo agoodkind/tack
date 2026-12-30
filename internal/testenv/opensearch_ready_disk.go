@@ -11,8 +11,8 @@ import (
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 const openSearchCreateIndexBlock = "cluster.blocks.create_index"

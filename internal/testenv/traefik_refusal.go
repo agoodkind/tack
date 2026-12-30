@@ -9,7 +9,7 @@ import (
 
 	"github.com/moby/moby/client"
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
-	"goodkind.io/tack/internal/adapters/search"
+	search "goodkind.io/tack/adapters/opensearch"
 )
 
 const (

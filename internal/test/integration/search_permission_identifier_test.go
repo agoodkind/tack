@@ -9,8 +9,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	search "goodkind.io/tack/adapters/opensearch"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 // TestSearchPermissionIdentifierReplacement builds the same access corpus
