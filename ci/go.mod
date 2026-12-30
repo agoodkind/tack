@@ -3,6 +3,7 @@ module goodkind.io/tack/ci
 go 1.27.5
 
 require (
+	github.com/bluekeyes/go-gitdiff v0.9.0
 	github.com/cenkalti/backoff/v7 v7.1.5
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/google/go-containerregistry v0.22.1

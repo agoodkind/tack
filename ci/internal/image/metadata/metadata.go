@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/go-git/go-git/v6"
@@ -42,8 +41,6 @@ func Write(stdout io.Writer) error {
 		return &os.PathError{Op: "read working directory", Path: ".", Err: err}
 	}
 
-	workingDirectory = resolveGitRoot(workingDirectory)
-
 	repository, err := git.PlainOpenWithOptions(
 		workingDirectory,
 		&git.PlainOpenOptions{DetectDotGit: true},
@@ -53,6 +50,10 @@ func Write(stdout io.Writer) error {
 	}
 
 	defer func() { _ = repository.Close() }()
+
+	if worktree, wtErr := repository.Worktree(); wtErr == nil && worktree.Filesystem() != nil {
+		workingDirectory = worktree.Filesystem().Root()
+	}
 
 	head, err := repository.Head()
 	if err != nil {
@@ -105,23 +106,6 @@ func Write(stdout io.Writer) error {
 		"\ntag=" + tag + "\n"
 
 	return appendFile(outputPath, content)
-}
-
-func resolveGitRoot(start string) string {
-	current := start
-
-	for {
-		if _, err := os.Stat(filepath.Join(current, ".git")); err == nil {
-			return current
-		}
-
-		parent := filepath.Dir(current)
-		if parent == current {
-			return start
-		}
-
-		current = parent
-	}
 }
 
 func printMetadataMessage(stdout io.Writer, format, tag string) error {
