@@ -28,19 +28,20 @@ func (k *KafkaRecorder) RecordBatch(
 	records := make([]*kgo.Record, 0, len(events))
 
 	produced := make([]coreaudit.Event, 0, len(events))
-	for _, ev := range events {
-		payload, err := coreaudit.MarshalEvent(ev)
+	for _, event := range events {
+		payload, err := coreaudit.MarshalEvent(event)
 		if err != nil {
-			telemetry.IncAuditDropped(ev.Verb, "kafka_marshal")
+			telemetry.IncAuditDropped(event.Verb, "kafka_marshal")
 			telemetry.IncAuditKafkaProduce("error")
+
 			continue
 		}
 
 		records = append(
 			records,
-			&kgo.Record{Topic: k.topic, Key: coreaudit.PartitionKey(ev), Value: payload},
+			&kgo.Record{Topic: k.topic, Key: coreaudit.PartitionKey(event), Value: payload},
 		)
-		produced = append(produced, ev)
+		produced = append(produced, event)
 	}
 
 	if len(records) == 0 {
@@ -58,6 +59,7 @@ func (k *KafkaRecorder) RecordBatch(
 	for index, result := range results {
 		if result.Err == nil {
 			telemetry.IncAuditKafkaProduce("ok")
+
 			continue
 		}
 
@@ -75,15 +77,16 @@ func (k *KafkaRecorder) RecordBatch(
 
 // noteRefusal logs a refused produce once per outage at Warn and at Debug
 // after that, matching Record (TACK-320).
-func (k *KafkaRecorder) noteRefusal(ctx context.Context, ev coreaudit.Event, produceErr error) {
+func (k *KafkaRecorder) noteRefusal(ctx context.Context, event coreaudit.Event, produceErr error) {
 	attrs := []slog.Attr{
 		slog.String("err", produceErr.Error()),
 		slog.String("topic", k.topic),
-		slog.String("event_id", eventIDForLog(ev)),
-		slog.String("verb", ev.Verb),
+		slog.String("event_id", eventIDForLog(event)),
+		slog.String("verb", event.Verb),
 	}
 	if k.refusing.CompareAndSwap(false, true) {
 		slog.LogAttrs(ctx, slog.LevelWarn, "kafka.produce.refusing", attrs...)
+
 		return
 	}
 
