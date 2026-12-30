@@ -20,6 +20,24 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          - name: Core
+            dir: core
+            cgo: "0"
+          - name: Testenv
+            dir: testenv
+            cgo: "0"
+          - name: OpenSearch
+            dir: adapters/opensearch
+            cgo: "0"
+          - name: Kafka
+            dir: adapters/kafka
+            cgo: "0"
+          - name: TiDB
+            dir: adapters/tidb
+            cgo: "0"
+          - name: MCP
+            dir: adapters/mcp
+            cgo: "0"
           - name: Provider
             dir: provider
             cgo: "1"
