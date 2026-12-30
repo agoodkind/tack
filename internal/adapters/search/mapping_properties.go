@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Mapping returns the strict native semantic mapping.

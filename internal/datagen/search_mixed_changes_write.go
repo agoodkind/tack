@@ -4,8 +4,8 @@ import (
 	"context"
 	"slices"
 
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 )
 
 // metadataValues returns a new marker per excluded definition name when tenant is 0 and

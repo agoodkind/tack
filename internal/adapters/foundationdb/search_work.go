@@ -11,9 +11,9 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // searchRetryDelay is how long a released work item waits before another

@@ -4,7 +4,7 @@ import (
 	"maps"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // planRelationshipChanges returns the relationship changes from plan and

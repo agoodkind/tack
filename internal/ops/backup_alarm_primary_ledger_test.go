@@ -11,10 +11,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // Service labels match the --operator-service identities recorded by checkers.

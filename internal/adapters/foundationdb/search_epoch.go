@@ -8,7 +8,7 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // MetadataEpoch returns the metadata epoch values for the organizations in

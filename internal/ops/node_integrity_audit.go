@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 // stageRepairEvent attaches the audit operation for one repair phase to the

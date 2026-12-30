@@ -12,9 +12,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // actualToolError is an MCP tool result with isError set. Text is the raw tool

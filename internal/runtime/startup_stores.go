@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/config"
 )
 
 func openRuntimeStores(

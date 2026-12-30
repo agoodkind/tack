@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/org"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/org"
 )
 
 const (

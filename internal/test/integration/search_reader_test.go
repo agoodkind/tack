@@ -7,9 +7,9 @@ import (
 	"unicode/utf8"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 const (

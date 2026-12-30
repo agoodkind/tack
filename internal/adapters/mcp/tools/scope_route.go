@@ -4,7 +4,7 @@ import (
 	"slices"
 	"strings"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // scopeLeaf is one allowed direct parent of a node type, together with the

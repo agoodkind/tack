@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/audit"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 // restoreRollout records the interrupted rollout and its rollback state.

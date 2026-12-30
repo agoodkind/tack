@@ -9,10 +9,10 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/datagen"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
 	"goodkind.io/tack/internal/testenv"
 )
 

@@ -19,8 +19,8 @@ import (
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"

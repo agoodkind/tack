@@ -11,9 +11,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 )
 
 const (

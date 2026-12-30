@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/token"
-	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/core/domain/token"
+	"goodkind.io/tack/core/domain/user"
 )
 
 // cacheable is what the auth caches hold: a token record, a membership set,

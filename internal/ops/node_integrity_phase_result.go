@@ -7,9 +7,9 @@ import (
 	"log/slog"
 	"slices"
 
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // resultPhase validates the complete result of an entry and calls

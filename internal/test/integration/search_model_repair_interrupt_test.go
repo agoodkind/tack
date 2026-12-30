@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/clock"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 // TestSearchModelRepairInterruptedAttempt drives the uncount of an

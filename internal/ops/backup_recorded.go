@@ -4,8 +4,8 @@ import (
 	"context"
 	"net/url"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 )
 
 // endpointHost returns the host and port of the object-store endpoint

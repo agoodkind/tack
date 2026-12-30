@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // ExternalResultDeadline limits how long RunExternal waits to save the result

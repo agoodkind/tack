@@ -5,11 +5,11 @@ import (
 	"encoding/json"
 	"testing"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/response"
 	"goodkind.io/tack/internal/testenv"
 )
 

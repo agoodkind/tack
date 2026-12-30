@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"sync"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // MemoryRecorder captures events in memory for tests and integration

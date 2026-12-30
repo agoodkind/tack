@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/service"
 )
 
 // actAsGroup defines recorded product writes as a named user. The ledger

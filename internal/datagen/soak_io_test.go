@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 func TestSoakContinuesAfterProjectReadFails(t *testing.T) {

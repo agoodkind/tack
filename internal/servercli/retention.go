@@ -11,7 +11,7 @@ import (
 	"regexp"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // commandLogFilePattern matches processLogFiles output and lumberjack

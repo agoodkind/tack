@@ -6,9 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/config"
 )
 
 // The coordinator list an operator types becomes the word list in the fdbcli

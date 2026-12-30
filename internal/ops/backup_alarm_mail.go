@@ -14,8 +14,8 @@ import (
 
 	"goodkind.io/send-email/mailer"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // backupAlarmCaller identifies the command in rendered email metadata.

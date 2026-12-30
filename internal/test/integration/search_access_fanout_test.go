@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/clock"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // TestSearchAccessDependentsSurviveEdit requires every grandchild page to

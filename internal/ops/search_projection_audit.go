@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"log/slog"
 
+	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 // searchProjectionTool is the tool name that each projection correction

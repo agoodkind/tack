@@ -11,8 +11,8 @@ import (
 	"maps"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // backupAlarmMemoryKey identifies the shared object for alarm state.

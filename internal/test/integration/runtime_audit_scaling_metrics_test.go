@@ -14,8 +14,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/clock"
 )
 
 // errToolFailed marks a tool response that cannot supply the expected result.

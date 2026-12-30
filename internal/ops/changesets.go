@@ -1,9 +1,9 @@
 package ops
 
 import (
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 // repairRelationshipChanges returns the changes to edges other than

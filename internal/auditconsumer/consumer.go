@@ -8,9 +8,9 @@ import (
 	"os"
 	"strings"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/config"
 )
 
 func newAuditRelay(

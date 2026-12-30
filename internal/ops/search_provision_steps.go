@@ -3,10 +3,10 @@ package ops
 import (
 	"context"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
 )
 
 type searchModelEvidence struct {

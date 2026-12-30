@@ -7,7 +7,7 @@ import (
 	"testing"
 	"unicode/utf16"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/test/integration"
 )
 

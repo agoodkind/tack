@@ -9,7 +9,7 @@ import (
 
 	"github.com/google/uuid"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
 )

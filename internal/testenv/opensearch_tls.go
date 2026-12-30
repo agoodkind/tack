@@ -13,8 +13,8 @@ import (
 	"net"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 )
 
 type openSearchCertificates struct {

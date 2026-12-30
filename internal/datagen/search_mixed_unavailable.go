@@ -5,7 +5,7 @@ import (
 	"errors"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // errSearchMixedSessionExpired reports that a continued page stayed unavailable until

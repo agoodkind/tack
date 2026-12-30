@@ -12,7 +12,7 @@ import (
 
 	"goodkind.io/send-email/mailer"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // capturedBackupAlarm records messages from the production command with only

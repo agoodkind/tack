@@ -10,8 +10,8 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/org"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/org"
 )
 
 // verifyReplay resolves the second page of one session twice and requires

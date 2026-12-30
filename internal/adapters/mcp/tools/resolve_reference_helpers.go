@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 func (r *Resolver) referenceSearchRoots(ctx context.Context) ([]*node.NodeView, error) {

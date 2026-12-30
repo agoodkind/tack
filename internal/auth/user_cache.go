@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/user"
 )
 
 // CachedUsers caches user records by ID for a short lifetime to avoid ledger

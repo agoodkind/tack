@@ -7,7 +7,7 @@ import (
 	"strconv"
 	"strings"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // fdbBlobstoreSyntheticHost replaces IPv6 literal hosts in blobstore URLs.

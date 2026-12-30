@@ -7,8 +7,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/user"
 )
 
 // fakeReader is a tiny in-memory NodeReader that lets render_test assert

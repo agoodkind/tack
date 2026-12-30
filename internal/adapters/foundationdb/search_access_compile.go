@@ -6,8 +6,8 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/searchaccess"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/searchaccess"
 )
 
 // compileSearchAccess compiles every write version with the registered

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/test/integration"
 )
 

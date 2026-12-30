@@ -6,13 +6,13 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	searchadapter "goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 func bindSearchRuntime(

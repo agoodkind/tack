@@ -5,7 +5,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 type termFilter struct {

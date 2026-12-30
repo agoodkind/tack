@@ -11,11 +11,11 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/send-email/mailer"
 
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 var (

@@ -8,12 +8,12 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // ScopeLevel describes one level of the hierarchy between the entry point and

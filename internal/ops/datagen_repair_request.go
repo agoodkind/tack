@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // datagenRepairRequest returns one executable entry for each record in

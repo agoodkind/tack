@@ -7,8 +7,8 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/searchaccess"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/searchaccess"
 )
 
 // summaryHierarchy reads hierarchy state inside the one read transaction of

@@ -5,8 +5,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 )
 
 func chooseReferenceCandidate(

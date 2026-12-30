@@ -10,7 +10,7 @@ import (
 	"log/slog"
 	"time"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // closeDeliveryTimeout bounds how long Close retries the retained events.

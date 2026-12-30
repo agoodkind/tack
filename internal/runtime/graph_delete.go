@@ -7,7 +7,7 @@ import (
 	"sync"
 	"time"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // deleteResumeInterval is the time between two checks for subtree delete

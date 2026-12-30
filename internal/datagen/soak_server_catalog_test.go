@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 func TestPrepareSoakProjectsUsesOnlyServerProjects(t *testing.T) {

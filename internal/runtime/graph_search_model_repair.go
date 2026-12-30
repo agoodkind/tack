@@ -6,8 +6,8 @@ import (
 	"sync"
 	"time"
 
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // modelRepairLoop is the loop that deploys a stuck serving model again.

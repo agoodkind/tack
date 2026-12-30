@@ -16,12 +16,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/service"
 )
 
 var errActAsReasonRequired = errors.New(

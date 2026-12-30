@@ -7,9 +7,9 @@ import (
 	"strings"
 
 	"github.com/mark3labs/mcp-go/v2/mcp"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // maxSuccessTextBytes bounds every tool response. List pages stop adding rows

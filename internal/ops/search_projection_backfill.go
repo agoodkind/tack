@@ -8,8 +8,8 @@ import (
 	"io"
 	"log/slog"
 
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // ProjectionBackfillRepository scans property definitions in bounded pages

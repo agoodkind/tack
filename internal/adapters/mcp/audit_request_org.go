@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/trace"
+	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain"
 )
 
 // orgSource selects how the recorder derives the organizations of an authenticated read.

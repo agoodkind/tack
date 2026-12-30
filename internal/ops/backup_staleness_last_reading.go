@@ -16,8 +16,8 @@ import (
 	"path/filepath"
 	"time"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // backupLastReadingFile identifies cached successes under the backup root.

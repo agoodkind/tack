@@ -11,10 +11,10 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/service"
 )
 
 //go:embed search_phrases.json

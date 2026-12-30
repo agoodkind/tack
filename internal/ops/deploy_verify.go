@@ -13,8 +13,8 @@ import (
 
 	"github.com/moby/moby/client"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 )
 
 // runDeployVerify compares container images with supplied index digests or

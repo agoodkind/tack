@@ -7,10 +7,10 @@ import (
 	"log/slog"
 	"strings"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 const expectedOpenSearchVersion = "3.10.1"

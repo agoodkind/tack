@@ -8,7 +8,7 @@ import (
 	"sync"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // searchMixedCreateWorkers limits concurrent public issue creation calls during setup and the
