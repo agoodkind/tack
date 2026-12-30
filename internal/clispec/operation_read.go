@@ -11,43 +11,43 @@ import (
 // runReadOperation records the attempted read before writing command output.
 func runReadOperation[OperationInput Input](
 	ctx context.Context,
-	f *cli.Factory,
-	op Operation[OperationInput],
-	in OperationInput,
+	factory *cli.Factory,
+	operation Operation[OperationInput],
+	input OperationInput,
 ) error {
-	input, err := json.Marshal(in)
+	encodedInput, err := json.Marshal(input)
 	if err != nil {
 		return loggedAuditError(ctx, "encode command input", err)
 	}
 
-	spec := op.auditSpec()
-	run := op.Run
-	if !f.Execute() {
+	spec := operation.auditSpec()
+	run := operation.Run
+	if !factory.Execute() {
 		if err := printReadDryRun(
-			withDryRunOutput(ctx, dryRunDestination(f, f.Out)),
-			f,
+			withDryRunOutput(ctx, dryRunDestination(factory, factory.Out)),
+			factory,
 			spec,
-			input,
+			encodedInput,
 		); err != nil {
 			return err
 		}
 
-		if op.DryRun == nil {
+		if operation.DryRun == nil {
 			return nil
 		}
 
-		run = op.DryRun
+		run = operation.DryRun
 	}
 
-	recordingFactory := *f
+	recordingFactory := *factory
 	recordingFactory.SetAuditInfrastructureProbe(nil)
 	_, err = RunAuditedRead(
 		ctx,
 		&recordingFactory,
 		spec,
-		input,
+		encodedInput,
 		func(ctx context.Context) (audit.OperatorReadOutput, error) {
-			runErr := run(ctx, in, NewCLISink(f))
+			runErr := run(ctx, input, NewCLISink(factory))
 
 			return audit.OperatorReadOutput{}, runErr
 		},

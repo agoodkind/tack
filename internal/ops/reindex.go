@@ -10,14 +10,25 @@ import (
 	"goodkind.io/tack/internal/clispec"
 )
 
-func init() {
-	Register(Operation{
-		Name:        "reindex",
-		Lifetime:    clispec.Permanent,
-		Audit:       audit.Spec{Verb: string(audit.VerbOpsReindex), Mutates: true},
+func reindexOperation(name string) Operation {
+	return Operation{
+		Name:     name,
+		Lifetime: clispec.Permanent,
+		Audit: audit.Spec{
+			Verb:                       string(audit.VerbOpsReindex),
+			Mutates:                    true,
+			Atomic:                     false,
+			Reads:                      false,
+			CreatesAuditInfrastructure: false,
+			Class:                      "",
+			Targets:                    nil,
+			SafeInput:                  nil,
+		},
 		Description: "Backfill secondary property index entries for every existing node. Idempotent; safe to re-run.",
 		Run:         runReindex,
-	})
+
+		DryRun: nil,
+	}
 }
 
 func runReindex(ctx context.Context, env *Env) error {
@@ -35,6 +46,7 @@ func runReindex(ctx context.Context, env *Env) error {
 				slog.String("org_id", orgID.String()),
 				slog.String("err", err.Error()),
 			)
+
 			continue
 		}
 
@@ -46,11 +58,12 @@ func runReindex(ctx context.Context, env *Env) error {
 				slog.String("org_id", orgID.String()),
 				slog.String("err", err.Error()),
 			)
+
 			continue
 		}
 
-		for _, nt := range types {
-			indexed := indexedPropsFor(nt, defs)
+		for _, nodeType := range types {
+			indexed := indexedPropsFor(nodeType, defs)
 			if len(indexed) == 0 {
 				continue
 			}
@@ -59,7 +72,7 @@ func runReindex(ctx context.Context, env *Env) error {
 				ctx,
 				node.ListQuery{
 					OrgID:    orgID,
-					NodeType: nt.TypeKey,
+					NodeType: nodeType.TypeKey,
 
 					ByProperty:       nil,
 					BySourceRelation: nil,
@@ -76,26 +89,28 @@ func runReindex(ctx context.Context, env *Env) error {
 					ctx,
 					"reindex: list views",
 					slog.String("org_id", orgID.String()),
-					slog.String("type", nt.TypeKey),
+					slog.String("type", nodeType.TypeKey),
 					slog.String("err", err.Error()),
 				)
+
 				continue
 			}
 
 			for _, v := range views {
-				n, err := env.Stores.Nodes.Get(ctx, orgID, v.ID)
-				if err != nil || n == nil {
+				count, err := env.Stores.Nodes.Get(ctx, orgID, v.ID)
+				if err != nil || count == nil {
 					continue
 				}
 
-				if err := env.Stores.Nodes.EnsurePropertyIndex(ctx, n, indexed); err != nil {
+				if err := env.Stores.Nodes.EnsurePropertyIndex(ctx, count, indexed); err != nil {
 					env.Log.WarnContext(
 						ctx,
 						"reindex: write index",
-						slog.String("node_id", n.ID.String()),
-						slog.String("type", nt.TypeKey),
+						slog.String("node_id", count.ID.String()),
+						slog.String("type", nodeType.TypeKey),
 						slog.String("err", err.Error()),
 					)
+
 					continue
 				}
 			}
@@ -104,7 +119,7 @@ func runReindex(ctx context.Context, env *Env) error {
 				ctx,
 				"reindex.type",
 				slog.String("org_id", orgID.String()),
-				slog.String("type", nt.TypeKey),
+				slog.String("type", nodeType.TypeKey),
 				slog.Int("nodes", len(views)),
 				slog.Any("props", indexed),
 			)
@@ -120,18 +135,19 @@ func listOrgIDs(ctx context.Context, env *Env) (map[uuid.UUID]struct{}, error) {
 	return listTiDBOrgIDs(ctx, env)
 }
 
-// indexedPropsFor selects indexed PropertyDefs that apply to nt using the
+// indexedPropsFor selects indexed PropertyDefs that apply to nodeType using the
 // service layer's create-time predicate. Backfills and new nodes require
 // the same indexes.
-func indexedPropsFor(nt *node.Type, defs []*node.PropertyDef) []string {
+func indexedPropsFor(nodeType *node.Type, defs []*node.PropertyDef) []string {
 	out := make([]string, 0, len(defs))
-	for _, d := range defs {
-		if !d.Indexed {
+	for _, definition := range defs {
+		if !definition.Indexed {
 			continue
 		}
 
-		if len(d.AppliesToFeatures) == 0 || nt.Features.HasAny(d.AppliesToFeatures...) {
-			out = append(out, d.Name)
+		if len(definition.AppliesToFeatures) == 0 ||
+			nodeType.Features.HasAny(definition.AppliesToFeatures...) {
+			out = append(out, definition.Name)
 		}
 	}
 

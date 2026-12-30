@@ -17,13 +17,17 @@ type healthProbeResult struct {
 	err  error
 }
 
-// NewHealthHandler runs the health probes for the ingress proxy's /healthz check.
+// NewHealthHandler runs the health probes for the ingress proxy's /healthz
+// check.
+//
 // It starts every probe concurrently with one shared two-second deadline.
-// It returns 200 when every probe succeeds and 503 when a probe fails or does not finish in time.
-// It checks probe names in sorted order when selecting an error response.
-// Each probe must perform a cheap read.
+// It returns 200 when every probe succeeds and 503 when a probe fails or
+// does not finish in time. It checks probe names in sorted order when
+// selecting an error response. Each probe must perform a cheap read.
+//
+//	"/healthz"
 func NewHealthHandler(probes map[string]func(context.Context) error) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(writer http.ResponseWriter, r *http.Request) {
 		ctx, cancel := context.WithTimeout(r.Context(), healthCheckTimeout)
 		defer cancel()
 
@@ -56,7 +60,8 @@ func NewHealthHandler(probes map[string]func(context.Context) error) http.Handle
 			case <-ctx.Done():
 				for _, name := range names {
 					if _, completed := errorsByName[name]; !completed {
-						http.Error(w, name+" unhealthy", http.StatusServiceUnavailable)
+						http.Error(writer, name+" unhealthy", http.StatusServiceUnavailable)
+
 						return
 					}
 				}
@@ -65,12 +70,13 @@ func NewHealthHandler(probes map[string]func(context.Context) error) http.Handle
 
 		for _, name := range names {
 			if errorsByName[name] != nil {
-				http.Error(w, name+" unhealthy", http.StatusServiceUnavailable)
+				http.Error(writer, name+" unhealthy", http.StatusServiceUnavailable)
+
 				return
 			}
 		}
 
-		w.WriteHeader(http.StatusOK)
-		_, _ = w.Write([]byte("ok"))
+		writer.WriteHeader(http.StatusOK)
+		_, _ = writer.Write([]byte("ok"))
 	})
 }

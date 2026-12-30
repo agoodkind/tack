@@ -2,7 +2,6 @@ package cli
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -19,9 +18,13 @@ type FlagOperatorSource struct {
 }
 
 // Resolve parses the operator flags and returns the asserted principal.
+//
+// The operator supplies a UUID and an email address to identify the actor.
+//
+//	OperatorPrincipal{Email: "operator@example.org"}
 func (s FlagOperatorSource) Resolve(ctx context.Context) (audit.OperatorPrincipal, error) {
 	if s.Factory == nil {
-		err := fmt.Errorf("operator flag source has no factory")
+		err := errOperatorFlagSourceHasNoFactory
 		slog.ErrorContext(ctx, "operator.flag.factory_missing", slog.String("err", err.Error()))
 
 		return audit.OperatorPrincipal{}, err
@@ -30,13 +33,13 @@ func (s FlagOperatorSource) Resolve(ctx context.Context) (audit.OperatorPrincipa
 	operatorID, email, name := s.Factory.Operator()
 	operatorID = strings.TrimSpace(operatorID)
 	if operatorID == "" {
-		err := fmt.Errorf("operator-id is required for flag identity")
+		err := errMissingOperatorID
 		slog.ErrorContext(ctx, "operator.flag.id_missing", slog.String("err", err.Error()))
 
 		return audit.OperatorPrincipal{}, err
 	}
 
-	id, err := uuid.Parse(operatorID)
+	identifier, err := uuid.Parse(operatorID)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -51,8 +54,8 @@ func (s FlagOperatorSource) Resolve(ctx context.Context) (audit.OperatorPrincipa
 	// The all-zeros UUID parses cleanly and names nobody. Recording it would
 	// put a row in the ledger with no attributable actor, which is the one
 	// thing an operator identity exists to prevent.
-	if id == uuid.Nil {
-		err := errors.New("operator-id is the nil UUID, which identifies nobody")
+	if identifier == uuid.Nil {
+		err := errNilOperatorID
 		slog.ErrorContext(ctx, "operator.flag.id_nil", slog.String("err", err.Error()))
 
 		return audit.OperatorPrincipal{}, err
@@ -60,27 +63,22 @@ func (s FlagOperatorSource) Resolve(ctx context.Context) (audit.OperatorPrincipa
 
 	trimmedEmail := strings.TrimSpace(email)
 	if trimmedEmail == "" {
-		err := errors.New("operator-email is required alongside operator-id")
+		err := errMissingOperatorEmail
 		slog.ErrorContext(ctx, "operator.flag.email_missing", slog.String("err", err.Error()))
 
 		return audit.OperatorPrincipal{}, err
 	}
 
 	return audit.OperatorPrincipal{
-		ID:     id,
+		ID:     identifier,
 		Email:  trimmedEmail,
 		Name:   strings.TrimSpace(name),
 		Source: "flag",
-	}, nil
-}
 
-// NewOperatorSource returns the identity source for the command line. It
-// chooses between the flags and the local git config when Resolve is called,
-// not when it is constructed. The root command is built before cobra parses
-// anything, so a choice made at construction would always see empty flags and
-// would silently ignore an operator who passed one.
-func NewOperatorSource(f *Factory) audit.OperatorIdentitySource {
-	return selectingOperatorSource{factory: f}
+		Kind:       "",
+		SessionID:  "",
+		OnBehalfOf: nil,
+	}, nil
 }
 
 // selectingOperatorSource picks the service source when a service name was
@@ -95,6 +93,18 @@ type selectingOperatorSource struct {
 	factory *Factory
 }
 
+// NewOperatorSource returns the identity source for the command line.
+//
+// It chooses between the flags and the local git config when Resolve is
+// called, not when it is constructed. The root command is built before
+// cobra parses anything, so a choice made at construction would always see
+// empty flags and would silently ignore an operator who passed one.
+//
+//	selectingOperatorSource{}
+func NewOperatorSource(f *Factory) selectingOperatorSource {
+	return selectingOperatorSource{factory: f}
+}
+
 func (s selectingOperatorSource) Resolve(ctx context.Context) (audit.OperatorPrincipal, error) {
 	if s.factory == nil {
 		return GitConfigOperatorSource{}.Resolve(ctx)
@@ -105,9 +115,7 @@ func (s selectingOperatorSource) Resolve(ctx context.Context) (audit.OperatorPri
 	hasServiceName := strings.TrimSpace(s.factory.OperatorService()) != ""
 	hasSession := strings.TrimSpace(s.factory.OperatorSession()) != ""
 	if hasSession && !hasServiceName {
-		err := errors.New(
-			"--operator-session requires --operator-service; only a service identity records a session",
-		)
+		err := errSessionWithoutService
 		slog.ErrorContext(
 			ctx,
 			"operator.select.session_without_service",
@@ -140,9 +148,7 @@ func (s selectingOperatorSource) resolveServiceOnBehalfOf(
 	ctx context.Context,
 ) (audit.OperatorPrincipal, error) {
 	if strings.TrimSpace(s.factory.OperatorSession()) == "" {
-		err := errors.New(
-			"--operator-service with --operator-id requires --operator-session; an agent action records its session",
-		)
+		err := errMissingAgentSession
 		slog.ErrorContext(
 			ctx,
 			"operator.select.on_behalf_of_without_session",
@@ -167,6 +173,10 @@ func (s selectingOperatorSource) resolveServiceOnBehalfOf(
 		OperatorEmail: accountable.Email,
 		GrantID:       uuid.Nil,
 		Reason:        "",
+
+		AgentName:      "",
+		AgentID:        uuid.UUID{},
+		AgentSessionID: "",
 	}
 
 	return principal, nil

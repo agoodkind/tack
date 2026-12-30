@@ -1,14 +1,10 @@
 package ops
 
 import (
-	"context"
-	"encoding/json"
 	"fmt"
 	"log/slog"
-	"strings"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/service"
@@ -18,11 +14,14 @@ import (
 type RepairClass string
 
 const (
-	// RepairClassReferenceProperty repairs a UUID reference property from generic source fields.
+	// RepairClassReferenceProperty repairs a UUID reference property from
+	// generic source fields.
 	RepairClassReferenceProperty RepairClass = "reference_property"
-	// RepairClassParentReference repairs a node's generic parent reference from source fields.
+	// RepairClassParentReference repairs a node's generic parent reference
+	// from source fields.
 	RepairClassParentReference RepairClass = "parent_reference"
-	// RepairClassPropsTransform applies generic property delete, rename, and append transforms.
+	// RepairClassPropsTransform applies generic property delete, rename,
+	// and append transforms.
 	RepairClassPropsTransform RepairClass = "props_transform"
 )
 
@@ -59,6 +58,10 @@ type RepairConsole struct {
 }
 
 // NewRepairConsole builds the repair core over generic node repositories.
+//
+// The console uses the supplied repositories to plan and apply repairs.
+//
+//	&RepairConsole{}
 func NewRepairConsole(
 	nodes node.MutableNodeRepository,
 	reader node.Reader,
@@ -85,6 +88,7 @@ func NewRepairConsole(
 	)
 	if err != nil {
 		slog.Error("repair.console_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("build the repair console: %w", err)
 	}
 
@@ -98,6 +102,10 @@ func NewRepairConsole(
 }
 
 // NewRepairConsoleFromEnv builds the repair core from the shared ops env.
+//
+// The environment supplies the stores that the repair console needs.
+//
+//	&Env{}
 func NewRepairConsoleFromEnv(env *Env) (*RepairConsole, error) {
 	return NewRepairConsole(
 		env.Stores.Nodes,
@@ -108,102 +116,4 @@ func NewRepairConsoleFromEnv(env *Env) (*RepairConsole, error) {
 		env.Stores.Relationships,
 		env.Stores.Relationships,
 	)
-}
-
-// Preview plans one repair without mutating storage.
-func (c *RepairConsole) Preview(
-	ctx context.Context,
-	in RepairPreviewInput,
-) (*RepairPreview, error) {
-	if in.NodeID == uuid.Nil {
-		return nil, fmt.Errorf("repair preview node_id required: %w", domain.ErrInvalidArgument)
-	}
-
-	plan, err := c.plan(ctx, in.Class, in.NodeID, in.Profile)
-	if err != nil {
-		return nil, err
-	}
-
-	return plan.preview, nil
-}
-
-// Apply re-plans the repair and writes only when the token still matches.
-func (c *RepairConsole) Apply(
-	ctx context.Context,
-	in RepairApplyInput,
-) (*RepairApplyResult, error) {
-	if in.ActorID == uuid.Nil {
-		return nil, fmt.Errorf("repair apply actor_id required: %w", domain.ErrInvalidArgument)
-	}
-
-	if strings.TrimSpace(in.ConfirmationToken) == "" {
-		return nil, fmt.Errorf(
-			"repair apply confirmation token required: %w",
-			domain.ErrInvalidArgument,
-		)
-	}
-
-	plan, err := c.plan(ctx, in.Class, in.NodeID, in.Profile)
-	if err != nil {
-		return nil, err
-	}
-
-	if !plan.preview.CanApply {
-		return nil, fmt.Errorf(
-			"repair %s for node %s is not applicable: %w",
-			in.Class,
-			in.NodeID,
-			domain.ErrFailedPrecondition,
-		)
-	}
-
-	if in.ConfirmationToken != plan.preview.ConfirmationToken {
-		return nil, fmt.Errorf(
-			"repair %s confirmation token mismatch for node %s: %w",
-			in.Class,
-			in.NodeID,
-			domain.ErrFailedPrecondition,
-		)
-	}
-
-	view, err := c.updater.Update(
-		ctx,
-		service.UpdateInput{
-			NodeID:              in.NodeID,
-			Props:               plan.props,
-			RelationshipChanges: plan.relationshipChanges,
-			ActorID:             in.ActorID,
-		},
-	)
-	if err != nil {
-		slog.ErrorContext(ctx, "repair.update_failed", slog.Any("err", err))
-
-		return nil, fmt.Errorf("apply repair to node %s: %w", in.NodeID, err)
-	}
-
-	return &RepairApplyResult{Applied: true, Preview: plan.preview, View: view}, nil
-}
-
-type repairPlan struct {
-	preview             *RepairPreview
-	props               map[string]json.RawMessage
-	relationshipChanges node.RelationshipChanges
-}
-
-func (c *RepairConsole) plan(
-	ctx context.Context,
-	class RepairClass,
-	nodeID uuid.UUID,
-	profile *RepairReferenceProfile,
-) (*repairPlan, error) {
-	switch class {
-	case RepairClassReferenceProperty:
-		return c.planReferenceProperty(ctx, nodeID, profile)
-	case RepairClassParentReference:
-		return c.planParentReference(ctx, nodeID, profile)
-	case RepairClassPropsTransform:
-		return c.planPropsTransform(ctx, nodeID, profile)
-	default:
-		return nil, fmt.Errorf("repair class %q: %w", class, domain.ErrInvalidArgument)
-	}
 }

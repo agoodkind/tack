@@ -9,7 +9,12 @@ import (
 	"goodkind.io/tack/core/audit"
 )
 
-// AuditReadTargets identifies each summary group by the digest of its error key.
+// AuditReadTargets identifies each summary group by the digest of its error
+// key.
+//
+// Groups with different error keys produce distinct audit targets.
+//
+//	[]audit.Target{}
 func (result auditDLQInspectResult) AuditReadTargets() ([]audit.Target, error) {
 	targets := make([]audit.Target, 0, len(result.ByError))
 	for _, group := range result.ByError {
@@ -26,6 +31,8 @@ func (result auditDLQInspectResult) AuditReadTargets() ([]audit.Target, error) {
 				ID:           uuid.Nil,
 				SourceID:     uuid.Nil,
 				TargetID:     uuid.Nil,
+
+				OwnerID: uuid.UUID{},
 			},
 		)
 	}

@@ -12,20 +12,30 @@ import (
 	"goodkind.io/tack/internal/clispec"
 )
 
-func init() {
-	Register(Operation{
-		Name:        "backfill.default_children",
-		Lifetime:    clispec.Permanent,
-		Audit:       audit.Spec{Verb: string(audit.VerbOpsBackfillDefaultChildren), Mutates: true},
-		Description: "For every NodeType with DefaultChildren set, walk every existing node of that type and create any missing default child by name. Idempotent.",
-		Run:         runBackfillDefaultChildren,
-		DryRun:      dryRunBackfillDefaultChildren,
-	})
+func backfillDefaultChildrenOperation(name string) Operation {
+	return Operation{
+		Name:     name,
+		Lifetime: clispec.Permanent,
+		Audit: audit.Spec{
+			Verb:                       string(audit.VerbOpsBackfillDefaultChildren),
+			Mutates:                    true,
+			Atomic:                     false,
+			Reads:                      false,
+			CreatesAuditInfrastructure: false,
+			Class:                      "",
+			Targets:                    nil,
+			SafeInput:                  nil,
+		},
+		Description: "For every NodeType with DefaultChildren set, walk every existing node of " +
+			"that type and create any missing default child by name. Idempotent.",
+		Run:    runBackfillDefaultChildren,
+		DryRun: dryRunBackfillDefaultChildren,
+	}
 }
 
 // runBackfillDefaultChildren calls checkedDefaultChildTypes and returns its
-// error before any write. It calls backfillOrgDefaultChildren to create every
-// missing default child in every organization. After processing every
+// error before any write. It calls backfillOrgDefaultChildren to create
+// every missing default child in every organization. After processing every
 // organization, it returns one error that joins all failed parent listings,
 // child listings, and child creations. It returns nil when all operations
 // succeed.
@@ -60,19 +70,21 @@ func runBackfillDefaultChildren(ctx context.Context, env *Env) error {
 	return failed
 }
 
-// dryRunBackfillDefaultChildren stops after checkedDefaultChildTypes validates.
+// dryRunBackfillDefaultChildren stops after checkedDefaultChildTypes
+// validates.
 func dryRunBackfillDefaultChildren(ctx context.Context, env *Env) error {
 	_, err := checkedDefaultChildTypes(ctx, env)
+
 	return err
 }
 
-// checkedDefaultChildTypes reads organization IDs with listOrgIDs and returns
-// its error immediately. It reads every organization's node types with
-// listOrgNodeTypes and joins all failed reads before validation or writes.
-// It calls checkDefaultChildProps to validate every default child's complete
-// property map in every organization. Any undeclared property stops the run
-// with one error before any write. On success, it returns the node types by
-// organization ID.
+// checkedDefaultChildTypes reads organization IDs with listOrgIDs and
+// returns its error immediately. It reads every organization's node types
+// with listOrgNodeTypes and joins all failed reads before validation or
+// writes. It calls checkDefaultChildProps to validate every default child's
+// complete property map in every organization. Any undeclared property
+// stops the run with one error before any write. On success, it returns the
+// node types by organization ID.
 func checkedDefaultChildTypes(
 	ctx context.Context,
 	env *Env,

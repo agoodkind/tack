@@ -2,7 +2,6 @@ package ops
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -51,15 +50,18 @@ type OrphanBackfillResult struct {
 	RemovedEdges     int                     `json:"removed_edges"`
 }
 
-// RunOrphanNodeBackfill scans the nodes of every organization. The scan finds
-// nodes of a type that lists CanLiveUnder types without a child_of edge to
-// another existing node. Such an orphan exists because deletion of its parent
-// occurred before the cascading delete existed. The scan refuses nodes with
-// multiple child_of targets when a target exists in the organization.
-// Unless dryRun is true, the backfill deletes each
-// orphan with its hierarchy descendants. Each removed edge writes one
+// RunOrphanNodeBackfill scans the nodes of every organization.
+//
+// The scan finds nodes of a type that lists CanLiveUnder types without a
+// child_of edge to another existing node. Such an orphan exists because
+// deletion of its parent occurred before the cascading delete existed. The
+// scan refuses nodes with multiple child_of targets when a target exists in
+// the organization. Unless dryRun is true, the backfill deletes each orphan
+// with its hierarchy descendants. Each removed edge writes one
 // relationship.remove ledger event, and each deleted node writes one
 // node.delete ledger event, with the operator on ctx as the actor.
+//
+//	false
 func RunOrphanNodeBackfill(
 	ctx context.Context,
 	scanner OrphanScanStore,
@@ -123,9 +125,9 @@ func RunOrphanNodeBackfill(
 	return result, nil
 }
 
-// applyOrphanBackfill removes the extra parent edges in result, deletes the orphans, and
-// stores the counts in result. Each change event uses the actor and operation ID from ctx
-// and orphanBackfillTool as its tool name.
+// applyOrphanBackfill removes the extra parent edges in result, deletes the
+// orphans, and stores the counts in result. Each change event uses the
+// actor and operation ID from ctx and orphanBackfillTool as its tool name.
 func applyOrphanBackfill(
 	ctx context.Context,
 	remover ParentEdgeRemover,
@@ -135,7 +137,7 @@ func applyOrphanBackfill(
 ) error {
 	principal, ok := audit.OperatorPrincipalFromContext(ctx)
 	if !ok {
-		err := errors.New("apply the orphan backfill: the operator principal is missing")
+		err := errApplyTheOrphanBackfillTheOperatorPrincipalIs
 		slog.ErrorContext(ctx, "orphan_nodes.apply_failed", slog.String("err", err.Error()))
 
 		return err
@@ -144,6 +146,7 @@ func applyOrphanBackfill(
 	writeContext, err := audit.WithMutationTool(ctx, orphanBackfillTool)
 	if err != nil {
 		slog.ErrorContext(ctx, "orphan_nodes.apply_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("apply the orphan backfill: %w", err)
 	}
 

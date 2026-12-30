@@ -16,13 +16,7 @@ type fdbVersionBound struct {
 // It accepts a positive decimal version before the first parenthesis.
 // Invalid or missing bounds return an error without emitting logs.
 //
-// For example:
-//
-//	bound := fdbVersionBound{label: fdbDescribeMinLabel}
-//	if err := bound.UnmarshalText([]byte("MinRestorableVersion: 123")); err != nil {
-//		return err
-//	}
-//	fmt.Println(bound.value) // 123
+//	"MinRestorableVersion: 123"
 func (bound *fdbVersionBound) UnmarshalText(text []byte) error {
 	for line := range strings.SplitSeq(string(text), "\n") {
 		value, found := strings.CutPrefix(strings.TrimSpace(line), bound.label)

@@ -45,14 +45,19 @@ type Graph struct {
 	auditReads    *auditReadRecovery
 }
 
-// BuildGraph opens the configured datastores and assembles the node service,
-// MCP handler, and auth middleware. The auth middleware and the MCP handler
-// record events with the audit recorder of this graph. On failure it releases
-// anything it already opened and returns the error.
+// BuildGraph opens the configured datastores and assembles the node
+// service, MCP handler, and auth middleware.
+//
+// The auth middleware and the MCP handler record events with the audit
+// recorder of this graph. On failure it releases anything it already opened
+// and returns the error.
+//
+//	&Graph{}
 func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	accounts, err := buildAccounts(ctx, cfg)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.sql_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("runtime: open accounts: %w", err)
 	}
 
@@ -85,12 +90,14 @@ func BuildGraph(ctx context.Context, cfg *config.Config) (*Graph, error) {
 	nodeSvc, err := buildNodeService(ctx, fdbStores, orgMembers)
 	if err != nil {
 		accounts.close()
+
 		return nil, err
 	}
 
 	auditRuntimeDeps, err := buildAuditRuntime(ctx, fdbStores.OpsOutbox)
 	if err != nil {
 		accounts.close()
+
 		return nil, err
 	}
 
@@ -168,6 +175,7 @@ func buildNodeService(
 	)
 	if err != nil {
 		slog.ErrorContext(ctx, "server.node_service_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("runtime: node service: %w", err)
 	}
 

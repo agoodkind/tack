@@ -39,15 +39,13 @@ func buildSearchWorkers(
 	return workers, nil
 }
 
-// StartSearchWorkers starts one durable indexing loop per configured worker.
+// StartSearchWorkers starts one durable indexing loop per configured
+// worker.
 //
 // Every loop stops when ctx ends or CloseContext runs. A repeated call does
 // not start another set of workers.
 //
-// For example:
-//
-//	graph.StartSearchWorkers(ctx)
-//	// Effect: search indexing and retention loops run until ctx ends.
+//	"search.worker.started"
 func (g *Graph) StartSearchWorkers(ctx context.Context) {
 	if len(g.search.workers) == 0 || g.searchStarted {
 		return

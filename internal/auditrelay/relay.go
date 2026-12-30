@@ -34,15 +34,15 @@ type Config struct {
 	BatchSize int
 	// LeaseDuration sets the FoundationDB relay lease duration. OpenTiDB uses
 	// DefaultLeaseDuration when the value is not positive.
-	LeaseDuration time.Duration `exhaustruct:"optional"`
+	LeaseDuration time.Duration //exhaustruct:optional
 	// AfterProduce runs after each broker acknowledgment when set. An error stops
 	// the batch before the relay deletes the current TiDB row or clears the
 	// current FoundationDB batch. Production does not set this test callback.
-	AfterProduce func(ctx context.Context, eventID uuid.UUID) error `exhaustruct:"optional"`
+	AfterProduce func(ctx context.Context, eventID uuid.UUID) error //exhaustruct:optional
 	// AfterLeaseAcquired runs when the relay acquires the FoundationDB relay
 	// lease after a poll in which it did not hold the lease. Production does not
 	// set this test callback.
-	AfterLeaseAcquired func(ctx context.Context) `exhaustruct:"optional"`
+	AfterLeaseAcquired func(ctx context.Context) //exhaustruct:optional
 }
 
 // DefaultLeaseDuration sets the FoundationDB relay lease duration when

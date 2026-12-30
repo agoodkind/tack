@@ -99,6 +99,7 @@ func TestRunAuditedMutationRecordsAttempt(t *testing.T) {
 					nil,
 					func(context.Context) error {
 						runCount++
+
 						return nil
 					},
 				)
@@ -143,6 +144,7 @@ func TestRunAuditedMutationIntentFailureNeverRuns(t *testing.T) {
 		nil,
 		func(context.Context) error {
 			runCount++
+
 			return nil
 		},
 	)
@@ -173,6 +175,7 @@ func TestRunAuditedAtomicIsRejectedUntilSupported(t *testing.T) {
 		nil,
 		func(context.Context) error {
 			runCount++
+
 			return nil
 		},
 	)

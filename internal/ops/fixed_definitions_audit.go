@@ -9,9 +9,9 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-// stageFixedDefinitionAudit reads the operation from ctx with audit.RequireMutationContext.
-// It sets the operation's tool name to fixedDefinitionsCommand and returns a context
-// with that operation.
+// stageFixedDefinitionAudit reads the operation from ctx with
+// audit.RequireMutationContext. It sets the operation's tool name to
+// fixedDefinitionsCommand and returns a context with that operation.
 func stageFixedDefinitionAudit(
 	ctx context.Context,
 	_ *node.PropertyDef,

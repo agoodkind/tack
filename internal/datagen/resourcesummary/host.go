@@ -54,11 +54,15 @@ type HostSummary struct {
 	GuestWriteMiB    float64
 }
 
-// SummarizeHost reads a sampler JSON Lines file and summarizes the samples inside window
-// for the host and for the guest with guestID. It counts and skips samples that carry an
-// error. It returns an error that identifies the sample time when a sample inside window
-// omits a required measurement, has an invalid pressure or load value, or has a cumulative
+// SummarizeHost reads a sampler JSON Lines file and summarizes the samples
+// inside window for the host and for the guest with guestID.
+//
+// It counts and skips samples that carry an error. It returns an error that
+// identifies the sample time when a sample inside window omits a required
+// measurement, has an invalid pressure or load value, or has a cumulative
 // counter that decreased.
+//
+//	HostSummary{Samples: 12, FailedSamples: 1}
 func SummarizeHost(
 	ctx context.Context,
 	path string,

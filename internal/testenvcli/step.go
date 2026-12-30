@@ -22,10 +22,7 @@ type cliStep struct {
 //
 // The command does not track helper stack frames.
 //
-// Engine helpers invoke Helper before provisioning:
-//
-//	step.Helper()
-//	// Effect: marks the caller as a test helper without changing step state.
+//	cliStep{}
 func (step *cliStep) Helper() {}
 
 // Context returns a background context.
@@ -33,10 +30,7 @@ func (step *cliStep) Helper() {}
 // The tool runs one step per process. An interrupt ends the process rather
 // than canceling its context.
 //
-// Engine helpers obtain the step context before provisioning:
-//
-//	ctx := step.Context()
-//	fmt.Println(ctx.Err()) // <nil>
+//	"context.Background"
 func (step *cliStep) Context() context.Context { return context.Background() }
 
 // Output returns stderr for helper failure messages.
@@ -44,10 +38,7 @@ func (step *cliStep) Context() context.Context { return context.Background() }
 // Engine helpers write their failure reasons to this stream before ending
 // the step. The command keeps those reasons separate from stdout results.
 //
-// The failure handler obtains the stream before writing:
-//
-//	output := step.Output()
-//	_, _ = fmt.Fprintln(output, "testenv: startup failed")
+//	"testenv: startup failed"
 func (step *cliStep) Output() io.Writer { return os.Stderr }
 
 // FailNow marks the step failed and ends its goroutine.
@@ -55,10 +46,7 @@ func (step *cliStep) Output() io.Writer { return os.Stderr }
 // The dispatcher observes the failure after the goroutine ends and releases
 // its engines before returning a nonzero status.
 //
-// Engine helpers end a failed step with:
-//
-//	step.FailNow()
-//	// Effect: marks the step failed and exits the step goroutine.
+//	1
 func (step *cliStep) FailNow() {
 	step.failed.Store(true)
 	runtime.Goexit()
@@ -66,13 +54,11 @@ func (step *cliStep) FailNow() {
 
 // SkipNow ends the step without failing it.
 //
-// Helpers do not request skipping because the tool does not run with -short.
-// The method implements the testenv.T contract without marking a failure.
+// Helpers do not request skipping because the tool does not run with
+// -short. The method implements the testenv.T contract without marking a
+// failure.
 //
-// A helper can end the step with:
-//
-//	step.SkipNow()
-//	// Effect: exits the step goroutine without marking a failure.
+//	0
 func (step *cliStep) SkipNow() { runtime.Goexit() }
 
 // fail writes err to stderr and fails the step.

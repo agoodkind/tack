@@ -15,7 +15,7 @@ import (
 
 // backupCommand builds commands for bucket and schedule initialization,
 // staleness checks, restore version lookup, and backup retention.
-func backupCommand(f *cli.Factory) *cobra.Command {
+func backupCommand(factory *cli.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "backup",
 		Short: "Manage production datastore backups",
@@ -24,7 +24,7 @@ func backupCommand(f *cli.Factory) *cobra.Command {
 	}
 	clispec.AttachRead(
 		cmd,
-		f,
+		factory,
 		singletonReadSpec(audit.VerbOpsBackup, "backup"),
 		emptyCommandInput,
 		func(context.Context) (audit.OperatorReadOutput, error) {
@@ -35,22 +35,22 @@ func backupCommand(f *cli.Factory) *cobra.Command {
 	)
 	cmd.AddCommand(
 		backupLeaf(
-			f,
+			factory,
 			"buckets-init",
 			"Idempotently create the SeaweedFS S3 backup bucket",
 			audit.VerbOpsBackupBucketsInit,
 			runBackupBucketsInitRecorded,
 		),
 		backupLeaf(
-			f,
+			factory,
 			"fdb-continuous-init",
 			"Start the FoundationDB continuous backup session (idempotent)",
 			audit.VerbOpsBackupFDBContinuousInit,
 			runBackupFDBContinuousInitRecorded,
 		),
-		backupStalenessCheckCommand(f),
-		backupFDBRestoreVersionCommand(f),
-		backupRetentionCommand(f),
+		backupStalenessCheckCommand(factory),
+		backupFDBRestoreVersionCommand(factory),
+		backupRetentionCommand(factory),
 	)
 	cmd.SetHelpCommand(backupHelpCommand())
 	cmd.InitDefaultHelpCmd()
@@ -59,7 +59,7 @@ func backupCommand(f *cli.Factory) *cobra.Command {
 }
 
 func backupLeaf(
-	f *cli.Factory,
+	factory *cli.Factory,
 	use string,
 	short string,
 	verb audit.Verb,
@@ -68,11 +68,11 @@ func backupLeaf(
 	cmd := &cobra.Command{Use: use, Short: short, Args: cobra.NoArgs}
 	clispec.AttachExternal(
 		cmd,
-		f,
+		factory,
 		backupSpec(verb, use),
 		emptyCommandInput,
 		func(ctx context.Context, steps audit.StepRecorder) (audit.OutcomeDetails, error) {
-			return run(ctx, f.Cfg, steps)
+			return run(ctx, factory.Cfg, steps)
 		},
 	)
 
@@ -81,7 +81,7 @@ func backupLeaf(
 
 // backupStalenessCheckCommand records the external check outcome before
 // returning a stale verdict error.
-func backupStalenessCheckCommand(f *cli.Factory) *cobra.Command {
+func backupStalenessCheckCommand(factory *cli.Factory) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "staleness-check",
 		Short: "Report how long ago each backup mechanism last succeeded, exiting nonzero past threshold",
@@ -90,13 +90,13 @@ func backupStalenessCheckCommand(f *cli.Factory) *cobra.Command {
 	spec := backupSpec(audit.VerbOpsBackupStalenessCheck, "staleness-check")
 	clispec.AttachExternalCheck(
 		cmd,
-		f,
+		factory,
 		spec,
 		emptyCommandInput,
 		func(ctx context.Context, steps audit.StepRecorder) (clispec.CheckOutcome, error) {
 			details, stale, err := runBackupStalenessCheckRecorded(
 				ctx,
-				f.Cfg,
+				factory.Cfg,
 				cmd.OutOrStdout(),
 				steps,
 			)
@@ -111,27 +111,36 @@ func backupStalenessCheckCommand(f *cli.Factory) *cobra.Command {
 // backupFDBRestoreVersionCommand converts a time to an FDB restore version
 // using only object storage. It does not require the source cluster, which may
 // be unavailable after a total loss (TACK-468).
-func backupFDBRestoreVersionCommand(f *cli.Factory) *cobra.Command {
-	var at string
+func backupFDBRestoreVersionCommand(factory *cli.Factory) *cobra.Command {
+	var timestamp string
 	cmd := &cobra.Command{
 		Use:   "restore-version",
 		Short: "Convert a moment into the FoundationDB version to restore to, from the object store alone",
 		Args:  cobra.NoArgs,
 	}
 	cmd.Flags().StringVar(
-		&at,
+		&timestamp,
 		"at",
 		"",
 		"the moment to restore to, as RFC 3339 (2026-08-30T01:07:23Z) or 2026/08/30.01:07:23+0000 (default: now)",
 	)
 	clispec.AttachAudit(
 		cmd,
-		f,
-		audit.Spec{Verb: string(audit.VerbOpsBackupFDBRestoreVersion), Reads: true},
+		factory,
+		audit.Spec{
+			Verb:                       string(audit.VerbOpsBackupFDBRestoreVersion),
+			Reads:                      true,
+			Mutates:                    false,
+			Atomic:                     false,
+			CreatesAuditInfrastructure: false,
+			Class:                      "",
+			Targets:                    nil,
+			SafeInput:                  nil,
+		},
 		func(ctx context.Context) error {
 			want := opsNow().UTC()
-			if at != "" {
-				parsed, err := parseFDBTargetTime(at)
+			if timestamp != "" {
+				parsed, err := parseFDBTargetTime(timestamp)
 				if err != nil {
 					return err
 				}
@@ -139,7 +148,7 @@ func backupFDBRestoreVersionCommand(f *cli.Factory) *cobra.Command {
 				want = parsed
 			}
 
-			return RunBackupFDBRestoreVersion(ctx, f.Cfg, want, cmd.OutOrStdout())
+			return RunBackupFDBRestoreVersion(ctx, factory.Cfg, want, cmd.OutOrStdout())
 		},
 	)
 
@@ -163,7 +172,7 @@ func backupHelpCommand() *cobra.Command {
 				}
 			}
 
-			return fmt.Errorf("unknown backup help topic %q", args[0])
+			return &opsError{message: fmt.Sprintf("unknown backup help topic %q", args[0])}
 		},
 	}
 }

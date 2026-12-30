@@ -38,15 +38,13 @@ const (
 	maxArguments    = 2
 )
 
-// Run dispatches one developer subcommand and returns its process exit code.
+// Run dispatches one developer subcommand and returns its process exit
+// code.
 //
-// It reads arguments after the executable name, preserves successful engines
-// for operator use, and releases failed steps.
+// It reads arguments after the executable name, preserves successful
+// engines for operator use, and releases failed steps.
 //
-// For example:
-//
-//	code := testenvcli.Run([]string{"testenv", "foundationdb"})
-//	os.Exit(code)
+//	[]string{"testenv", "foundationdb"}
 func Run(args []string) int {
 	return run(args[1:])
 }
@@ -56,10 +54,7 @@ func Run(args []string) int {
 // The entry point logs this message before exiting with a nonzero status.
 // The message includes the numeric status without changing that status.
 //
-// For example:
-//
-//	message := testenvcli.ExitMessage(2)
-//	fmt.Println(message) // "exit status 2"
+//	exit status 2
 func ExitMessage(code int) string {
 	return "exit status " + strconv.Itoa(code)
 }

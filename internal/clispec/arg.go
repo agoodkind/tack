@@ -8,6 +8,10 @@ type Arg[OperationInput Input] struct {
 }
 
 // StringArg defines a required positional string argument.
+//
+// Usage text encloses the argument name in angle brackets.
+//
+//	"project"
 func StringArg[OperationInput Input](
 	name string,
 	description string,

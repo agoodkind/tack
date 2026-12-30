@@ -39,6 +39,10 @@ type Status struct {
 }
 
 // Highest returns the highest embedded migration version.
+//
+// An empty migration list returns zero.
+//
+//	12
 func (s Status) Highest() int64 {
 	if len(s.Available) == 0 {
 		return 0
@@ -48,6 +52,14 @@ func (s Status) Highest() int64 {
 }
 
 // Summary returns the migration state as short text lines.
+//
+// The summary includes the applied version and any pending migrations.
+//
+//	migration table: present
+//	applied version: 12
+//	highest embedded version: 12
+//	pending: none
+//	image commit: abc123
 func (s Status) Summary() string {
 	table := "absent"
 	if s.MigrationTablePresent {
@@ -74,12 +86,17 @@ func (s Status) Summary() string {
 	)
 }
 
-// Available returns the embedded migrations in version order with the SHA-256
-// hash of each file's contents.
+// Available returns the embedded migrations in version order with the
+// SHA-256 hash of each file's contents.
+//
+// Callers can compare the recorded hash with the embedded file.
+//
+//	[]Migration{}
 func Available(ctx context.Context, migrationsFS fs.FS) ([]Migration, error) {
 	names, err := fs.Glob(migrationsFS, migrationGlob)
 	if err != nil {
 		slog.ErrorContext(ctx, "schemastatus.list_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("list the embedded migrations %s: %w", migrationGlob, err)
 	}
 

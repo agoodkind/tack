@@ -21,6 +21,11 @@ const (
 var productionAddress = netip.MustParseAddr(productionIPv6)
 
 // ValidateTarget requires an explicit QA or local write marker.
+//
+// The marker selects a permitted environment. The endpoint checks still
+// reject production targets.
+//
+//	"TACK_DATAGEN_ALLOW_TARGET=qa"
 func ValidateTarget(cfg *config.Config) error {
 	if cfg == nil {
 		return fmt.Errorf("qa datagen: configuration is required")

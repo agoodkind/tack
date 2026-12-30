@@ -39,9 +39,12 @@ type RepairFixture struct {
 
 // SeedRepairFixture creates a datagen organization with a fresh UUIDv7 ID,
 // seeds its default node types and property definitions, and creates its
-// graph and legacy records as actorID. It writes only in that organization.
-// It returns the IDs it created before the first error together with that
-// error.
+// graph and legacy records as actorID.
+//
+// It writes only in that organization. It returns the IDs it created before
+// the first error together with that error.
+//
+//	RepairFixture{OrgID: organizationID, ProjectID: projectID}
 func SeedRepairFixture(
 	ctx context.Context,
 	stores *fdbadapter.Stores,

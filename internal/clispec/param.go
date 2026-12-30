@@ -13,18 +13,22 @@ type Param[OperationInput Input] struct {
 	Kind        paramKind
 	Flag        string
 	Description string
-	Required    bool `exhaustruct:"optional"`
+	Required    bool //exhaustruct:optional
 
-	DefaultStr  string `exhaustruct:"optional"`
-	DefaultInt  int    `exhaustruct:"optional"`
-	DefaultBool bool   `exhaustruct:"optional"`
+	DefaultStr  string //exhaustruct:optional
+	DefaultInt  int    //exhaustruct:optional
+	DefaultBool bool   //exhaustruct:optional
 
-	bindString func(*OperationInput, string) `exhaustruct:"optional"`
-	bindInt    func(*OperationInput, int)    `exhaustruct:"optional"`
-	bindBool   func(*OperationInput, bool)   `exhaustruct:"optional"`
+	bindString func(*OperationInput, string) //exhaustruct:optional
+	bindInt    func(*OperationInput, int)    //exhaustruct:optional
+	bindBool   func(*OperationInput, bool)   //exhaustruct:optional
 }
 
 // StringParam defines a free-text flag.
+//
+// Callers can supply a default and require an explicit value.
+//
+//	"project"
 func StringParam[OperationInput Input](
 	flag string,
 	description string,
@@ -47,6 +51,10 @@ func StringParam[OperationInput Input](
 }
 
 // IntParam defines a whole-number flag.
+//
+// Omitting the flag selects the integer default.
+//
+//	25
 func IntParam[OperationInput Input](
 	flag string,
 	description string,
@@ -68,6 +76,10 @@ func IntParam[OperationInput Input](
 }
 
 // BoolParam defines a boolean flag.
+//
+// Callers choose whether the option starts enabled or disabled.
+//
+//	true
 func BoolParam[OperationInput Input](
 	flag string,
 	description string,

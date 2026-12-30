@@ -8,7 +8,13 @@ import (
 
 const maxEdgeCaseNameLength = 255
 
-// InjectEdgeCases deterministically adds boundary values to generated properties.
+// InjectEdgeCases deterministically adds boundary values to generated
+// properties.
+//
+// Index zero sets an empty string and a zero number on the supplied
+// property map.
+//
+//	{"qa_text":"","qa_number":0}
 func InjectEdgeCases(
 	index int,
 	name string,

@@ -113,6 +113,7 @@ func TestHealthzHangingProbeReturnsWithinSharedDeadline(t *testing.T) {
 	h := newHealthHandler(map[string]func(context.Context) error{
 		"fdb": func(ctx context.Context) error {
 			<-ctx.Done()
+
 			return ctx.Err()
 		},
 	})
@@ -181,6 +182,7 @@ func clearRecorderPrefix(t *testing.T, clusterFile string, prefix []byte) {
 	database, err := fdbadapter.Open(clusterFile, recorderTransactionTimeout)
 	if err != nil {
 		t.Logf("cleanup could not open FoundationDB: %v", err)
+
 		return
 	}
 

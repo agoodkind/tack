@@ -25,10 +25,14 @@ func (InputMarker) isClispecInput() {}
 // Otherwise, the renderer replaces underscores in Canonical with hyphens.
 type Name struct {
 	Canonical   string
-	CLIOverride string `exhaustruct:"optional"`
+	CLIOverride string //exhaustruct:optional
 }
 
 // CLI returns the terminal command word.
+//
+// CLI replaces underscores with hyphens unless CLIOverride supplies a name.
+//
+//	"verify"
 func (n Name) CLI() string {
 	if n.CLIOverride != "" {
 		return n.CLIOverride
@@ -42,8 +46,8 @@ func (n Name) CLI() string {
 type Group struct {
 	Use    string
 	Short  string
-	Long   string `exhaustruct:"optional"`
-	Parent *Group `exhaustruct:"optional"`
+	Long   string //exhaustruct:optional
+	Parent *Group //exhaustruct:optional
 }
 
 // Operation defines a command with typed input. Args and Params assign values
@@ -56,20 +60,20 @@ type Operation[OperationInput Input] struct {
 	// and removal date for a backfill. Backfill commands use the once- prefix
 	// under a backfill group. The build fails after the removal date.
 	Lifetime Lifetime
-	Group    *Group     `exhaustruct:"optional"`
-	Audit    audit.Spec `exhaustruct:"optional"`
-	Aliases  []string   `exhaustruct:"optional"`
-	Hidden   bool       `exhaustruct:"optional"`
+	Group    *Group     //exhaustruct:optional
+	Audit    audit.Spec //exhaustruct:optional
+	Aliases  []string   //exhaustruct:optional
+	Hidden   bool       //exhaustruct:optional
 	Short    string
-	Long     string                  `exhaustruct:"optional"`
-	Examples []string                `exhaustruct:"optional"`
-	Args     []Arg[OperationInput]   `exhaustruct:"optional"`
-	Params   []Param[OperationInput] `exhaustruct:"optional"`
+	Long     string                  //exhaustruct:optional
+	Examples []string                //exhaustruct:optional
+	Args     []Arg[OperationInput]   //exhaustruct:optional
+	Params   []Param[OperationInput] //exhaustruct:optional
 	New      func() OperationInput
 	// DryRun reports planned work after the shared audit check validates the
 	// operator identity. It must not write state. The check records each dry
 	// run as an operator read before printing the preview.
-	DryRun func(ctx context.Context, in OperationInput, sink ResultSink) error `exhaustruct:"optional"`
+	DryRun func(ctx context.Context, in OperationInput, sink ResultSink) error //exhaustruct:optional
 	Run    func(ctx context.Context, in OperationInput, sink ResultSink) error
 }
 
@@ -96,16 +100,28 @@ type HandwrittenCommand struct {
 }
 
 // NewRegistry returns an empty registry.
+//
+// Callers add operations before rendering the command tree.
+//
+//	&Registry{}
 func NewRegistry() *Registry {
 	return &Registry{ops: nil, handwritten: nil}
 }
 
 // Register adds one operation.
+//
+// RenderCobra uses the operation definition to build a command.
+//
+//	"inspect"
 func Register[OperationInput Input](r *Registry, op Operation[OperationInput]) {
 	r.ops = append(r.ops, op)
 }
 
 // AddHandwritten adds one handwritten command constructor.
+//
+// RenderCobra calls the constructor when building the command tree.
+//
+//	HandwrittenCommand{}
 func (r *Registry) AddHandwritten(h HandwrittenCommand) {
 	r.handwritten = append(r.handwritten, h)
 }

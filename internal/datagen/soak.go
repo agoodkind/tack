@@ -54,6 +54,10 @@ type Soak struct {
 }
 
 // RunSoak prepares a corpus and runs until a configured stop condition.
+//
+// The options can bound a run by operation count and request rate.
+//
+//	SoakOptions{MaxOps: 100, Rate: 3, Scale: "small"}
 func RunSoak(
 	scheduleContext context.Context,
 	callContext context.Context,
@@ -137,7 +141,13 @@ func soakContextError(ctx context.Context, step string) error {
 	return nil
 }
 
-// Run executes scheduled operations and returns after calls already in flight finish.
+// Run executes scheduled operations and returns after calls already in
+// flight finish.
+//
+// A stop condition ends scheduling while active requests finish and
+// contribute to the summary.
+//
+//	SoakSummary{Operations: 100}
 func (s *Soak) Run(
 	scheduleContext context.Context,
 	callContext context.Context,

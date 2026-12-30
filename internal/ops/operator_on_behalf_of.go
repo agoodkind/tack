@@ -2,7 +2,6 @@ package ops
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 
 	"github.com/google/uuid"
@@ -17,9 +16,7 @@ func requireAccountableOperator(ctx context.Context, principal audit.OperatorPri
 		return nil
 	}
 
-	err := errors.New(
-		"act-as by --operator-service requires --operator-id and --operator-email for the accountable operator",
-	)
+	err := errMissingAccountableOperator
 	slog.ErrorContext(
 		ctx,
 		"act_as.accountable_operator_missing",
@@ -44,6 +41,10 @@ func userRowProvenance(
 		OperatorEmail: principal.Email,
 		GrantID:       grantID,
 		Reason:        reason,
+
+		AgentName:      "",
+		AgentID:        uuid.UUID{},
+		AgentSessionID: "",
 	}
 	if principal.OnBehalfOf == nil {
 		return provenance

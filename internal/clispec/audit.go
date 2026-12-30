@@ -2,7 +2,6 @@ package clispec
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 
@@ -11,8 +10,12 @@ import (
 	"goodkind.io/tack/core/audit"
 )
 
-// RunAudited records an operator command before running it. A command that
-// creates the audit infrastructure records after it establishes a missing outbox.
+// RunAudited records an operator command before running it.
+//
+// A command that creates the audit infrastructure records after it
+// establishes a missing outbox.
+//
+//	audit.Spec{Verb: "audit.export"}
 func RunAudited(
 	ctx context.Context,
 	output io.Writer,
@@ -51,11 +54,7 @@ func runAudited(
 	}
 
 	if source == nil {
-		return loggedAuditError(
-			ctx,
-			"resolve operator",
-			errors.New("operator identity source is nil"),
-		)
+		return loggedAuditError(ctx, "resolve operator", errOperatorIdentitySourceIsNil)
 	}
 
 	principal, err := source.Resolve(ctx)
@@ -75,7 +74,7 @@ func runAudited(
 
 	runContext := audit.WithOperatorPrincipal(audit.WithOpID(ctx, opID), principal)
 	if outbox == nil {
-		return loggedAuditError(ctx, "record audit event", errors.New("audit outbox is nil"))
+		return loggedAuditError(ctx, "record audit event", errAuditOutboxIsNil)
 	}
 
 	if spec.Reads {
@@ -107,7 +106,7 @@ func runAudited(
 
 func validateAuditSpec(spec audit.Spec) error {
 	if spec.Verb == "" {
-		return errors.New("audit spec must declare a verb")
+		return errAuditSpecMustDeclareAVerb
 	}
 
 	if spec.Atomic {
@@ -116,15 +115,27 @@ func validateAuditSpec(spec audit.Spec) error {
 		// first such command; until then declaring Atomic fails loudly rather
 		// than falling through to the outbox path and quietly losing the
 		// guarantee the flag promises.
-		return fmt.Errorf("audit spec %q declares Atomic, which is not supported yet", spec.Verb)
+		return &clispecError{
+			message: fmt.Sprintf(
+				"audit spec %q declares Atomic, which is not supported yet",
+				spec.Verb,
+			),
+		}
 	}
 
 	if spec.Mutates == spec.Reads {
-		return fmt.Errorf("audit spec %q must mark exactly one command class", spec.Verb)
+		return &clispecError{
+			message: fmt.Sprintf("audit spec %q must mark exactly one command class", spec.Verb),
+		}
 	}
 
 	if spec.CreatesAuditInfrastructure && spec.Reads {
-		return fmt.Errorf("audit spec %q cannot create audit infrastructure for a read", spec.Verb)
+		return &clispecError{
+			message: fmt.Sprintf(
+				"audit spec %q cannot create audit infrastructure for a read",
+				spec.Verb,
+			),
+		}
 	}
 
 	return nil

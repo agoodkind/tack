@@ -27,6 +27,10 @@ type Scale struct {
 }
 
 // ParseScale returns the count plan for a named generator scale.
+//
+// The small scale creates one organization with one project and six issues.
+//
+//	Scale{Name: "small", OrgCount: 1, IssuesPerProject: 6}
 func ParseScale(name string) (Scale, error) {
 	switch scaleName(name) {
 	case scaleSmall:

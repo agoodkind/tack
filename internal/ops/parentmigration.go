@@ -25,13 +25,7 @@ type ParentRelationshipBackfillResult struct {
 // definitions after processing nodes. Writers must remain stopped until
 // migration finishes and the relationship-only application starts.
 //
-// A dry run reports proposed changes without modifying data:
-//
-//	result, err := RunParentRelationshipBackfill(ctx, nodes, definitions, true)
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(result.Changed, result.RelationshipsAdded)
+//	2 2
 func RunParentRelationshipBackfill(
 	ctx context.Context,
 	nodes *fdbadapter.NodeStore,

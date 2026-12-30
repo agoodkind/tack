@@ -13,9 +13,9 @@ import (
 // records in its change event.
 const searchProjectionTool = "ops.backfill.once-search-projections"
 
-// stageProjectionAudit reads the operation from ctx with audit.RequireMutationContext.
-// It sets the operation's tool name to searchProjectionTool and returns a context
-// with that operation.
+// stageProjectionAudit reads the operation from ctx with
+// audit.RequireMutationContext. It sets the operation's tool name to
+// searchProjectionTool and returns a context with that operation.
 func stageProjectionAudit(
 	ctx context.Context,
 	definition *node.PropertyDef,

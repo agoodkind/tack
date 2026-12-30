@@ -30,6 +30,8 @@ func externalTarget(reference string) audit.Target {
 		ID:           uuid.Nil,
 		SourceID:     uuid.Nil,
 		TargetID:     uuid.Nil,
+
+		OwnerID: uuid.UUID{},
 	}
 }
 
@@ -73,6 +75,7 @@ func recordedStep(
 
 	if err := steps.FinishStep(ctx, audit.FinishedStep(step, details, nil)); err != nil {
 		slog.ErrorContext(ctx, "ops.step_record_failed", slog.String("err", err.Error()))
+
 		return details, errors.Join(effectErr, fmt.Errorf("record the step result: %w", err))
 	}
 
@@ -90,6 +93,7 @@ func encodeEvidence[Evidence stepEvidence](
 	encoded, err := json.Marshal(evidence)
 	if err != nil {
 		slog.ErrorContext(ctx, "ops.evidence_encode_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("encode step evidence: %w", err)
 	}
 
