@@ -10,10 +10,10 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/test/integration"
 )
 

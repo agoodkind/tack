@@ -1,7 +1,7 @@
 package tools
 
 import (
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // listPageReserveBytes is the part of maxSuccessTextBytes kept for the page

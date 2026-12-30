@@ -9,11 +9,11 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain/node"
 	"goodkind.io/tack/internal/testenv"
 )
 

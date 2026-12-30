@@ -8,7 +8,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 const (

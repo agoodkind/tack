@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/runtime"
 )
 

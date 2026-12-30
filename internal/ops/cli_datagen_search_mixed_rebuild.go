@@ -11,7 +11,7 @@ import (
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/datagen"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 var (

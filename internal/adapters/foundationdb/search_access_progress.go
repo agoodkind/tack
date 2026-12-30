@@ -7,10 +7,10 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/searchaccess"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // BeginAccess records the compiled access of one access work item before any page update.

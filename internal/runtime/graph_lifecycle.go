@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 func (g *Graph) pingSQL(ctx context.Context) error {

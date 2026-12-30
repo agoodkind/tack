@@ -8,10 +8,10 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/testenv"
 )
 

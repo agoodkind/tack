@@ -7,10 +7,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/searchaccess"
 	"goodkind.io/tack/internal/testenv"
 )
 

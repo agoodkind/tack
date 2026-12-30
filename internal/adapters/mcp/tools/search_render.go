@@ -6,8 +6,8 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 )
 
 // searchResultViews reads all ranked results with one NodeReader.GetBatch call.

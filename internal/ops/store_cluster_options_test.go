@@ -5,7 +5,7 @@ import (
 	"slices"
 	"testing"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // storeClusterDirectoryVariable is the setting the one-shot's bind follows.

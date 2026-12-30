@@ -15,7 +15,7 @@ import (
 	"github.com/moby/moby/api/pkg/stdcopy"
 	"github.com/moby/moby/client"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/testenv"
 )
 

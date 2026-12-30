@@ -11,12 +11,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/domain/user"
 	"goodkind.io/tack/internal/testenv"
 )
 

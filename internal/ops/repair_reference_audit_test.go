@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/response"
 	"goodkind.io/tack/internal/testenv"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
 )

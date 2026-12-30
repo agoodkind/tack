@@ -7,9 +7,9 @@ import (
 	"strconv"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain/node"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/domain/node"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Register verifies one page against the claim and the stored checkpoint and records its

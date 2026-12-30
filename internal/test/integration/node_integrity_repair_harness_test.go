@@ -13,13 +13,13 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/spf13/cobra"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/response"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/config"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/response"
 	"goodkind.io/tack/internal/testenv"
 )
 

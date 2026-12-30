@@ -6,8 +6,8 @@ import (
 	"encoding/json"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // CheckParentMigrationViews validates one bounded page of legacy read views.

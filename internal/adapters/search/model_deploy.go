@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 const (

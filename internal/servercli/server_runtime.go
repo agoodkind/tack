@@ -13,10 +13,10 @@ import (
 
 	"go.opentelemetry.io/otel"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
+	"goodkind.io/tack/core/version"
 	appruntime "goodkind.io/tack/internal/runtime"
-	"goodkind.io/tack/internal/telemetry"
-	"goodkind.io/tack/internal/version"
 )
 
 const serverTimeout = 10 * time.Second

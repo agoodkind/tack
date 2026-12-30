@@ -12,7 +12,7 @@ import (
 	"net"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // clusterNodeCommonName is the subject of every member certificate. The

@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/service"
 )
 
 func MCPHandler(harness *MCPHarness) http.Handler {

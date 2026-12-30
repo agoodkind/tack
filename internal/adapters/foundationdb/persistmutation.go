@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // checkMutationSchema reads the node type schema inside the transaction.

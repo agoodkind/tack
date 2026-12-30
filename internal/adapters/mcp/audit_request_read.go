@@ -8,9 +8,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // refusalWriteTimeout bounds the write after an access denial.

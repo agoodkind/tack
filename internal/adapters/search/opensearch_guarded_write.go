@@ -6,8 +6,8 @@ import (
 	"fmt"
 	"log/slog"
 
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // maxGuardedAttempts bounds the reads of one guarded write. Each attempt

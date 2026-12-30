@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/token"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/token"
 )
 
 // tokenOrgsStore returns a token and its user's org set in one read and

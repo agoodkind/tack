@@ -9,10 +9,10 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auditintent"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // maxSubtreeDeleteJobPage bounds the job records one SubtreeDeletes call reads.

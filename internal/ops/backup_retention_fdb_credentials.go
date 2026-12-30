@@ -6,7 +6,7 @@ import (
 	"net/url"
 	"strings"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 const retentionFDBAccountFileName = "fdb-blob-credentials.json"

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/domain/org"
+	"goodkind.io/tack/core/domain/org"
 )
 
 // memberAdder requires AddMember to write the membership change and its audit

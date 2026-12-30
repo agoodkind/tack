@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // storedDeputyBackupStalenessConfig configures a deputy with an audit ledger

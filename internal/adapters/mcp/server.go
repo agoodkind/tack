@@ -12,14 +12,14 @@ import (
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 const serverCacheTTL = 60 * time.Second

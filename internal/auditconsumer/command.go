@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // Execute loads settings and runs the audit-consumer process.

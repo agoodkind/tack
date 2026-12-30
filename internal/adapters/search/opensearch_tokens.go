@@ -13,8 +13,8 @@ import (
 	"strconv"
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // modelPredictRequest asks ML Commons for the sparse token weights of one

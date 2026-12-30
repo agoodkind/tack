@@ -6,8 +6,8 @@ import (
 	"database/sql"
 	"testing"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/config"
 )
 
 // commandInput supplies command arguments and optional overrides for the server

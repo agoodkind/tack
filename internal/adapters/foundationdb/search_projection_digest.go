@@ -9,7 +9,7 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // searchProjectionFormat identifies the fields that each contribution

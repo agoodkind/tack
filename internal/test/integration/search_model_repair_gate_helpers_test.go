@@ -10,7 +10,7 @@ import (
 	"time"
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	appruntime "goodkind.io/tack/internal/runtime"
 )
 

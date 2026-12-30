@@ -1,7 +1,7 @@
 package foundationdb
 
 import (
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // sessionNotStartedError marks a session transaction that returned without an

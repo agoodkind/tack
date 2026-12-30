@@ -15,11 +15,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // backupAlarmLedger supplies operator rows with a closeable production reader.

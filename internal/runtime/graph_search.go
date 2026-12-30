@@ -6,12 +6,12 @@ import (
 	"log/slog"
 	"time"
 
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/core/telemetry"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	searchadapter "goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/service"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 // searchRuntime is the adapter, workers, and idle interval of the durable

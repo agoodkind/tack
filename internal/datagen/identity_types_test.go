@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 func TestPlanIdentitiesKeepsDataDeterministicWithoutMintingTokens(t *testing.T) {

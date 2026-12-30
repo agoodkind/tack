@@ -5,10 +5,10 @@ import (
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
 )
 
 // updateInput omits Properties on purpose. BindArguments cannot reliably

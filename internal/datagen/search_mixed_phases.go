@@ -7,8 +7,8 @@ import (
 	"strings"
 	"time"
 
-	"goodkind.io/tack/internal/clock"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	"goodkind.io/tack/core/clock"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // searchMixedBurstDivisor places the ingestion burst at one quarter of the measured window.

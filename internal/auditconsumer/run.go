@@ -8,8 +8,8 @@ import (
 	"os/signal"
 	"syscall"
 
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Run starts the consumer and relay and drains them after a signal.

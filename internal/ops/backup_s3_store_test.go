@@ -7,7 +7,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/testenv"
 )
 

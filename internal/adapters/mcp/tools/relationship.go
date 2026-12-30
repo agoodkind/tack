@@ -6,11 +6,11 @@ import (
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
-	"goodkind.io/tack/internal/auditintent"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/service"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // RegisterRelationship registers tack_add_relationship / tack_remove_relationship /

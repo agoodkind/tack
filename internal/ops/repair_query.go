@@ -3,10 +3,10 @@ package ops
 import (
 	"context"
 
+	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/domain/node"
 )
 
 func init() {

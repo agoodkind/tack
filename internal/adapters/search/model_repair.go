@@ -9,8 +9,8 @@ import (
 	"time"
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
-	searchdomain "goodkind.io/tack/internal/domain/search"
-	"goodkind.io/tack/internal/telemetry"
+	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // deployTaskType is the ML Commons task type of a model deploy.

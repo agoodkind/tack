@@ -14,11 +14,11 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/clock"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"

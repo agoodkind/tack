@@ -7,8 +7,8 @@ import (
 	"log/slog"
 	"strings"
 
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/config"
 )
 
 // Store commands run fdbcli and print the cluster's response for operator review.

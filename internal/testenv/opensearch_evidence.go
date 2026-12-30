@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/moby/moby/client"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 // OpenSearchResourceEvidence reads container state and cgroup memory from an

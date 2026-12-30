@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 const serveCommandName = "serve"

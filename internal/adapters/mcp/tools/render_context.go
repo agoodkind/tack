@@ -5,9 +5,9 @@ import (
 	"slices"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/user"
 )
 
 // renderCtx supplies per-call dependencies for resolving references in

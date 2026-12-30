@@ -12,8 +12,8 @@ import (
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 	"goodkind.io/tack/internal/adapters/search"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
 )
 
 // searchLoadPointInTimeInterval sets the time between point-in-time samples during a run.

@@ -5,8 +5,8 @@ import (
 	"strconv"
 	"strings"
 
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/domain/user"
 )
 
 // lineBreakReplacer replaces line breaks with spaces to prevent node text

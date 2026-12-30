@@ -5,8 +5,8 @@ import (
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/domain/user"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/domain/user"
 )
 
 // RegisterMembers registers tack_list_members.

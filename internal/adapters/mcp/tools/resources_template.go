@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"strings"
 
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain/node"
 )
 
 type gettingStartedTemplateData struct {

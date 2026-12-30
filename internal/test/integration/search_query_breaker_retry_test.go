@@ -10,7 +10,7 @@ import (
 	"time"
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
-	"goodkind.io/tack/internal/clock"
+	"goodkind.io/tack/core/clock"
 )
 
 const (

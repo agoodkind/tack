@@ -3,7 +3,7 @@ package ops
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/config"
 )
 
 // TestFDBBlobstoreURL checks the destination for an HTTP SeaweedFS endpoint

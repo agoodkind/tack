@@ -22,8 +22,8 @@ import (
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/testenv"
 )

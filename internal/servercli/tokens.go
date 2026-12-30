@@ -9,11 +9,11 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/adapters/accounts"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/telemetry"
 )
 
 func seedToken(

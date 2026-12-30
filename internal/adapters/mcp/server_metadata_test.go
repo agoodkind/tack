@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/auth"
-	"goodkind.io/tack/internal/domain/org"
 )
 
 // capturingMembers records the membership lookup context and returns an error

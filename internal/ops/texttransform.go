@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"strings"
 
-	"goodkind.io/tack/internal/domain/node"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
 )
 
 func planRenameField(

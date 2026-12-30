@@ -9,7 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // SpillTimeout limits one spill to twice the FoundationDB transaction

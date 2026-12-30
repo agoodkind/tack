@@ -8,8 +8,8 @@ import (
 	"log/slog"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/telemetry"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/telemetry"
 )
 
 // Append commits one audit event in a separate transaction under a

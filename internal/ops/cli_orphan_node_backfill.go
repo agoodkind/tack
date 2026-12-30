@@ -6,10 +6,10 @@ import (
 	"log/slog"
 	"time"
 
+	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/service"
 )
 
 type orphanNodeBackfillOutput struct {

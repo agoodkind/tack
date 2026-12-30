@@ -7,8 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/domain/user"
 )
 
 // UserRepo reads and creates Tack user accounts in TiDB.

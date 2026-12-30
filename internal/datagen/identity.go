@@ -9,12 +9,12 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/config"
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/org"
-	"goodkind.io/tack/internal/domain/user"
-	"goodkind.io/tack/internal/service"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/org"
+	"goodkind.io/tack/core/domain/user"
+	"goodkind.io/tack/core/service"
 )
 
 // PlanIdentities returns deterministic request identities without writing them.

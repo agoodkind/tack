@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
+	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/internal/audit"
-	searchdomain "goodkind.io/tack/internal/domain/search"
 )
 
 // rolloutStep verifies the rollout claim and stored state before applying step.

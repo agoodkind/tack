@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auditintent"
+	"goodkind.io/tack/core/auditintent"
 )
 
 // stagedIntents returns the FoundationDB outbox payloads that a node update

@@ -9,10 +9,10 @@ import (
 	"strings"
 	"time"
 
+	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/clock"
 )
 
 // repairRecordTimeout limits mandatory audit writes after a repair. Recording

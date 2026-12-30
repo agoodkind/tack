@@ -4,8 +4,8 @@ import (
 	"context"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func prepareReferenceProfile(

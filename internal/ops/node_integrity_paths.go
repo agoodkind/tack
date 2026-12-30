@@ -10,7 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
+	"goodkind.io/tack/core/domain"
 )
 
 // repairDirectory stores the resolved absolute path of the repair directory

@@ -5,8 +5,8 @@ import (
 	"strconv"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/clock"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
 )
 
 // hasNamed checks for a candidate with exactly the given Name. The seed

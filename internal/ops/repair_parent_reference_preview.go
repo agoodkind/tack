@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"goodkind.io/tack/internal/domain"
-	"goodkind.io/tack/internal/domain/node"
+	"goodkind.io/tack/core/domain"
+	"goodkind.io/tack/core/domain/node"
 )
 
 func previewRelationshipChanges(changes node.RelationshipChanges) []RepairRelationshipChange {

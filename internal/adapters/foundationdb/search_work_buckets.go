@@ -6,7 +6,7 @@ import (
 	"slices"
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
-	searchdomain "goodkind.io/tack/internal/domain/search"
+	searchdomain "goodkind.io/tack/core/domain/search"
 )
 
 // ClaimBucketChoices limits how many of the oldest pending buckets a claim
