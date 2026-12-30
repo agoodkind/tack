@@ -56,7 +56,7 @@ func (r *Resolver) ancestorOfType(
 	telemetry.L(ctx).InfoContext(
 		ctx,
 		"resolver.scope.ancestor_missing",
-		slog.String("node_id", start.ID.String()),
+		slog.String(nodeIDField, start.ID.String()),
 		slog.String("ancestor_type", level.TypeKey),
 		slog.String("err", err.Error()),
 	)

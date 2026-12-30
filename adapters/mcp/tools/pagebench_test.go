@@ -79,7 +79,11 @@ func BenchmarkRenderSearchPage25(b *testing.B) {
 		}
 
 		rc := newRenderCtxWithTypes(ctx, reader, nil, nil)
-		_ = renderSearchPage(rc, page, loaded, nil)
+		_, renderErr := renderSearchPage(rc, page, loaded, nil)
+		if renderErr != nil {
+			b.Fatal(renderErr)
+		}
+
 	}
 }
 

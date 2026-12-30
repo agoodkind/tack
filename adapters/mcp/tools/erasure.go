@@ -90,9 +90,8 @@ func deleteHandler(nodeType *node.Type, binding NodeTypeBinding) mcpserver.ToolH
 			return classifyError(ctx, err), nil
 		}
 
-		return successText(
-			renderDeletedNode(renderContext, existing, clock.Now().UTC(), result),
-			"",
-		), nil
+		body, renderErr := renderDeletedNode(renderContext, existing, clock.Now().UTC(), result)
+
+		return markdownResponse(ctx, body, "", renderErr), nil
 	}
 }

@@ -5,7 +5,9 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/google/uuid"
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
@@ -20,7 +22,12 @@ type MCPRequestMetadata struct {
 	SessionID string
 }
 
-// WithMCPRequestMetadata stores transport-level request identity in context.
+// WithMCPRequestMetadata stores transport-level request identity in
+// context.
+//
+// Tool handlers can read the request and session IDs from that context.
+//
+//	RequestID: "request-1"
 func WithMCPRequestMetadata(ctx context.Context, metadata MCPRequestMetadata) context.Context {
 	return context.WithValue(ctx, mcpRequestMetadataKey{}, metadata)
 }
@@ -40,14 +47,14 @@ type createIdempotencyInput struct {
 func createIdempotency(
 	ctx context.Context,
 	req mcpmcp.CallToolRequest,
-	in createIdempotencyInput,
-) (key string, fingerprint string, source string, err error) {
-	fingerprint, err = createFingerprint(in)
+	input createIdempotencyInput,
+) (string, string, string, error) {
+	fingerprint, err := createFingerprint(input)
 	if err != nil {
 		return "", "", "", err
 	}
 
-	if explicit := optionalString(in.Args, "idempotency_key"); explicit != "" {
+	if explicit := optionalString(input.Args, "idempotency_key"); explicit != "" {
 		return explicit, fingerprint, "explicit", nil
 	}
 
@@ -63,14 +70,14 @@ func createIdempotency(
 
 	return fmt.Sprintf(
 		"mcp:%s:%s:%s:%s",
-		in.UserID,
-		in.ToolName,
+		input.UserID,
+		input.ToolName,
 		sessionID,
 		operationID,
 	), fingerprint, "mcp", nil
 }
 
-func createFingerprint(in createIdempotencyInput) (string, error) {
+func createFingerprint(input createIdempotencyInput) (string, error) {
 	payload := struct {
 		ToolName       string                     `json:"tool_name"`
 		NodeTypeKey    string                     `json:"node_type_key"`
@@ -80,13 +87,13 @@ func createFingerprint(in createIdempotencyInput) (string, error) {
 		ScopeID        string                     `json:"scope_id"`
 		Props          map[string]json.RawMessage `json:"props"`
 	}{
-		ToolName:       in.ToolName,
-		NodeTypeKey:    in.NodeTypeKey,
-		EntryPointSlug: in.EntryPointSlug,
-		Name:           in.Name,
-		ParentID:       in.ParentID.String(),
-		ScopeID:        in.ScopeID.String(),
-		Props:          in.Props,
+		ToolName:       input.ToolName,
+		NodeTypeKey:    input.NodeTypeKey,
+		EntryPointSlug: input.EntryPointSlug,
+		Name:           input.Name,
+		ParentID:       input.ParentID.String(),
+		ScopeID:        input.ScopeID.String(),
+		Props:          input.Props,
 	}
 	if payload.Props == nil {
 		payload.Props = map[string]json.RawMessage{}
@@ -94,7 +101,10 @@ func createFingerprint(in createIdempotencyInput) (string, error) {
 
 	body, err := json.Marshal(payload)
 	if err != nil {
-		return "", fmt.Errorf("marshal idempotency fingerprint: %w", err)
+		failure := fmt.Errorf("marshal idempotency fingerprint: %w", err)
+		slog.Error("mcp.fingerprint_failed", slog.Any("err", errors.Unwrap(failure)))
+
+		return "", failure
 	}
 
 	sum := sha256.Sum256(body)
@@ -116,6 +126,7 @@ func operationIDFromMeta(req mcpmcp.CallToolRequest) string {
 
 func operationIDFromContext(ctx context.Context) string {
 	metadata, _ := MCPRequestMetadataFromContext(ctx)
+
 	return metadata.RequestID
 }
 

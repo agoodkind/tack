@@ -52,13 +52,17 @@ func readParent(
 }
 
 func (rc *renderCtx) parent(view *node.View) *node.View {
-	if rc == nil || rc.reader == nil {
+	if rc == nil || rc.readNode == nil {
 		return nil
 	}
 
-	parent, err := readParent(rc.ctx, rc.reader, view)
+	return rc.readParent(view)
+}
+
+func renderParent(ctx context.Context, reader node.Reader, view *node.View) *node.View {
+	parent, err := readParent(ctx, reader, view)
 	if err != nil {
-		slog.ErrorContext(rc.ctx, "node.parent_read_failed", slog.String("err", err.Error()))
+		slog.ErrorContext(ctx, "node.parent_read_failed", slog.String("err", err.Error()))
 	}
 
 	return parent

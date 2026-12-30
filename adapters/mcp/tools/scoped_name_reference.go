@@ -5,10 +5,10 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-// nodeNameReferenceProperty selects the node name in a scoped name reference
-// such as "TACK::Sprint 4". The renderer prints this reference for a node of a
-// scoped sequence type without a sequence value, and the typed get, update,
-// and delete tools resolve it.
+// nodeNameReferenceProperty selects the node name in a scoped name
+// reference such as "TACK::Sprint 4". The renderer prints this reference
+// for a node of a scoped sequence type without a sequence value, and the
+// typed get, update, and delete tools resolve it.
 const nodeNameReferenceProperty = "name"
 
 // scopedNameIdentifierFor returns "<parent reference>::<name>" for a node
@@ -29,7 +29,7 @@ func (rc *renderCtx) scopedNameIdentifierFor(view *node.View, nodeType *node.Typ
 
 	parentID := parent.ID
 
-	if scopeID := uuidProp(view, "scope_id"); scopeID != uuid.Nil && scopeID != parentID {
+	if scopeID := uuidProp(view, scopeIDField); scopeID != uuid.Nil && scopeID != parentID {
 		return ""
 	}
 
@@ -46,8 +46,8 @@ func (rc *renderCtx) scopedNameIdentifierFor(view *node.View, nodeType *node.Typ
 }
 
 // livesOneLevelUnderEntryPoint reports whether the first parent type of
-// nodeType lives directly under the entry point type. The scope chain of such
-// a type has one level.
+// nodeType lives directly under the entry point type. The scope chain of
+// such a type has one level.
 func (rc *renderCtx) livesOneLevelUnderEntryPoint(nodeType *node.Type) bool {
 	if len(nodeType.CanLiveUnder) == 0 {
 		return false

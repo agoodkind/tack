@@ -1,9 +1,10 @@
-// Package tools defines typed schemas and responses for MCP tools. It converts
-// these schemas to mark3labs/mcp-go's map[string]any representation when
-// registering tools. Other callers in the package use typed structs.
+// Package tools defines typed schemas and responses for MCP tools.
+// Registration converts each schema to the map format that mcp-go uses.
 package tools
 
 import (
+	"maps"
+
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 )
 
@@ -17,8 +18,8 @@ const (
 	schemaBoolean schemaType = "boolean"
 )
 
-// schemaField describes one field in a tool's input schema. Description and
-// Enum are optional. Enum is only meaningful for schemaString fields.
+// schemaField defines one field in a tool's input schema.
+// Only string fields support an enumeration of permitted values.
 type schemaField struct {
 	Name string
 	Type schemaType
@@ -39,18 +40,20 @@ type schema struct {
 // single bridge point between Tack's typed builder and the external map
 // shape mcp-go declares.
 func (s schema) toMCP() mcpmcp.ToolInputSchema {
-	props := make(map[string]any, len(s.Fields))
-	for _, f := range s.Fields {
-		spec := map[string]any{"type": string(f.Type)}
-		if f.Desc != "" {
-			spec["description"] = f.Desc
+	props := make(mcpmcp.Params, len(s.Fields))
+	for _, field := range s.Fields {
+		spec := make(mcpmcp.Params)
+		spec["type"] = string(field.Type)
+		if field.Desc != "" {
+			spec["description"] = field.Desc
 		}
 
-		if len(f.Enum) > 0 {
-			spec["enum"] = f.Enum
+		if len(field.Enum) > 0 {
+			spec["enum"] = field.Enum
 		}
 
-		props[f.Name] = spec
+		// The SDK expects each nested schema to use an unnamed map.
+		props[field.Name] = maps.Collect(maps.All(spec))
 	}
 
 	return mcpmcp.ToolInputSchema{

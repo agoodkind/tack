@@ -2,7 +2,6 @@ package tools
 
 import (
 	"context"
-	"fmt"
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
@@ -10,9 +9,10 @@ import (
 )
 
 // nodeTypeSummary is the per-NodeType payload returned by tack_describe_*.
-// Mirrors the small subset of NodeType the MCP layer needs for command names,
-// human names, features, and declared reference contracts without exposing the full NodeType struct, which
-// includes org-internal fields like ID.
+// Mirrors the small subset of NodeType the MCP layer needs for command
+// names, human names, features, and declared reference contracts without
+// exposing the full NodeType struct, which includes org-internal fields
+// like ID.
 type nodeTypeSummary struct {
 	Slug       string
 	PluralSlug string
@@ -26,20 +26,25 @@ type nodeTypeSummary struct {
 	ChildCountMore bool
 }
 
-// RegisterWorkspace registers tack_list_workspaces and tack_describe_workspace
+// RegisterWorkspace registers tack_list_workspaces and
+// tack_describe_workspace
 // using only generic primitives.
+//
+// The entry point determines the workspace tool names.
+//
+//	Tool: tack_list_workspaces
 func RegisterWorkspace(
-	s *mcpserver.MCPServer,
+	server *mcpserver.MCPServer,
 	reader node.Reader,
 	resolver *Resolver,
 	nodeTypes []*node.Type,
 ) {
-	registerWorkspaceList(s, reader, resolver)
+	registerWorkspaceList(server, reader, resolver)
 
 	registerTool(
-		s,
+		server,
 		mcpmcp.Tool{
-			Name:        fmt.Sprintf("tack_describe_%s", resolver.entryPointSlug),
+			Name:        "tack_describe_" + resolver.entryPointSlug,
 			Description: "Describes a workspace: its node types and a count of direct children per node type.",
 			InputSchema: schema{
 				Fields:   entryPointSchemaFields(resolver),
@@ -57,25 +62,25 @@ func RegisterWorkspace(
 				return recoverableError(resolver.entryPointRequiredMessage()), nil
 			}
 
-			ws, err := resolver.Workspace(ctx, entryPointReference)
+			workspace, err := resolver.Workspace(ctx, entryPointReference)
 			if err != nil {
 				return classifyError(ctx, err), nil
 			}
 
 			types := make([]nodeTypeSummary, 0, len(nodeTypes))
-			for _, nt := range nodeTypes {
-				if nt.OrgID != ws.OrgID {
+			for _, nodeType := range nodeTypes {
+				if nodeType.OrgID != workspace.OrgID {
 					continue
 				}
 
 				page, err := reader.ListPage(
 					ctx,
 					node.ListQuery{
-						OrgID:      ws.OrgID,
-						NodeType:   nt.TypeKey,
+						OrgID:      workspace.OrgID,
+						NodeType:   nodeType.TypeKey,
 						ByProperty: nil,
 						ByTargetRelation: &node.RelationScan{
-							NodeID:       ws.ID,
+							NodeID:       workspace.ID,
 							RelationType: node.RelChildOf,
 						},
 						BySourceRelation: nil,
@@ -93,11 +98,11 @@ func RegisterWorkspace(
 				types = append(
 					types,
 					nodeTypeSummary{
-						Slug:           nt.Slug,
-						PluralSlug:     nt.PluralSlug,
-						Name:           nt.Name,
-						Features:       []string(nt.Features),
-						Reference:      nt.Reference,
+						Slug:           nodeType.Slug,
+						PluralSlug:     nodeType.PluralSlug,
+						Name:           nodeType.Name,
+						Features:       []string(nodeType.Features),
+						Reference:      nodeType.Reference,
 						ChildCount:     len(page.Views),
 						ChildCountMore: page.NextCursor != "",
 					},
@@ -106,7 +111,9 @@ func RegisterWorkspace(
 
 			rc := newRenderCtxWithTypes(ctx, reader, nil, resolver.typeIndex)
 
-			return successText(renderWorkspaceDescribe(rc, ws, types), ""), nil
+			body, renderErr := renderWorkspaceDescribe(rc, workspace, types)
+
+			return markdownResponse(ctx, body, "", renderErr), nil
 		},
 	)
 }

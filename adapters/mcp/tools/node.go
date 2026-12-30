@@ -24,44 +24,69 @@ type NodeTypeBinding struct {
 	Relationships node.RelationshipBatchLister
 }
 
-// RegisterNodeTools registers list/create/get/update/delete tools for a NodeType.
-func RegisterNodeTools(s *mcpserver.MCPServer, nt *node.Type, b NodeTypeBinding) {
-	if nt.Features.Has(node.FeatureExcludeFromGenericTools) {
+// RegisterNodeTools registers list/create/get/update/delete tools for a
+// NodeType.
+//
+// The node type determines which operations the caller can use.
+//
+//	Tool: tack_list_issues
+func RegisterNodeTools(
+	server *mcpserver.MCPServer,
+	nodeType *node.Type,
+	binding NodeTypeBinding,
+) {
+	if nodeType.Features.Has(node.FeatureExcludeFromGenericTools) {
 		return
 	}
 
-	slug := strings.ToLower(nt.Slug)
-	plural := strings.ToLower(nt.PluralSlug)
+	slug := strings.ToLower(nodeType.Slug)
+	plural := strings.ToLower(nodeType.PluralSlug)
 	if plural == "" {
 		plural = slug + "s"
 	}
 
-	route := b.Resolver.ScopeRouteForType(nt)
-	epParam := b.Resolver.EntryPointParamName()
-	ops := opSet(nt.AllowedOps)
+	route := binding.Resolver.ScopeRouteForType(nodeType)
+	epParam := binding.Resolver.EntryPointParamName()
+	ops := opSet(nodeType.AllowedOps)
 
 	if _, ok := ops[node.OpList]; ok {
-		registerTool(s, listTool(nt, plural, route, epParam, b.Resolver), listHandler(nt, route, b))
+		registerTool(
+			server,
+			listTool(nodeType, plural, route, epParam, binding.Resolver),
+			listHandler(nodeType, route, binding),
+		)
 	}
 
 	if _, ok := ops[node.OpCreate]; ok {
 		registerTool(
-			s,
-			createTool(nt, slug, route, epParam, b.Resolver),
-			createHandler(nt, route, b),
+			server,
+			createTool(nodeType, slug, route, epParam, binding.Resolver),
+			createHandler(nodeType, route, binding),
 		)
 	}
 
 	if _, ok := ops[node.OpRead]; ok {
-		registerTool(s, getTool(nt, slug, epParam, b.Resolver), getHandler(nt, b))
+		registerTool(
+			server,
+			getTool(nodeType, slug, epParam, binding.Resolver),
+			getHandler(nodeType, binding),
+		)
 	}
 
 	if _, ok := ops[node.OpUpdate]; ok {
-		registerTool(s, updateTool(nt, slug, epParam, b.Resolver), updateHandler(nt, b))
+		registerTool(
+			server,
+			updateTool(nodeType, slug, epParam, binding.Resolver),
+			updateHandler(nodeType, binding),
+		)
 	}
 
 	if _, ok := ops[node.OpDelete]; ok {
-		registerTool(s, deleteTool(nt, slug, epParam, b.Resolver), deleteHandler(nt, b))
+		registerTool(
+			server,
+			deleteTool(nodeType, slug, epParam, binding.Resolver),
+			deleteHandler(nodeType, binding),
+		)
 	}
 }
 

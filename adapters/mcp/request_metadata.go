@@ -13,16 +13,19 @@ import (
 
 // readMCPRequestMetadata reads the JSON-RPC id and the session id off the
 // request and rewinds the body so the MCP server can read it again.
-func readMCPRequestMetadata(r *http.Request) (tools.MCPRequestMetadata, error) {
-	metadata := tools.MCPRequestMetadata{RequestID: "", SessionID: r.Header.Get("Mcp-Session-Id")}
-	if r.Body == nil {
+func readMCPRequestMetadata(request *http.Request) (tools.MCPRequestMetadata, error) {
+	metadata := tools.MCPRequestMetadata{
+		RequestID: "",
+		SessionID: request.Header.Get("Mcp-Session-Id"),
+	}
+	if request.Body == nil {
 		return metadata, nil
 	}
 
-	body, err := io.ReadAll(r.Body)
+	body, err := io.ReadAll(request.Body)
 	if err != nil {
 		slog.ErrorContext(
-			r.Context(),
+			request.Context(),
 			"mcp.request_body_read_failed",
 			slog.String("err", err.Error()),
 		)
@@ -30,7 +33,7 @@ func readMCPRequestMetadata(r *http.Request) (tools.MCPRequestMetadata, error) {
 		return metadata, fmt.Errorf("read mcp request body: %w", err)
 	}
 
-	r.Body = io.NopCloser(bytes.NewReader(body))
+	request.Body = io.NopCloser(bytes.NewReader(body))
 	metadata.RequestID = jsonRPCRequestID(body)
 
 	return metadata, nil

@@ -58,10 +58,12 @@ func getHandler(nodeType *node.Type, binding NodeTypeBinding) mcpserver.ToolHand
 			binding.Users,
 			binding.Resolver.typeIndex,
 		)
-		if err := renderContext.loadAssignees(binding.Relationships, view); err != nil {
+		if err := renderContext.loadAssignees(ctx, binding.Relationships, view); err != nil {
 			return classifyError(ctx, err), nil
 		}
 
-		return successText(renderNode(renderContext, view), ""), nil
+		body, renderErr := renderNode(renderContext, view)
+
+		return markdownResponse(ctx, body, "", renderErr), nil
 	}
 }
