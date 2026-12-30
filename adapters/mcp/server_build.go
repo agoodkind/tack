@@ -10,9 +10,9 @@ import (
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
 	"go.opentelemetry.io/otel/codes"
 	"go.opentelemetry.io/otel/trace"
+	"goodkind.io/tack/adapters/mcp/tools"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
 )
 
 // collectMetadata reads the node types and property definitions of every

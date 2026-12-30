@@ -5,7 +5,7 @@ import (
 	"expvar"
 	"net/http"
 
-	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
+	mcpadapter "goodkind.io/tack/adapters/mcp"
 )
 
 // Route pairs an HTTP route pattern with its handler.

@@ -20,6 +20,7 @@ RUN set -eux \
 WORKDIR /src
 COPY go.mod go.sum ./
 COPY core/go.mod core/go.sum ./core/
+COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
 COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
 COPY testenv/go.mod testenv/go.sum ./testenv/
 RUN go mod download

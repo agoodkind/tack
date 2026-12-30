@@ -7,10 +7,10 @@ import (
 
 	"github.com/google/uuid"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/adapters/mcp/tools"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/auth"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/core/domain/org"
 )
 
 // gettingStartedURI is the resource URI that tools.RegisterResources serves.
@@ -102,6 +102,19 @@ func TestResourceReadRecordsTheRead(t *testing.T) {
 	}
 }
 
+type unexpectedMembershipLookup struct{}
+
+func (unexpectedMembershipLookup) ListMembers(context.Context, uuid.UUID) ([]*org.Member, error) {
+	panic("unexpected ListMembers call")
+}
+
+func (unexpectedMembershipLookup) ListOrgIDsForUser(
+	context.Context,
+	uuid.UUID,
+) ([]uuid.UUID, error) {
+	panic("unexpected ListOrgIDsForUser call")
+}
+
 // TestResourceReadRecordsOrgForSingleMembership checks org attribution without
 // a workspace scope. The event records the caller's sole org or nil when
 // membership does not identify exactly one org (TACK-477).
@@ -130,7 +143,7 @@ func TestResourceReadRecordsOrgForSingleMembership(t *testing.T) {
 				readGettingStarted(
 					t,
 					ctx,
-					tools.NewResolver(nil, nil, tidb.NewOrgMemberRepo(nil), nil),
+					tools.NewResolver(nil, nil, unexpectedMembershipLookup{}, nil),
 				)
 
 				if got := resourceReadEvent(t, recorder).Context.OrgID; got != tc.want {

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
+	"goodkind.io/tack/adapters/mcp/tools"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/runtime"

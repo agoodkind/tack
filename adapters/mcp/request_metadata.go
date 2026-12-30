@@ -8,7 +8,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"goodkind.io/tack/internal/adapters/mcp/tools"
+	"goodkind.io/tack/adapters/mcp/tools"
 )
 
 // readMCPRequestMetadata reads the JSON-RPC id and the session id off the
