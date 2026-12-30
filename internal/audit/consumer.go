@@ -59,7 +59,14 @@ type Consumer struct {
 	consecutiveFailures int
 }
 
-func applyConsumerDefaults(cfg ConsumerConfig) ConsumerConfig {
+// WithDefaults fills unset consumer settings before the store selects a group.
+//
+// The store and broker must use one group ID.
+//
+// Example:
+//
+//	ConsumerConfig{GroupID: "tack-audit-projector"}
+func (cfg ConsumerConfig) WithDefaults() ConsumerConfig {
 	if cfg.Topic == "" {
 		cfg.Topic = "audit.events.v1"
 	}

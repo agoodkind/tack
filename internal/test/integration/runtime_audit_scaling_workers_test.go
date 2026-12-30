@@ -12,10 +12,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
@@ -71,7 +73,7 @@ func (run *scalingRun) startWorkers(t *testing.T, topic string) string {
 func (run *scalingRun) waitForConsumed(t *testing.T, admin *sql.DB, topic, group string) {
 	t.Helper()
 	readerPool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
+	reader, err := tidbaudit.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf(
 			"Opening the audit reader failed; the scaling run requires committed consumer offsets: %v",
@@ -125,7 +127,7 @@ func (run *scalingRun) startCrashingRelay(t *testing.T, topic string) {
 func startScalingConsumer(t *testing.T, topic, group string) {
 	t.Helper()
 	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
 			Brokers:      []string{testenv.Kafka(t)},

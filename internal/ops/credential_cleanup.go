@@ -7,8 +7,8 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/adapters/tidb/accounts"
 	"goodkind.io/tack/core/domain"
-	"goodkind.io/tack/internal/adapters/accounts"
 )
 
 // failIssue reconciles an insert error that may follow a commit by calling

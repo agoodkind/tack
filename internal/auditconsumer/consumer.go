@@ -75,7 +75,7 @@ func newAuditConsumer(
 		TopicRetention:  cfg.TopicRetention,
 	}
 
-	consumer, err := audit.NewTiDBConsumer(ctx, consumerConfig, pool)
+	consumer, err := NewTiDBConsumer(ctx, consumerConfig, pool)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit_consumer.consumer_failed", slog.String("err", err.Error()))
 

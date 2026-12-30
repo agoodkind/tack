@@ -6,9 +6,9 @@ import (
 	"strconv"
 	"testing"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -171,7 +171,7 @@ func runDatagenSoakCommit(t *testing.T, cfg *config.Config) datagenSoakOutput {
 	output := &bytes.Buffer{}
 	factory := cli.System(&cfgCopy)
 	factory.Out = output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{

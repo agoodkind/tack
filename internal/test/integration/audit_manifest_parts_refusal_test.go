@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // requireManifestFailures runs each failing read and returns the required audit evidence for each run.

@@ -13,9 +13,9 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // TestRuntimeAuditTargetRoundTrip checks format 2 relationship changes,
@@ -320,7 +320,7 @@ func TestRuntimeAuditMissingOutcomeRejected(t *testing.T) {
 		if _, err := stack.admin.ExecContext(
 			t.Context(),
 			"INSERT INTO audit.pending_events (group_id, event_id, event) VALUES (?, ?, ?)",
-			auditadapter.TiDBOutboxGroup(event.Context.OrgID, 0),
+			tidbaudit.TiDBOutboxGroup(event.Context.OrgID, 0),
 			event.EventID[:],
 			raw,
 		); err != nil {

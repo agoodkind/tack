@@ -5,10 +5,10 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
 )
 

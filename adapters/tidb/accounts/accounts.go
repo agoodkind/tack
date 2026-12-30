@@ -7,11 +7,11 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/token"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/adapters/tidb"
 )
 
 // UserRepository reads accounts and creates an account with its audit event.

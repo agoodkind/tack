@@ -16,7 +16,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/pressly/goose/v3"
 
-	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
+	tidbmigration "goodkind.io/tack/adapters/tidb/migration"
 	"goodkind.io/tack/internal/schemastatus"
 	"goodkind.io/tack/testenv"
 )

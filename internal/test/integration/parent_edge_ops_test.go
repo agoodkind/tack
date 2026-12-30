@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"

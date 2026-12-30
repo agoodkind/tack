@@ -3,6 +3,7 @@ package integration_test
 import (
 	"testing"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/internal/audit"
 )
 
@@ -10,7 +11,7 @@ import (
 // topic high-water marks, which mark the end of each partition. The consumer
 // writes each committed offset in the transaction that appends its batch, so
 // every record before that offset is in the ledger or the dead-letter table.
-func topicConsumed(t *testing.T, reader *audit.Reader, brokers, topic, group string) bool {
+func topicConsumed(t *testing.T, reader *tidbaudit.Reader, brokers, topic, group string) bool {
 	t.Helper()
 	marks, err := audit.TopicHighWaterMarks(t.Context(), []string{brokers}, topic)
 	if err != nil {

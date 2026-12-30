@@ -12,12 +12,12 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestExpireTokenRunsAsTheAppLogin pins the QA failure of 2026-09-18: after

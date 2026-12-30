@@ -8,8 +8,8 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const (

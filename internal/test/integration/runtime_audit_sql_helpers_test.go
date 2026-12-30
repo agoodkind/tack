@@ -11,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/testenv"
@@ -134,7 +135,7 @@ func startOutboxRelay(t *testing.T, stack runtimeAuditStack) {
 		t.Fatalf("NewKafkaRecorder error = %v, want nil", err)
 	}
 
-	relay, err := auditadapter.NewTiDBRelay(
+	relay, err := tidbaudit.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

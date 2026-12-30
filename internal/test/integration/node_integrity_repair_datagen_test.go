@@ -8,11 +8,11 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
@@ -156,7 +156,7 @@ func runDatagenRepairCommand(t *testing.T, target string) (datagenRepairResult, 
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
 	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

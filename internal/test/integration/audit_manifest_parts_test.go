@@ -14,9 +14,9 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -161,7 +161,7 @@ func runOpsTreeCommand(
 		outbox = ledger.admin
 	}
 
-	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(outbox))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(outbox))
 	root := nodeAuditCommandRoot(factory)
 	root.SetContext(t.Context())
 	root.SetArgs(

@@ -1,38 +1,37 @@
+// Package audit publishes and consumes audit records in Kafka.
 package audit
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	"fmt"
+	"log/slog"
 	"sync"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 	coreaudit "goodkind.io/tack/core/audit"
 )
 
-var errTiDBBrokersRequired = errors.New("TiDB audit consumer requires Kafka brokers")
+var errBrokersRequired = errors.New("audit consumer requires Kafka brokers")
 
-// NewTiDBConsumer resumes the Kafka projector from TiDB checkpoints.
+// NewConsumer resumes each Kafka partition from the delivery store.
 //
-// The consumer uses the committed database position for each assigned Kafka
-// partition. The caller retains the TiDB pool.
+// The consumer starts the optional notarizer when consumption starts.
 //
-// For example, after restoring a database backup:
-//   - If TiDB records offset 42 for partition 3, consumption starts at 42 even
-//     when Kafka records the consumer group's offset as 100.
-//   - If TiDB lacks a checkpoint for partition 3, consumption starts at zero.
-func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Consumer, error) {
-	cfg = applyConsumerDefaults(cfg)
+// Example:
+//
+//	ConsumerConfig{Topic: "audit.events.v1", GroupID: "tack-audit-projector"}
+func NewConsumer(
+	ctx context.Context,
+	cfg ConsumerConfig,
+	store coreaudit.DeliveryStore,
+	notarizer coreaudit.NotarizerLifecycle,
+) (*Consumer, error) {
+	cfg = cfg.WithDefaults()
 	if len(cfg.Brokers) == 0 {
-		return nil, errTiDBBrokersRequired
+		return nil, errBrokersRequired
 	}
 
-	if err := pool.PingContext(ctx); err != nil {
-		return nil, logAuditStorageFailure(ctx, fmt.Errorf("connect TiDB audit consumer: %w", err))
-	}
-
-	store := &tiDBDeliveryStore{pool: pool, group: cfg.GroupID}
 	client, err := kgo.NewClient(
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ConsumerGroup(cfg.GroupID),
@@ -43,10 +42,9 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 		kgo.FetchMaxWait(cfg.PollInterval),
 	)
 	if err != nil {
-		return nil, logAuditStorageFailure(
-			ctx,
-			fmt.Errorf("create TiDB audit Kafka client: %w", err),
-		)
+		slog.ErrorContext(ctx, "audit.kafka.client_failed", slog.Any("err", err))
+
+		return nil, fmt.Errorf("create audit Kafka client: %w", err)
 	}
 
 	if err := ensureAuditTopic(ctx, client, cfg.Topic, cfg.TopicRetention); err != nil {
@@ -59,7 +57,7 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 		cfg:       cfg,
 		kclient:   client,
 		store:     store,
-		notarizer: nil,
+		notarizer: notarizer,
 		stop:      make(chan struct{}),
 		stopped:   make(chan struct{}),
 		once:      sync.Once{},
@@ -69,16 +67,6 @@ func NewTiDBConsumer(ctx context.Context, cfg ConsumerConfig, pool *sql.DB) (*Co
 			commitOffset: 0,
 		},
 		consecutiveFailures: 0,
-	}
-	if cfg.SigningKeyPath != "" {
-		notarizer, err := newTiDBNotarizer(pool, cfg)
-		if err != nil {
-			client.Close()
-
-			return nil, err
-		}
-
-		consumer.notarizer = notarizer
 	}
 
 	return consumer, nil
@@ -97,9 +85,19 @@ func assignedDeliveryOffsets(
 					coreaudit.TopicPartition{Topic: topic, Partition: partition},
 				)
 				if err != nil {
-					return nil, logAuditStorageFailure(
+					slog.ErrorContext(
 						ctx,
-						fmt.Errorf("resume audit partition %s/%d: %w", topic, partition, err),
+						"audit.resume_failed",
+						slog.String("topic", topic),
+						slog.Int("partition", int(partition)),
+						slog.String("err", fmt.Sprintf("%T", err)),
+					)
+
+					return nil, fmt.Errorf(
+						"resume audit partition %s/%d: %w",
+						topic,
+						partition,
+						err,
 					)
 				}
 
@@ -109,38 +107,4 @@ func assignedDeliveryOffsets(
 
 		return offsets, nil
 	}
-}
-
-type tiDBDeliveryStore struct {
-	pool  *sql.DB
-	group string
-}
-
-func (store *tiDBDeliveryStore) NextOffset(
-	ctx context.Context,
-	partition coreaudit.TopicPartition,
-) (int64, error) {
-	var next int64
-	err := store.pool.QueryRowContext(
-		ctx,
-		"SELECT `offset` FROM audit.consumer_offsets WHERE consumer_group = ? AND topic = ? AND `partition` = ?",
-		store.group,
-		partition.Topic,
-		partition.Partition,
-	).Scan(
-		&next,
-	)
-	if err != nil && !errors.Is(err, sql.ErrNoRows) {
-		return 0, logAuditStorageFailure(
-			ctx,
-			fmt.Errorf(
-				"load audit offset for %s/%d: %w",
-				partition.Topic,
-				partition.Partition,
-				err,
-			),
-		)
-	}
-
-	return next, nil
 }

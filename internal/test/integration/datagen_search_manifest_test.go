@@ -9,10 +9,10 @@ import (
 	"strings"
 	"testing"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/datagen"
 )
@@ -41,7 +41,7 @@ func TestDatagenSearchPreparationExportsStoredIsolatedSets(t *testing.T) {
 	factory := cli.System(cfg)
 	factory.Out = &output
 	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	root := searchCommandRoot(factory)
 	root.SetArgs(

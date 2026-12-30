@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/twmb/franz-go/pkg/kgo"
 	coreaudit "goodkind.io/tack/core/audit"
 )
 
@@ -59,13 +58,13 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 		requireTiDBSuccess(t, deleteErr)
 	})
 
-	store := &tiDBDeliveryStore{pool: pool, group: group}
-	consumer := &Consumer{store: store}
+	store, err := NewDeliveryStore(ctx, pool, group)
+	requireTiDBSuccess(t, err)
 	firstRecord := tiDBTestRecord(t, first, partition, 0)
 	secondRecord := tiDBTestRecord(t, second, partition, 1)
 	gapRecord := tiDBTestRecord(t, second, partition, 3)
 
-	err = consumer.projectBatch(ctx, partition, []*kgo.Record{firstRecord, gapRecord})
+	err = store.ProjectBatch(ctx, partition, []coreaudit.DeliveryRecord{firstRecord, gapRecord})
 	if err == nil || !strings.Contains(err.Error(), "missing offset 1") {
 		t.Fatalf("project a batch with a gap: %v", err)
 	}
@@ -87,10 +86,10 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 
 	requireTiDBSuccess(
 		t,
-		consumer.projectBatch(ctx, partition, []*kgo.Record{firstRecord, secondRecord}),
+		store.ProjectBatch(ctx, partition, []coreaudit.DeliveryRecord{firstRecord, secondRecord}),
 	)
 	retry := tiDBTestRecord(t, second, partition, 2)
-	requireTiDBSuccess(t, consumer.projectBatch(ctx, partition, []*kgo.Record{retry}))
+	requireTiDBSuccess(t, store.ProjectBatch(ctx, partition, []coreaudit.DeliveryRecord{retry}))
 
 	var sequence, position int64
 	requireTiDBSuccess(
@@ -117,17 +116,10 @@ func TestTiDBLedgerCommitsIdentityHeadAndOffsetTogether(t *testing.T) {
 		t.Fatalf("TiDB chain sequence = %d, Kafka position = %d, want 2 and 3", sequence, position)
 	}
 
-	assigned, err := assignedDeliveryOffsets(store)(
-		ctx,
-		assignedOffsets{
-			partition.Topic: {partition.Partition: kgo.NewOffset().At(99)},
-		},
-	)
+	next, err := store.NextOffset(ctx, partition)
 	requireTiDBSuccess(t, err)
-	if got, want := assigned[partition.Topic][partition.Partition], kgo.NoResetOffset().At(
-		3,
-	); got != want {
-		t.Fatalf("Kafka assigned offset = %v, want %v", got, want)
+	if next != 3 {
+		t.Fatalf("next delivery offset = %d, want 3", next)
 	}
 
 	requireTiDBSuccess(t, VerifyTiDBChains(ctx, pool))
@@ -181,15 +173,15 @@ func tiDBTestRecord(
 	event coreaudit.Event,
 	partition coreaudit.TopicPartition,
 	offset int64,
-) *kgo.Record {
+) coreaudit.DeliveryRecord {
 	t.Helper()
 	payload, err := json.Marshal(event)
 	requireTiDBSuccess(t, err)
-	record := &kgo.Record{}
-	record.Topic = partition.Topic
-	record.Partition = partition.Partition
-	record.Offset = offset
-	record.Value = payload
 
-	return record
+	return coreaudit.DeliveryRecord{
+		TopicPartition: partition,
+		Offset:         offset,
+		Value:          payload,
+		ReplayOrigin:   nil,
+	}
 }

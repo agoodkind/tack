@@ -59,6 +59,6 @@ isolation until later.
 - [Run search acceptance tests](docs/runbooks/search.md) provides native runner
   setup, process and cluster checks, and fixture cleanup instructions.
 - Read [keys.go](internal/adapters/foundationdb/keys.go) for FDB keys,
-  [internal/adapters/tidb/migration/migrations/](internal/adapters/tidb/migration/migrations/) for SQL schema,
+  [adapters/tidb/migration/migrations/](adapters/tidb/migration/migrations/) for SQL schema,
   [config.go](internal/config/config.go) for configuration, and
   [docker-compose.yml](docker-compose.yml) for the stack.

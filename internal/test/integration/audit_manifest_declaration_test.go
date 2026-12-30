@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // requireManifestDeclarationCases checks current and historical evidence classifications.
@@ -132,7 +132,7 @@ func requireManifestDeclarationCases(
 					t.Fatalf("validate synthetic event: %v", err)
 				}
 
-				if err := auditadapter.NewTiDBOutbox(ledger.admin).WriteOutbox(
+				if err := tidbaudit.NewTiDBOutbox(ledger.admin).WriteOutbox(
 					t.Context(),
 					event,
 				); err != nil {

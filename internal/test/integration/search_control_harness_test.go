@@ -7,8 +7,8 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	search "goodkind.io/tack/adapters/opensearch"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/testenv"
 )
@@ -34,7 +34,7 @@ func newSearchControl(t *testing.T) searchControl {
 	fixture := testenv.OpenSearch(t)
 	factory := cli.System(searchControlConfig(t, fixture))
 	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	adapter, client := openSearchClientsFor(t, fixture)
 	control := searchControl{

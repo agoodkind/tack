@@ -9,15 +9,15 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/adapters/tidb"
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/testenv/opsoutbox"
 )
 
@@ -67,7 +67,7 @@ func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 
 	return actAsFixture{
 		deps: actAsDeps{
-			outbox:   auditadapter.NewTiDBOutbox(pool),
+			outbox:   tidbaudit.NewTiDBOutbox(pool),
 			identity: flagOperatorSource(t, operatorFlags),
 			users:    users,
 			members:  members,

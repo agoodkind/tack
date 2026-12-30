@@ -9,10 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/testenv/opsoutbox"
@@ -30,7 +30,7 @@ func TestRevokeRecordsRequestedTokenID(t *testing.T) {
 				factory := cli.System(&config.Config{DatabaseURL: dsn})
 				var output bytes.Buffer
 				factory.Out, factory.Err = &output, &output
-				factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
+				factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 				registry := clispec.NewRegistry()
 				clispec.Register(registry, authTokenRevokeOp(factory))
 				root := &cobra.Command{Use: "server", SilenceErrors: true, SilenceUsage: true}

@@ -10,12 +10,12 @@ import (
 
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/testenv"
@@ -134,7 +134,7 @@ func runSearchVerifyCommand(t *testing.T, cfg *config.Config) (searchVerifyRepor
 	var output bytes.Buffer
 	factory.Out = &output
 	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{
 		"--execute",

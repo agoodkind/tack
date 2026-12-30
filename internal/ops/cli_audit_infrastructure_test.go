@@ -12,9 +12,9 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/spf13/pflag"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )
@@ -61,7 +61,7 @@ func TestOnlyProvisionCreatesAuditInfrastructure(t *testing.T) {
 		t.Cleanup(factory.CloseAuditOutbox)
 		root := executeGateRoot(t, factory)
 		factory.SetOperatorIdentitySource(cli.FlagOperatorSource{Factory: factory})
-		factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(outboxPool))
+		factory.SetAuditOutbox(tidbaudit.NewTiDBOutbox(outboxPool))
 		leaf, _, err := root.Find(path)
 		if err != nil {
 			t.Fatalf("find %v: %v", path, err)

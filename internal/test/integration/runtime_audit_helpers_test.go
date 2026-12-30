@@ -17,10 +17,12 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )
 
@@ -40,7 +42,7 @@ const (
 type runtimeAuditStack struct {
 	topic    string
 	admin    *sql.DB
-	reader   *auditadapter.Reader
+	reader   *tidbaudit.Reader
 	recorder *auditadapter.KafkaRecorder
 }
 
@@ -53,7 +55,7 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	brokers := testenv.Kafka(t)
 	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		ctx,
 		auditadapter.ConsumerConfig{
 			Brokers: []string{
@@ -73,7 +75,7 @@ func startRuntimeAuditStack(t *testing.T) runtimeAuditStack {
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
 	readerPool := tidbtest.Engine.TiDBPool(t, adminDSN)
-	reader, err := auditadapter.NewTiDBReader(ctx, readerPool)
+	reader, err := tidbaudit.NewTiDBReader(ctx, readerPool)
 	if err != nil {
 		t.Fatalf("open the audit reader: %v", err)
 	}

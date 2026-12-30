@@ -12,6 +12,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )
 
@@ -47,7 +48,7 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	}
 
 	service := "tack-audit-consumer-test-" + uuid.NewString()[:8]
-	consumer, err := auditadapter.NewTiDBConsumer(
+	consumer, err := auditconsumer.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
 			Brokers: []string{

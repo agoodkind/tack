@@ -10,11 +10,12 @@ import (
 	"github.com/google/uuid"
 	"github.com/twmb/franz-go/pkg/kgo"
 
+	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
@@ -79,7 +80,7 @@ func TestRuntimeAuditOutboxSharedTransaction(t *testing.T) {
 	topic := "audit.outbox-order-test-" + uuid.NewString()[:8]
 	brokers := testenv.Kafka(t)
 	admin := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
-	topicOwner, err := auditadapter.NewTiDBConsumer(
+	topicOwner, err := auditconsumer.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
 			Brokers: []string{
