@@ -1,0 +1,185 @@
+package tools
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
+	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/service"
+
+	"goodkind.io/tack/core/domain/node"
+)
+
+// relationshipEndpoints is one resolved add or remove request: the source
+// node, its org, the relation type, and the target.
+type relationshipEndpoints struct {
+	orgID    uuid.UUID
+	sourceID uuid.UUID
+	targetID uuid.UUID
+	relType  string
+}
+
+// resolveRelationshipEndpoints binds and resolves the shared add/remove
+// arguments. A non-nil result is an early return the handler passes back
+// to the client unchanged. The source must be a node in one of the
+// caller's orgs; the guard before the write reads the mark this resolution
+// set.
+func resolveRelationshipEndpoints(
+	ctx context.Context,
+	resolver *Resolver,
+	req mcpmcp.CallToolRequest,
+) (relationshipEndpoints, *mcpmcp.CallToolResult) {
+	none := relationshipEndpoints{
+		orgID:    uuid.Nil,
+		sourceID: uuid.Nil,
+		targetID: uuid.Nil,
+		relType:  "",
+	}
+	args, err := bindArgs(req)
+	if err != nil {
+		return none, recoverableError(err.Error())
+	}
+
+	reference, found := requireString(args, "source_id")
+	if !found {
+		return none, recoverableError("source_id is required")
+	}
+
+	relType, found := requireString(args, relationTypeField)
+	if !found {
+		return none, recoverableError("relation_type is required")
+	}
+
+	targetIn, found := requireString(args, "target_id")
+	if !found {
+		return none, recoverableError("target_id is required")
+	}
+
+	sourceID, err := resolver.ResolveNodeID(ctx, reference)
+	if err != nil {
+		return none, classifyError(ctx, err)
+	}
+
+	targetID, err := resolver.resolveRelationshipTarget(ctx, targetIn)
+	if err != nil {
+		return none, classifyError(ctx, err)
+	}
+
+	noteToolTarget(ctx, relationshipTarget(sourceID, relType, targetID))
+	resolve, err := resolver.reader.Resolve(ctx, sourceID)
+	if err != nil {
+		return none, classifyError(ctx, err)
+	}
+
+	stampAuditNodeResolve(ctx, resolve)
+	// Refuse before the write, not only in the response.
+	if !isAuthorized(ctx) {
+		return none, permissionDenied(ctx)
+	}
+
+	return relationshipEndpoints{
+		orgID:    resolve.OrgID,
+		sourceID: sourceID,
+		targetID: targetID,
+		relType:  relType,
+	}, nil
+}
+
+func addRelationshipHandler(
+	svc *service.NodeService,
+	resolver *Resolver,
+) mcpserver.ToolHandlerFunc {
+	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
+		userID, err := mustUser(ctx)
+		if err != nil {
+			return unexpectedError(ctx, err), nil
+		}
+
+		endpoints, early := resolveRelationshipEndpoints(ctx, resolver, req)
+		if early != nil {
+			return early, nil
+		}
+
+		if err := svc.AddRelationship(
+			ctx,
+			&node.Relationship{
+				OrgID:        endpoints.orgID,
+				SourceID:     endpoints.sourceID,
+				RelationType: endpoints.relType,
+				TargetID:     endpoints.targetID,
+				CreatedBy:    userID,
+				CreatedAt:    clock.Now().UTC(),
+
+				Props: nil,
+			},
+		); err != nil {
+			return classifyError(ctx, err), nil
+		}
+
+		rc := newRenderCtxWithTypes(ctx, resolver.reader, nil, resolver.typeIndex)
+
+		body, renderErr := renderRelationshipMutation(
+			rc,
+			"Added relationship",
+			endpoints.sourceID,
+			endpoints.relType,
+			endpoints.targetID,
+		)
+
+		return markdownResponse(ctx, body, "", renderErr), nil
+	}
+}
+
+func removeRelationshipHandler(
+	svc *service.NodeService,
+	resolver *Resolver,
+) mcpserver.ToolHandlerFunc {
+	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
+		endpoints, early := resolveRelationshipEndpoints(ctx, resolver, req)
+		if early != nil {
+			return early, nil
+		}
+
+		if err := svc.RemoveRelationship(
+			ctx,
+			endpoints.orgID,
+			endpoints.sourceID,
+			endpoints.relType,
+			endpoints.targetID,
+		); err != nil {
+			return classifyError(ctx, err), nil
+		}
+
+		render := newRenderCtxWithTypes(ctx, resolver.reader, nil, resolver.typeIndex)
+		// The store commits change events only when the relationship existed.
+		if !auditintent.Committed(ctx) {
+			body, renderErr := renderRelationshipMutation(
+				render,
+				"Did not remove relationship",
+				endpoints.sourceID,
+				endpoints.relType,
+				endpoints.targetID,
+			)
+
+			return markdownResponse(
+				ctx,
+				body,
+				"The relationship does not exist. The server did not remove an edge.",
+				renderErr,
+			), nil
+		}
+
+		body, renderErr := renderRelationshipMutation(
+			render,
+			"Removed relationship",
+			endpoints.sourceID,
+			endpoints.relType,
+			endpoints.targetID,
+		)
+
+		return markdownResponse(ctx, body, "", renderErr), nil
+	}
+}

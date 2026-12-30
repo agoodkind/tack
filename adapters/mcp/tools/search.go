@@ -15,7 +15,7 @@ const searchUnavailableText = "Search is temporarily unavailable."
 
 // SearchRunner runs one authenticated ranked search call.
 type SearchRunner interface {
-	Search(context.Context, service.SearchRequest) (service.SearchPage, error)
+	Search(ctx context.Context, request service.SearchRequest) (service.SearchPage, error)
 }
 
 // SearchBinding connects tack_search to ranked search. While Runner or
@@ -30,11 +30,16 @@ type SearchBinding struct {
 // response before it reads any argument. Otherwise the same registration
 // runs ranked search. The schema offers no scope arguments because ranked
 // search covers the whole entry point.
-func RegisterSearch(s *mcpserver.MCPServer, nodes NodeTypeBinding, binding SearchBinding) {
+//
+// The search request can restrict results to a node type.
+//
+//	Tool: tack_search
+func RegisterSearch(server *mcpserver.MCPServer, nodes NodeTypeBinding, binding SearchBinding) {
 	resolver := nodes.Resolver
 	tool := mcpmcp.Tool{
 		Name: "tack_search",
-		Description: "tack_search runs a ranked search over the nodes under one workspace. Each call returns at most 25 nodes. " +
+		Description: "tack_search runs a ranked search over the nodes under one workspace. " +
+			"Each call returns at most 25 nodes. " +
 			"Pass the returned cursor with the same workspace, query, and node_type to continue.",
 		InputSchema: schema{
 			Fields: append(
@@ -83,7 +88,7 @@ func RegisterSearch(s *mcpserver.MCPServer, nodes NodeTypeBinding, binding Searc
 
 		return runSearch(ctx, request, nodes, binding), nil
 	}
-	s.AddTool(tool, wrapToolHandler(tool.Name, handler))
+	server.AddTool(tool, wrapToolHandler(tool.Name, handler))
 }
 
 // searchUnavailable returns the fixed unavailable response and records the
@@ -115,12 +120,18 @@ func searchRecordingFailed(ctx context.Context) *mcpmcp.CallToolResult {
 func searchUnavailableResult() *mcpmcp.CallToolResult {
 	return &mcpmcp.CallToolResult{
 		IsError: true,
-		Content: []mcpmcp.Content{mcpmcp.TextContent{Type: "text", Text: searchUnavailableText}},
+		Content: []mcpmcp.Content{
+			mcpmcp.TextContent{Type: textContent, Text: searchUnavailableText},
+		},
 	}
 }
 
 // HasEntryPoint reports whether the caller's organizations define an entry
 // point node type. A caller with no organization has none.
+//
+// A missing entry point prevents reference lookups.
+//
+//	Missing entry point -> false
 func (r *Resolver) HasEntryPoint() bool {
 	return r.entryPointSlug != ""
 }

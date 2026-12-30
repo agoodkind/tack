@@ -110,7 +110,10 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 			},
 		},
 	)
-	out := renderNode(rc, issue)
+	out, renderErr := renderNode(rc, issue)
+	if renderErr != nil {
+		t.Fatal(renderErr)
+	}
 
 	mustContain(t, out, "TACK-65")                          // identifier in header
 	mustContain(t, out, "Fix the resolver bug")             // name in header

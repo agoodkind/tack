@@ -76,7 +76,10 @@ func TestRenderListUsesIdentifiers(t *testing.T) {
 			},
 		},
 	)
-	out := renderList(rc, "issues", issues)
+	out, renderErr := renderList(rc, "issues", issues)
+	if renderErr != nil {
+		t.Fatal(renderErr)
+	}
 
 	mustContain(t, out, "3 issues")
 	mustContain(t, out, "TACK-1")

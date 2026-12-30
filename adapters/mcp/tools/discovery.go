@@ -29,7 +29,9 @@ func registerWorkspaceList(s *mcpserver.MCPServer, reader node.Reader, resolver 
 
 			rc := newRenderCtxWithTypes(ctx, reader, nil, resolver.typeIndex)
 
-			return successText(renderList(rc, "workspaces", wss), ""), nil
+			body, renderErr := renderList(rc, "workspaces", wss)
+
+			return markdownResponse(ctx, body, "", renderErr), nil
 		},
 	)
 }

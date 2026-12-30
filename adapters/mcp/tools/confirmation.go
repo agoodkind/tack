@@ -56,8 +56,7 @@ func renderCreatedNode(
 		)
 	}
 
-	return successText(
-		renderWriteConfirmation(renderContext, "Created", result.View, changes),
-		instr,
-	)
+	body, renderErr := renderWriteConfirmation(renderContext, "Created", result.View, changes)
+
+	return markdownResponse(ctx, body, instr, renderErr)
 }

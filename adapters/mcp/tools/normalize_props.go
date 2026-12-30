@@ -16,26 +16,26 @@ func mustRawString(value string) json.RawMessage {
 	return service.MustRawString(value)
 }
 
-// normalizeCreateProps normalizes create properties and resolves the parent ID.
-// It also returns the property definitions it loaded.
+// normalizeCreateProps normalizes create properties and resolves the
+// parent ID. It also returns the property definitions it loaded.
 func normalizeCreateProps(
 	ctx context.Context,
-	b NodeTypeBinding,
-	nt *node.Type,
+	binding NodeTypeBinding,
+	nodeType *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
 ) (map[string]json.RawMessage, uuid.UUID, []*node.PropertyDef, error) {
-	defs, err := b.PropertyDefs.List(ctx, orgID)
+	defs, err := binding.PropertyDefs.List(ctx, orgID)
 	if err != nil {
-		return nil, uuid.Nil, nil, loggedNormalizeError(ctx, nt, "create", err)
+		return nil, uuid.Nil, nil, loggedNormalizeError(ctx, nodeType, "create", err)
 	}
 
 	command, err := service.CompileCreatePropertyCommand(
 		ctx,
 		defs,
-		b.Resolver.typeIndex,
-		nt,
+		binding.Resolver.typeIndex,
+		nodeType,
 		orgID,
 		scopeID,
 		props,
@@ -46,11 +46,11 @@ func normalizeCreateProps(
 			targetType *node.Type,
 			ref string,
 		) (uuid.UUID, error) {
-			return resolveReferenceProp(ctx, b.Resolver, orgID, scopeID, targetType, ref)
+			return resolveReferenceProp(ctx, binding.Resolver, orgID, scopeID, targetType, ref)
 		},
 	)
 	if err != nil {
-		return nil, uuid.Nil, nil, loggedNormalizeError(ctx, nt, "create", err)
+		return nil, uuid.Nil, nil, loggedNormalizeError(ctx, nodeType, "create", err)
 	}
 
 	if command == nil {
@@ -64,8 +64,8 @@ func normalizeCreateProps(
 // It also returns the property definitions it loaded.
 func normalizeUpdateProps(
 	ctx context.Context,
-	b NodeTypeBinding,
-	nt *node.Type,
+	binding NodeTypeBinding,
+	nodeType *node.Type,
 	existing *node.View,
 	props map[string]json.RawMessage,
 ) (map[string]json.RawMessage, []*node.PropertyDef, error) {
@@ -73,9 +73,9 @@ func normalizeUpdateProps(
 		return nil, nil, domain.ErrNotFound
 	}
 
-	scopeID := uuidProp(existing, "scope_id")
+	scopeID := uuidProp(existing, scopeIDField)
 	if scopeID == uuid.Nil {
-		parent, err := readParent(ctx, b.Reader, existing)
+		parent, err := readParent(ctx, binding.Reader, existing)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -85,16 +85,16 @@ func normalizeUpdateProps(
 		}
 	}
 
-	defs, err := b.PropertyDefs.List(ctx, existing.OrgID)
+	defs, err := binding.PropertyDefs.List(ctx, existing.OrgID)
 	if err != nil {
-		return nil, nil, loggedNormalizeError(ctx, nt, "update", err)
+		return nil, nil, loggedNormalizeError(ctx, nodeType, "update", err)
 	}
 
 	command, err := service.CompileUpdatePropertyCommand(
 		ctx,
 		defs,
-		b.Resolver.typeIndex,
-		nt,
+		binding.Resolver.typeIndex,
+		nodeType,
 		existing.OrgID,
 		scopeID,
 		props,
@@ -105,11 +105,11 @@ func normalizeUpdateProps(
 			targetType *node.Type,
 			ref string,
 		) (uuid.UUID, error) {
-			return resolveReferenceProp(ctx, b.Resolver, orgID, scopeID, targetType, ref)
+			return resolveReferenceProp(ctx, binding.Resolver, orgID, scopeID, targetType, ref)
 		},
 	)
 	if err != nil {
-		return nil, nil, loggedNormalizeError(ctx, nt, "update", err)
+		return nil, nil, loggedNormalizeError(ctx, nodeType, "update", err)
 	}
 
 	if command == nil {
@@ -119,15 +119,21 @@ func normalizeUpdateProps(
 	return command.Props, defs, nil
 }
 
-// loggedNormalizeError logs a refused property command and wraps its cause.
-func loggedNormalizeError(ctx context.Context, nt *node.Type, command string, err error) error {
+// loggedNormalizeError logs a refused property command and wraps its
+// cause.
+func loggedNormalizeError(
+	ctx context.Context,
+	nodeType *node.Type,
+	command string,
+	err error,
+) error {
 	slog.WarnContext(
 		ctx,
 		"node.props_refused",
-		slog.String("node_type", nt.TypeKey),
+		slog.String("node_type", nodeType.TypeKey),
 		slog.String("command", command),
 		slog.String("err", err.Error()),
 	)
 
-	return fmt.Errorf("normalize %s %s properties: %w", nt.TypeKey, command, err)
+	return fmt.Errorf("normalize %s %s properties: %w", nodeType.TypeKey, command, err)
 }

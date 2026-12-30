@@ -41,8 +41,8 @@ type cachedServer struct {
 	epoch        string
 }
 
-// Handler is the MCP HTTP entry point. It caches a per-user MCP server that
-// knows about the user's accessible NodeTypes.
+// Handler is the MCP HTTP entry point. It caches a per-user MCP server
+// that knows about the user's accessible NodeTypes.
 type Handler struct {
 	nodeSvc            *service.NodeService
 	nodes              node.Repository
@@ -86,32 +86,44 @@ type Deps struct {
 	AuditRecorder audit.Recorder
 }
 
-func NewHandler(d Deps) *Handler {
+// NewHandler creates the MCP handler for the supplied services.
+//
+// Each user has a separate entry in the MCP server cache.
+//
+//	Effect: Two users can see different tool lists.
+func NewHandler(dependencies Deps) *Handler {
 	return &Handler{
-		nodeSvc:            d.NodeSvc,
-		nodes:              d.Nodes,
-		reader:             d.Reader,
-		nodeTypes:          d.NodeTypes,
-		propertyDefs:       d.PropertyDefs,
-		relationships:      d.Relationships,
-		relationshipLister: d.RelationshipLister,
-		members:            d.Members,
-		users:              d.Users,
-		search:             d.Search,
-		epochs:             d.Epochs,
-		recorder:           d.AuditRecorder,
+		nodeSvc:            dependencies.NodeSvc,
+		nodes:              dependencies.Nodes,
+		reader:             dependencies.Reader,
+		nodeTypes:          dependencies.NodeTypes,
+		propertyDefs:       dependencies.PropertyDefs,
+		relationships:      dependencies.Relationships,
+		relationshipLister: dependencies.RelationshipLister,
+		members:            dependencies.Members,
+		users:              dependencies.Users,
+		search:             dependencies.Search,
+		epochs:             dependencies.Epochs,
+		recorder:           dependencies.AuditRecorder,
 		cache:              make(map[uuid.UUID]*cachedServer),
+
+		mu: sync.RWMutex{},
 	}
 }
 
-func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+// ServeHTTP serves MCP requests for the authenticated user.
+//
+// ServeHTTP rejects requests without a user ID before reading metadata.
+//
+//	Missing user ID -> HTTP 401
+func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	ctx, span := telemetry.StartSpan(
-		r.Context(),
+		request.Context(),
 		"mcp.http.request",
 		trace.WithSpanKind(trace.SpanKindServer),
 		trace.WithAttributes(
 			attribute.String("http.route", "/mcp"),
-			attribute.String("http.request.method", r.Method),
+			attribute.String("http.request.method", request.Method),
 		),
 	)
 	defer span.End()
@@ -121,17 +133,17 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
 		span.SetStatus(codes.Error, "unauthenticated")
-		http.Error(w, `{"error":"unauthenticated"}`, http.StatusUnauthorized)
+		http.Error(writer, `{"error":"unauthenticated"}`, http.StatusUnauthorized)
 
 		return
 	}
 
 	ctx = telemetry.WithTraceLogger(ctx, slog.String("user_id", userID.String()))
-	metadata, err := readMCPRequestMetadata(r)
+	metadata, err := readMCPRequestMetadata(request)
 	if err != nil {
 		span.RecordError(err)
 		span.SetStatus(codes.Error, "read_request_body_failed")
-		http.Error(w, `{"error":"invalid request body"}`, http.StatusBadRequest)
+		http.Error(writer, `{"error":"invalid request body"}`, http.StatusBadRequest)
 
 		return
 	}
@@ -155,7 +167,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			span.RecordError(err)
 			span.SetStatus(codes.Error, "list_org_ids_failed")
 			log.Error("mcp: list org ids", "err", err)
-			http.Error(w, `{"error":"membership unavailable"}`, http.StatusInternalServerError)
+			http.Error(writer, `{"error":"membership unavailable"}`, http.StatusInternalServerError)
 
 			return
 		}
@@ -163,13 +175,14 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		ctx = auth.WithOrgMembership(ctx, orgIDs)
 	}
 
-	r = r.WithContext(ctx)
+	request = request.WithContext(ctx)
 
-	c, err := h.userServer(ctx, span, userID, orgIDs)
+	cache, err := h.userServer(ctx, span, userID, orgIDs)
 	if err != nil {
-		metadataUnavailable(w, span, err)
+		metadataUnavailable(writer, span, err)
+
 		return
 	}
 
-	c.httpSvr.ServeHTTP(w, r)
+	cache.httpSvr.ServeHTTP(writer, request)
 }

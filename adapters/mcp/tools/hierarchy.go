@@ -1,0 +1,35 @@
+package tools
+
+import (
+	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/node"
+)
+
+func listScopeProperty(nt *node.Type, route scopeRoute) string {
+	if nt.Features.Has(node.FeatureHasSequenceID) && route.hasLevels() {
+		return scopeIDField
+	}
+
+	return ""
+}
+
+func listMatch(nt *node.Type, route scopeRoute, target routeTarget) (string, uuid.UUID) {
+	if target.hasAlternativeParent() {
+		return "", target.Parent.ID
+	}
+
+	return listScopeProperty(nt, route), target.Scope.ID
+}
+
+func applyListScope(query *node.ListQuery, property string, nodeID uuid.UUID) {
+	if property == "" {
+		query.ByTargetRelation = &node.RelationScan{NodeID: nodeID, RelationType: node.RelChildOf}
+
+		return
+	}
+
+	query.ByProperty = &node.PropertyMatch{
+		PropName: property,
+		Value:    mustRawString(nodeID.String()),
+	}
+}

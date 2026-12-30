@@ -14,10 +14,7 @@ import (
 // The tool resolves the workspace reference and returns the users in that
 // workspace's organization.
 //
-// Example:
-//
-//	RegisterMembers(server, members, users, resolver)
-//	// Effect: server exposes the tack_list_members tool.
+//	Workspace reference: engineering
 func RegisterMembers(
 	server *mcpserver.MCPServer,
 	members org.MemberRepository,
@@ -65,7 +62,9 @@ func RegisterMembers(
 				usersOut = append(usersOut, u)
 			}
 
-			return successText(renderMembers(usersOut), ""), nil
+			body, renderErr := renderMembers(usersOut)
+
+			return markdownResponse(ctx, body, "", renderErr), nil
 		},
 	)
 }
