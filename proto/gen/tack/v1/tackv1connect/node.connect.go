@@ -7,7 +7,7 @@ package tackv1connect
 import (
 	connect "connectrpc.com/connect/v2"
 	context "context"
-	v1 "goodkind.io/tack/gen/tack/v1"
+	v1 "goodkind.io/tack/proto/gen/tack/v1"
 	sync "sync"
 )
 

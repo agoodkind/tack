@@ -5,7 +5,6 @@ go 1.27.1
 toolchain go1.27.5
 
 require (
-	connectrpc.com/connect/v2 v2.2.0
 	github.com/apple/foundationdb/bindings/go v0.0.0-20250923185926-685eda6efef7
 	github.com/aws/aws-sdk-go-v2 v1.51.3
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.4
@@ -50,7 +49,6 @@ require (
 	goodkind.io/gklog v0.5.3
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
 	google.golang.org/grpc v1.86.0
-	google.golang.org/protobuf v1.36.12
 	helm.sh/helm/v4 v4.3.3
 	oras.land/oras-go/v2 v2.7.1
 )
@@ -194,6 +192,7 @@ require (
 	golang.org/x/time v0.15.0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
+	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/evanphx/json-patch.v4 v4.13.0 // indirect
 	gopkg.in/inf.v0 v0.9.1 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
