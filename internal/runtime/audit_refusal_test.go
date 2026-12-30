@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // TestBuildAuditRuntimeRefusesMissingOutbox checks that startup rejects

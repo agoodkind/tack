@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func snapshotResults(rows []audit.Row, verb audit.Verb, outcome audit.Outcome) []audit.Row {

@@ -10,9 +10,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
 )
 
 // Each reference rename, counter seed, and key claim requires a ledger event.

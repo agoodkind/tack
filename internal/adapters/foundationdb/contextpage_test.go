@@ -5,7 +5,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func relationPageContext(t *testing.T) context.Context {

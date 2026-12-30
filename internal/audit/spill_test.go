@@ -6,6 +6,8 @@ import (
 	"errors"
 	"strings"
 	"testing"
+
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 // TACK-336 requires the outbox copy to retain the original event ID and time.
@@ -15,7 +17,10 @@ func TestSpillStoresBrokerRefusedEvent(t *testing.T) {
 	stop := refuseProduce(cluster)
 	t.Cleanup(stop)
 	outbox := &memoryOutbox{}
-	recorder := &SpillRecorder{Primary: newKafkaRecorderForTest(t, cluster), Spill: outbox}
+	recorder := &coreaudit.SpillRecorder{
+		Primary: newKafkaRecorderForTest(t, cluster),
+		Spill:   outbox,
+	}
 	event := spillTestEvent()
 
 	if err := recorder.Record(context.Background(), event); err != nil {
@@ -26,7 +31,7 @@ func TestSpillStoresBrokerRefusedEvent(t *testing.T) {
 		t.Fatalf("outbox entries = %d, want the refused event", outbox.count())
 	}
 
-	var stored Event
+	var stored coreaudit.Event
 	if err := json.Unmarshal(outbox.entries[0], &stored); err != nil {
 		t.Fatalf("the relay could not decode what the spill stored: %v", err)
 	}
@@ -49,7 +54,10 @@ func TestSpillLogsOnceForAnOutageNotOncePerEvent(t *testing.T) {
 	logs := captureLogs(t)
 	stop := refuseProduce(cluster)
 	outbox := &memoryOutbox{}
-	recorder := &SpillRecorder{Primary: newKafkaRecorderForTest(t, cluster), Spill: outbox}
+	recorder := &coreaudit.SpillRecorder{
+		Primary: newKafkaRecorderForTest(t, cluster),
+		Spill:   outbox,
+	}
 
 	const spilled = 20
 	for range spilled {
@@ -104,7 +112,10 @@ func TestSpillFailureIsReportedAsLoss(t *testing.T) {
 	t.Cleanup(stop)
 	outboxErr := errors.New("foundationdb unavailable")
 	outbox := &memoryOutbox{fail: outboxErr}
-	recorder := &SpillRecorder{Primary: newKafkaRecorderForTest(t, cluster), Spill: outbox}
+	recorder := &coreaudit.SpillRecorder{
+		Primary: newKafkaRecorderForTest(t, cluster),
+		Spill:   outbox,
+	}
 
 	err := recorder.Record(context.Background(), spillTestEvent())
 
@@ -118,7 +129,10 @@ func TestSpillFailureIsReportedAsLoss(t *testing.T) {
 func TestSpillSkipsOutboxAfterBrokerSuccess(t *testing.T) {
 	cluster := newFakeCluster(t)
 	outbox := &memoryOutbox{}
-	recorder := &SpillRecorder{Primary: newKafkaRecorderForTest(t, cluster), Spill: outbox}
+	recorder := &coreaudit.SpillRecorder{
+		Primary: newKafkaRecorderForTest(t, cluster),
+		Spill:   outbox,
+	}
 
 	if err := recorder.Record(context.Background(), spillTestEvent()); err != nil {
 		t.Fatalf("Record against a healthy broker: %v", err)
@@ -139,7 +153,10 @@ func TestSpillAppendsAfterRequestCancellation(t *testing.T) {
 	stop := refuseProduce(cluster)
 	t.Cleanup(stop)
 	outbox := &memoryOutbox{}
-	recorder := &SpillRecorder{Primary: newKafkaRecorderForTest(t, cluster), Spill: outbox}
+	recorder := &coreaudit.SpillRecorder{
+		Primary: newKafkaRecorderForTest(t, cluster),
+		Spill:   outbox,
+	}
 	requestCtx, cancel := context.WithCancel(context.Background())
 	cancel()
 

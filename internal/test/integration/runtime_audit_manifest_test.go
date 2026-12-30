@@ -18,7 +18,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -129,7 +130,7 @@ func (stack runtimeAuditStack) deliverEncoded(
 	targets []audit.Target,
 ) {
 	t.Helper()
-	if err := audit.WriteTiDBEvent(t.Context(), stack.admin, event); err != nil {
+	if err := auditadapter.WriteTiDBEvent(t.Context(), stack.admin, event); err != nil {
 		t.Fatalf("write event %s to the TiDB outbox: %v", event.EventID, err)
 	}
 

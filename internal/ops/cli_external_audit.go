@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // externalSpec returns an audit specification for an external operator command.

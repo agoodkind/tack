@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/ops"
 )
 

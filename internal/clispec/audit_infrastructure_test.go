@@ -10,8 +10,8 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
 )
 
 type auditTestProbe struct {

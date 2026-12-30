@@ -8,8 +8,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/auditintent"
-	"goodkind.io/tack/internal/audit"
 )
 
 // marshalOpsOutboxVersionstampedKey packs an outbox key with user version 0.

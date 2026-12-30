@@ -6,8 +6,8 @@ import (
 	"log/slog"
 	"time"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
 )
 
 // recordReferenceRepair writes one ledger event per rename, per counter seed,

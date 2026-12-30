@@ -4,9 +4,9 @@ import (
 	"context"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/audit"
 )
 
 func stampAuditOrg(ctx context.Context, orgID uuid.UUID) {

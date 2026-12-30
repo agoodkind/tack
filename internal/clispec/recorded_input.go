@@ -4,7 +4,7 @@ import (
 	"context"
 	"encoding/json"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 type recordedInputKey struct{}

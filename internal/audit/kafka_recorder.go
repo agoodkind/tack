@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
@@ -93,33 +93,16 @@ func NewKafkaRecorder(cfg KafkaConfig) (*KafkaRecorder, error) {
 	}, nil
 }
 
-// MarshalEvent encodes an Event as JSON without recording it. Callers can
-// distinguish encoding errors from recorder side effects.
-func MarshalEvent(ev Event) ([]byte, error) {
-	out, err := json.Marshal(ev)
-	if err != nil {
-		slog.Error(
-			"audit.kafka.marshal_failed",
-			slog.String("verb", ev.Verb),
-			slog.String("err", err.Error()),
-		)
-
-		return nil, fmt.Errorf("audit kafka marshal: %w", err)
-	}
-
-	return out, nil
-}
-
 // Record publishes JSON synchronously and returns produce failures. It
 // preserves EventID and OccurredAt assigned by CanonicalRecorder before
 // serialization.
-func (k *KafkaRecorder) Record(ctx context.Context, ev Event) error {
-	payload, err := MarshalEvent(ev)
+func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
+	payload, err := coreaudit.MarshalEvent(ev)
 	if err != nil {
 		telemetry.IncAuditDropped(ev.Verb, "kafka_marshal")
 		telemetry.IncAuditKafkaProduce("error")
 
-		return err
+		return fmt.Errorf("encode audit event %s: %w", ev.EventID, err)
 	}
 
 	produceCtx, cancel := context.WithTimeout(ctx, k.produceTimeout)
@@ -127,7 +110,7 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev Event) error {
 	eventID := eventIDForLog(ev)
 	rec := &kgo.Record{
 		Topic: k.topic,
-		Key:   kafkaPartitionKey(ev),
+		Key:   coreaudit.PartitionKey(ev),
 		Value: payload,
 	}
 	telemetry.IncAuditKafkaProduceInflight()
@@ -182,7 +165,7 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev Event) error {
 
 // eventIDForLog prefers EventID, then IdempotencyKey, then joined actor and
 // entity IDs for correlating produce failures.
-func eventIDForLog(ev Event) string {
+func eventIDForLog(ev coreaudit.Event) string {
 	if ev.EventID != uuid.Nil {
 		return ev.EventID.String()
 	}
@@ -219,18 +202,6 @@ func (k *KafkaRecorder) CloseContext(ctx context.Context) error {
 	k.client.Close()
 
 	return nil
-}
-
-// kafkaPartitionKey encodes (org_id, shard) for Kafka partition assignment.
-// Events on one chain share a partition and its single group consumer. Both
-// producer and consumer derive the shard with shardOf(actor_id, event_id).
-func kafkaPartitionKey(ev Event) []byte {
-	shard := int(shardOf(ev.Actor.ID, ev.EventID))
-	out := make([]byte, 0, 18)
-	out = append(out, ev.Context.OrgID[:]...)
-	out = append(out, byte((shard>>8)&0xFF), byte(shard&0xFF))
-
-	return out
 }
 
 // SplitBrokers trims comma-separated addresses and discards empty entries.

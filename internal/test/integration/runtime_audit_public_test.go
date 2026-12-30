@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 )
 
 // TestRuntimeAuditPublicRead creates and reads a project through the MCP route.

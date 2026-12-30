@@ -10,8 +10,9 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -37,7 +38,7 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 		Limit:     1,
 	}
 	withoutAccessPool := testenv.TiDBPool(t, ledgerLoginDSN(t, ledger, lastChangeAppRole))
-	withoutAccess, err := audit.NewTiDBReader(t.Context(), withoutAccessPool)
+	withoutAccess, err := auditadapter.NewTiDBReader(t.Context(), withoutAccessPool)
 	if err != nil {
 		t.Fatalf("open the reader without audit read access: %v", err)
 	}
@@ -62,7 +63,7 @@ func TestAuditReaderKeepsEngineErrorMatching(t *testing.T) {
 	}
 
 	t.Cleanup(func() { _ = refusedDB.Close() })
-	_, openErr := audit.NewTiDBReader(t.Context(), refusedDB)
+	_, openErr := auditadapter.NewTiDBReader(t.Context(), refusedDB)
 	if openErr == nil ||
 		!strings.Contains(
 			openErr.Error(),

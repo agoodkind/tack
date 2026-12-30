@@ -8,8 +8,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
 )
 
 // requireReaderErrorRows polls the ledger until it finds the expected rows for

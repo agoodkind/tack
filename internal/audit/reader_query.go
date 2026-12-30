@@ -5,9 +5,10 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
-func buildAuditQuery(filter QueryFilter) (string, []sql.NamedArg) {
+func buildAuditQuery(filter coreaudit.QueryFilter) (string, []sql.NamedArg) {
 	query := `SELECT org_id, event_time, event_id, seq, shard,
 	             actor_id, actor_kind, action, outcome, entity_kind, entity_id,
 	             context, delta, error, extra, pii_ref, prev_hash, row_hash, hash_version,
@@ -72,7 +73,7 @@ func appendAuditQueryOrder(query string, args []sql.NamedArg, limit int) (string
 	}
 
 	if limit < 0 {
-		limit = DefaultQueryPageLimit
+		limit = coreaudit.DefaultQueryPageLimit
 	}
 
 	args = append(args, sql.Named("", limit))

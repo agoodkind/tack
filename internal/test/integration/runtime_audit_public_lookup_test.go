@@ -8,7 +8,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 

@@ -7,8 +7,8 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
 	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
-	"goodkind.io/tack/internal/audit"
 )
 
 func TestMetadataOnlyAdmissionPrecedesHTTPRead(t *testing.T) {

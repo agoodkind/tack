@@ -13,12 +13,12 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/auditintent"
+	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/response"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
 )
 
 // recordActAsGrant writes the grant row as the operator, on the target org,

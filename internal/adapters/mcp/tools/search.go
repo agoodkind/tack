@@ -5,8 +5,8 @@ import (
 
 	mcpmcp "github.com/mark3labs/mcp-go/v2/mcp"
 	mcpserver "github.com/mark3labs/mcp-go/v2/server"
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/audit"
 )
 
 // searchUnavailableText is the exact response of every call while public

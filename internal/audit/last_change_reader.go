@@ -3,11 +3,13 @@ package audit
 import (
 	"context"
 	"database/sql"
-	_ "embed"
 	"errors"
 	"fmt"
 	"log/slog"
-	"time"
+
+	coreaudit "goodkind.io/tack/core/audit"
+
+	_ "embed"
 
 	"github.com/google/uuid"
 )
@@ -17,54 +19,7 @@ import (
 //go:embed history_sql/node_history_page.sql
 var nodeHistoryPageStatement string
 
-const (
-	// LastChangeRowLimit caps the ledger rows that one ReadNodeHistory call
-	// reads.
-	LastChangeRowLimit = 5000
-	// nodeHistoryPageSize is the row count of one page query.
-	nodeHistoryPageSize = 500
-)
-
-// NodeHistoryFilter selects the ledger rows of one node in one org: the rows
-// of the node itself and the relationship rows with the node as source or
-// target. Oldest is inclusive and Latest is exclusive.
-type NodeHistoryFilter struct {
-	OrgID  uuid.UUID
-	NodeID uuid.UUID
-	Oldest time.Time
-	Latest time.Time
-	// rowLimitOverride lowers the row cap below LastChangeRowLimit. Only
-	// tests set it, through WithNodeHistoryRowLimit in export_test.go. Zero,
-	// a negative value, or a value above LastChangeRowLimit uses
-	// LastChangeRowLimit.
-	rowLimitOverride int `exhaustruct:"optional"`
-}
-
-// rowLimit returns the row cap of one read.
-func (filter NodeHistoryFilter) rowLimit() int {
-	if filter.rowLimitOverride <= 0 || filter.rowLimitOverride > LastChangeRowLimit {
-		return LastChangeRowLimit
-	}
-
-	return filter.rowLimitOverride
-}
-
-// NodeHistoryRead reports one ReadNodeHistory call. Truncated is true when
-// the call stopped at its row limit before the oldest row of the window.
-// NextCursor then resumes the read after the last row read.
-type NodeHistoryRead struct {
-	RowsRead   int
-	Truncated  bool
-	NextCursor string
-}
-
-// historyPosition is the (event_time, seq, event_id) key that every row of
-// the next page precedes.
-type historyPosition struct {
-	eventTime time.Time
-	seq       int64
-	eventID   uuid.UUID
-}
+const nodeHistoryPageSize = 500
 
 // ReadNodeHistory reads the rows that filter selects, newest first, and calls
 // visit for each row. It reads at most the row limit of filter. An empty
@@ -72,26 +27,26 @@ type historyPosition struct {
 // the last row that the earlier call read.
 func (r *Reader) ReadNodeHistory(
 	ctx context.Context,
-	filter NodeHistoryFilter,
+	filter coreaudit.NodeHistoryFilter,
 	cursor string,
-	visit func(Row) error,
-) (NodeHistoryRead, error) {
-	result := NodeHistoryRead{RowsRead: 0, Truncated: false, NextCursor: ""}
+	visit func(coreaudit.Row) error,
+) (coreaudit.NodeHistoryRead, error) {
+	result := coreaudit.NodeHistoryRead{RowsRead: 0, Truncated: false, NextCursor: ""}
 	if err := r.checkNodeHistoryFilter(filter); err != nil {
 		return result, err
 	}
 
-	position := historyPosition{eventTime: filter.Latest, seq: 0, eventID: uuid.Nil}
+	position := coreaudit.HistoryPosition{EventTime: filter.Latest, Seq: 0, EventID: uuid.Nil}
 	if cursor != "" {
-		resumed, err := unmarshalHistoryCursor(ctx, cursor)
+		resumed, err := coreaudit.UnmarshalHistoryCursor(ctx, cursor)
 		if err != nil {
-			return result, err
+			return result, logAuditStorageFailure(ctx, fmt.Errorf("resume node history: %w", err))
 		}
 
 		position = resumed
 	}
 
-	rowLimit := filter.rowLimit()
+	rowLimit := filter.RowLimit()
 
 	for {
 		// The extra row is a probe. It separates a read of exactly rowLimit
@@ -106,7 +61,7 @@ func (r *Reader) ReadNodeHistory(
 		for _, row := range rows {
 			if result.RowsRead == rowLimit {
 				result.Truncated = true
-				result.NextCursor = marshalHistoryCursor(position)
+				result.NextCursor = coreaudit.MarshalHistoryCursor(position)
 
 				return result, nil
 			}
@@ -128,7 +83,11 @@ func (r *Reader) ReadNodeHistory(
 			}
 
 			result.RowsRead++
-			position = historyPosition{eventTime: row.EventTime, seq: row.Seq, eventID: row.EventID}
+			position = coreaudit.HistoryPosition{
+				EventTime: row.EventTime,
+				Seq:       row.Seq,
+				EventID:   row.EventID,
+			}
 		}
 
 		if len(rows) < limit {
@@ -137,7 +96,7 @@ func (r *Reader) ReadNodeHistory(
 	}
 }
 
-func (r *Reader) checkNodeHistoryFilter(filter NodeHistoryFilter) error {
+func (r *Reader) checkNodeHistoryFilter(filter coreaudit.NodeHistoryFilter) error {
 	if !r.configured() {
 		return errors.New("audit reader not configured")
 	}
@@ -156,10 +115,10 @@ func (r *Reader) checkNodeHistoryFilter(filter NodeHistoryFilter) error {
 // nodeHistoryPage reads at most limit rows that precede position.
 func (r *Reader) nodeHistoryPage(
 	ctx context.Context,
-	filter NodeHistoryFilter,
-	position historyPosition,
+	filter coreaudit.NodeHistoryFilter,
+	position coreaudit.HistoryPosition,
 	limit int,
-) ([]Row, error) {
+) ([]coreaudit.Row, error) {
 	rows, err := r.queryLedger(
 		ctx,
 		nodeHistoryPageStatement,
@@ -167,9 +126,9 @@ func (r *Reader) nodeHistoryPage(
 		sql.Named("", filter.NodeID),
 		sql.Named("", filter.NodeID.String()),
 		sql.Named("", filter.Oldest),
-		sql.Named("", position.eventTime),
-		sql.Named("", position.seq),
-		sql.Named("", position.eventID),
+		sql.Named("", position.EventTime),
+		sql.Named("", position.Seq),
+		sql.Named("", position.EventID),
 		sql.Named("", limit),
 	)
 	if err != nil {
@@ -183,7 +142,7 @@ func (r *Reader) nodeHistoryPage(
 		return nil, fmt.Errorf("query the history of node %s: %w", filter.NodeID, err)
 	}
 	defer rows.Close()
-	page := make([]Row, 0, limit)
+	page := make([]coreaudit.Row, 0, limit)
 
 	for rows.Next() {
 		row, err := readAuditRow(rows.Rows)

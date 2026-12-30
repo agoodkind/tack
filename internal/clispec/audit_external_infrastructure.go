@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // deferredOutbox keeps the events of an external command in memory while the

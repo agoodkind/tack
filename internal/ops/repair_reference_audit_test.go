@@ -9,18 +9,19 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 	"goodkind.io/tack/internal/testenv/opsoutbox"
 )
 
 // repairAuditOutbox opens the TiDB outbox and returns a fresh org id.
 // Cleanup deletes that org's outbox rows.
-func repairAuditOutbox(t *testing.T) (*sql.DB, *audit.TiDBOutbox, uuid.UUID) {
+func repairAuditOutbox(t *testing.T) (*sql.DB, *auditadapter.TiDBOutbox, uuid.UUID) {
 	t.Helper()
 	pool := testenv.TiDBPool(t, testenv.TiDB(t))
-	outbox := audit.NewTiDBOutbox(pool)
+	outbox := auditadapter.NewTiDBOutbox(pool)
 	orgID := uuid.Must(uuid.NewV7())
 	t.Cleanup(func() {
 		_, err := pool.ExecContext(

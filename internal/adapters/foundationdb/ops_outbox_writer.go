@@ -9,7 +9,7 @@ import (
 
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // outboxEntriesPerTransaction is the number of distinct two-byte user versions.

@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 func TestTiDBPendingClaimResumesAfterSelectedGroup(t *testing.T) {
@@ -50,12 +51,12 @@ func TestTiDBPendingClaimResumesAfterSelectedGroup(t *testing.T) {
 
 	for _, want := range []int16{upperGroup, lowerGroup, upperGroup} {
 		var publishedGroup int16
-		count, next, err := outbox.claim(
+		count, next, err := outbox.Claim(
 			ctx,
 			start,
 			1,
-			func(_ context.Context, pending tiDBPendingEvent) error {
-				publishedGroup = eventGroups[pending.event.EventID]
+			func(_ context.Context, pending coreaudit.PendingEvent) error {
+				publishedGroup = eventGroups[pending.Event.EventID]
 
 				return nil
 			},

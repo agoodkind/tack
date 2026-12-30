@@ -4,8 +4,8 @@ package mcp
 import (
 	"net/http"
 
-	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/auth"
 )
 
 const (

@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // responseCapture buffers the status, headers, and body that a handler writes.

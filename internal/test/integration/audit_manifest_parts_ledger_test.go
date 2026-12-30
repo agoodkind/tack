@@ -11,8 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 )
 
 // requireStoredAuditReads polls the ledger until the operator has one audit.read row per run. It fails when the operator has more rows or the deadline passes.
@@ -185,7 +186,7 @@ func storeManifestRead(
 		ManifestSHA256: manifestDigest,
 		ManifestParts:  manifestParts,
 	}
-	if err := audit.WriteTiDBEvent(t.Context(), ledger.admin, read); err != nil {
+	if err := auditadapter.WriteTiDBEvent(t.Context(), ledger.admin, read); err != nil {
 		t.Fatalf("write event %s to the TiDB outbox: %v", read.EventID, err)
 	}
 

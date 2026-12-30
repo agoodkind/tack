@@ -3,9 +3,9 @@ package ops
 import (
 	"context"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/clispec"
 )
 

@@ -9,8 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -27,7 +28,7 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	brokers := testenv.Kafka(t)
 	admin := ledgerAdminPool(t)
 	topic := "audit.partition-test-" + uuid.NewString()[:8]
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
 		Brokers: []string{
 			brokers,
 		},
@@ -46,9 +47,9 @@ func TestRuntimeAuditPartitionMaintenance(t *testing.T) {
 	}
 
 	service := "tack-audit-consumer-test-" + uuid.NewString()[:8]
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
-		audit.ConsumerConfig{
+		auditadapter.ConsumerConfig{
 			Brokers: []string{
 				brokers,
 			},

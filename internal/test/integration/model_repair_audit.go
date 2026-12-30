@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
+	"goodkind.io/tack/core/audit"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/audit"
 )
 
 // modelRepairOutboxPage is the number of outbox entries that one read returns.

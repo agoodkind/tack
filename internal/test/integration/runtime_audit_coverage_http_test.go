@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // routeCase creates an HTTP request case that requires the specified status and

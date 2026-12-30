@@ -13,7 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 // raceReadCount sets the number of reads that finalization and recovery attempt concurrently.

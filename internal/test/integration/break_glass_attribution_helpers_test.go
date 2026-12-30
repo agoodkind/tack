@@ -12,8 +12,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/testenv"
 )
@@ -81,7 +82,7 @@ func runOpsDBSQL(
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out = &output
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
+	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetContext(testenv.CommandContext(t))
 	root.SetArgs(args)
@@ -119,9 +120,9 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 	t.Helper()
 	topic := "audit.attribution-test-" + uuid.NewString()[:8]
 	consumerPool := testenv.TiDBPool(t, ledgerDSN)
-	consumer, err := audit.NewTiDBConsumer(
+	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
-		audit.ConsumerConfig{
+		auditadapter.ConsumerConfig{
 			Brokers: []string{
 				brokers,
 			},
@@ -138,8 +139,8 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 
 	consumer.Start(t.Context())
 	t.Cleanup(func() { _ = consumer.Close() })
-	recorder, err := audit.NewKafkaRecorder(audit.KafkaConfig{
-		Brokers:        audit.SplitBrokers(brokers),
+	recorder, err := auditadapter.NewKafkaRecorder(auditadapter.KafkaConfig{
+		Brokers:        auditadapter.SplitBrokers(brokers),
 		Topic:          topic,
 		ClientID:       "tack-attribution-test",
 		ProduceTimeout: 30 * time.Second,
@@ -148,7 +149,7 @@ func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 		t.Fatalf("open the relay producer: %v", err)
 	}
 
-	relay, err := audit.NewTiDBRelay(
+	relay, err := auditadapter.NewTiDBRelay(
 		t.Context(),
 		audit.RelayConfig{
 			Recorder:     recorder,

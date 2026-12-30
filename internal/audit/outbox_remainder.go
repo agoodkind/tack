@@ -4,30 +4,27 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"time"
-)
 
-// OutboxRemainder counts the operator-command events that wait in
-// public.ops_outbox for the relay. Oldest is nil when no event waits.
-type OutboxRemainder struct {
-	Rows   int64
-	Oldest *time.Time
-}
+	coreaudit "goodkind.io/tack/core/audit"
+)
 
 // OperatorOutboxRemainder reads the row count and the oldest created_at of
 // public.ops_outbox through the ledger reader. The reader may select only the
 // event_id and created_at columns (migration 016), never the payloads.
-func (r *Reader) OperatorOutboxRemainder(ctx context.Context) (OutboxRemainder, error) {
+func (r *Reader) OperatorOutboxRemainder(ctx context.Context) (coreaudit.OutboxRemainder, error) {
 	if !r.configured() {
-		return OutboxRemainder{Rows: 0, Oldest: nil}, fmt.Errorf("audit reader not configured")
+		return coreaudit.OutboxRemainder{
+			Rows:   0,
+			Oldest: nil,
+		}, fmt.Errorf("audit reader not configured")
 	}
 
-	var remainder OutboxRemainder
+	var remainder coreaudit.OutboxRemainder
 	err := r.scanOutboxRemainder(ctx, &remainder)
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.ops_outbox.remainder_failed", slog.String("err", err.Error()))
 
-		return OutboxRemainder{
+		return coreaudit.OutboxRemainder{
 			Rows:   0,
 			Oldest: nil,
 		}, fmt.Errorf("read the operator outbox remainder: %w", err)
@@ -36,7 +33,10 @@ func (r *Reader) OperatorOutboxRemainder(ctx context.Context) (OutboxRemainder, 
 	return remainder, nil
 }
 
-func (r *Reader) scanOutboxRemainder(ctx context.Context, remainder *OutboxRemainder) error {
+func (r *Reader) scanOutboxRemainder(
+	ctx context.Context,
+	remainder *coreaudit.OutboxRemainder,
+) error {
 	err := r.tidb.QueryRowContext(
 		ctx,
 		"SELECT COUNT(created_at), MIN(created_at) FROM audit.pending_events",

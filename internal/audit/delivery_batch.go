@@ -7,7 +7,7 @@ import (
 	"fmt"
 
 	"github.com/go-sql-driver/mysql"
-	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 const (
@@ -21,11 +21,17 @@ var (
 	errLegacyAuditTransport = errors.New("legacy audit transport must finish before TiDB cutover")
 )
 
-// projectTiDBBatch commits a Kafka position with its ledger events and heads.
-func (c *Consumer) projectTiDBBatch(
+// ProjectBatch commits a Kafka position with its ledger events and heads.
+//
+// The transaction advances the offset only after every record succeeds.
+//
+// Example:
+//
+//	TopicPartition{Topic: "audit.events.v1", Partition: 3}
+func (c *tiDBDeliveryStore) ProjectBatch(
 	ctx context.Context,
-	partition topicPartition,
-	records []*kgo.Record,
+	partition coreaudit.TopicPartition,
+	records []coreaudit.DeliveryRecord,
 ) error {
 	const maxAttempts = 8
 
@@ -41,12 +47,12 @@ func (c *Consumer) projectTiDBBatch(
 	}
 }
 
-func (c *Consumer) projectTiDBBatchOnce(
+func (c *tiDBDeliveryStore) projectTiDBBatchOnce(
 	ctx context.Context,
-	partition topicPartition,
-	records []*kgo.Record,
+	partition coreaudit.TopicPartition,
+	records []coreaudit.DeliveryRecord,
 ) error {
-	transaction, err := c.tidbpool.BeginTx(ctx, nil)
+	transaction, err := c.pool.BeginTx(ctx, nil)
 	if err != nil {
 		return logAuditStorageFailure(
 			ctx,
@@ -61,7 +67,7 @@ func (c *Consumer) projectTiDBBatchOnce(
 
 	defer func() { _ = transaction.Rollback() }()
 
-	next, err := lockTiDBConsumerOffset(ctx, transaction, c.cfg.GroupID, partition)
+	next, err := lockTiDBConsumerOffset(ctx, transaction, c.group, partition)
 	if err != nil {
 		return err
 	}
@@ -96,7 +102,7 @@ func (c *Consumer) projectTiDBBatchOnce(
 		ctx,
 		tiDBAdvanceOffset,
 		next,
-		c.cfg.GroupID,
+		c.group,
 		partition.Topic,
 		partition.Partition,
 	); err != nil {
@@ -121,17 +127,23 @@ func (c *Consumer) projectTiDBBatchOnce(
 	return nil
 }
 
-func projectTiDBRecord(ctx context.Context, transaction *sql.Tx, record *kgo.Record) error {
-	prepared, err := unmarshalRecord(ctx, record)
+func projectTiDBRecord(
+	ctx context.Context,
+	transaction *sql.Tx,
+	record coreaudit.DeliveryRecord,
+) error {
+	prepared, err := coreaudit.UnmarshalRecord(ctx, record)
 	if err == nil {
-		err = ValidateEvent(prepared.Event)
+		err = coreaudit.ValidateEvent(prepared.Event)
 		if err != nil {
-			err = fmt.Errorf("%w: %w", errMalformedPayload, err)
+			err = fmt.Errorf("%w: %w", coreaudit.ErrMalformedPayload, err)
 		}
 	}
 
-	if errors.Is(err, errMalformedPayload) {
-		if _, multipart, transportErr := decodeTransportMessage(record.Value); multipart &&
+	if errors.Is(err, coreaudit.ErrMalformedPayload) {
+		if _, multipart, transportErr := coreaudit.DecodeTransportMessage(
+			record.Value,
+		); multipart &&
 			transportErr == nil {
 			return logAuditStorageFailure(
 				ctx,

@@ -8,20 +8,16 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
-
-type tiDBPendingEvent struct {
-	event   Event
-	payload []byte
-}
 
 var errTiDBPendingIdentity = errors.New("TiDB pending event ID differs from its payload ID")
 
-func (o *tiDBRelayOutbox) claim(
+func (o *tiDBRelayOutbox) Claim(
 	ctx context.Context,
 	start int16,
 	limit int,
-	publish func(context.Context, tiDBPendingEvent) error,
+	publish func(context.Context, coreaudit.PendingEvent) error,
 ) (int, int16, error) {
 	group, err := nextTiDBPendingGroup(ctx, o.pool, start)
 	if errors.Is(err, sql.ErrNoRows) {
@@ -75,11 +71,11 @@ func (o *tiDBRelayOutbox) claim(
 			ctx,
 			"DELETE FROM audit.pending_events WHERE group_id = ? AND event_id = ?",
 			locked,
-			row.event.EventID[:],
+			row.Event.EventID[:],
 		); err != nil {
 			return 0, next, logAuditStorageFailure(
 				ctx,
-				fmt.Errorf("delete published TiDB audit event %s: %w", row.event.EventID, err),
+				fmt.Errorf("delete published TiDB audit event %s: %w", row.Event.EventID, err),
 			)
 		}
 
@@ -135,7 +131,7 @@ func readTiDBPendingEvents(
 	transaction *sql.Tx,
 	group int16,
 	limit int,
-) ([]tiDBPendingEvent, error) {
+) ([]coreaudit.PendingEvent, error) {
 	rows, err := transaction.QueryContext(
 		ctx,
 		`
@@ -154,26 +150,26 @@ func readTiDBPendingEvents(
 
 	defer func() { _ = rows.Close() }()
 
-	events := make([]tiDBPendingEvent, 0, limit)
+	events := make([]coreaudit.PendingEvent, 0, limit)
 
 	for rows.Next() {
-		var row tiDBPendingEvent
+		var row coreaudit.PendingEvent
 		var eventID uuid.UUID
-		if err := rows.Scan(&eventID, &row.payload); err != nil {
+		if err := rows.Scan(&eventID, &row.Payload); err != nil {
 			return nil, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf("scan pending TiDB audit event in group %d: %w", group, err),
 			)
 		}
 
-		if err := json.Unmarshal(row.payload, &row.event); err != nil {
+		if err := json.Unmarshal(row.Payload, &row.Event); err != nil {
 			return nil, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf("decode pending TiDB audit event %s: %w", eventID, err),
 			)
 		}
 
-		if row.event.EventID != eventID {
+		if row.Event.EventID != eventID {
 			return nil, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf("%w: event %s", errTiDBPendingIdentity, eventID),

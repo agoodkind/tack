@@ -5,7 +5,7 @@ package integration_test
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func addParentRelationshipBackfillCase(cases map[string]coverageCase) {

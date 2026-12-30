@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/auth"
+	"goodkind.io/tack/core/auth"
 )
 
 // TestGetRequiresWorkspaceReference pins part 3: the get schema requires the

@@ -11,7 +11,8 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/testenv"
 )
 
@@ -22,7 +23,7 @@ import (
 // checks each event's outcome and phase.
 func TestRuntimeAuditExternalRecovery(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
-	outbox := audit.NewTiDBOutbox(stack.admin)
+	outbox := auditadapter.NewTiDBOutbox(stack.admin)
 	bucket := testenv.ObjectStore(t)
 	client := objectStoreClient(bucket)
 	key := "runtime-audit/" + uuid.NewString()

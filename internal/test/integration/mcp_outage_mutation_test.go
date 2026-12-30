@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func TestMCPMutationsPersistAndRecordChangesDuringSearchOutage(t *testing.T) {

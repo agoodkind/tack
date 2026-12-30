@@ -11,6 +11,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
@@ -43,13 +44,13 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 	})
 
 	outbox := tiDBRelayOutbox{pool: publisher}
-	group := TiDBOutboxGroup(organizationID, shardOf(first.Actor.ID, first.EventID))
+	group := TiDBOutboxGroup(organizationID, coreaudit.ShardOf(first.Actor.ID, first.EventID))
 	refused := errors.New("fixture producer stopped before acknowledgment")
-	count, _, err := outbox.claim(
+	count, _, err := outbox.Claim(
 		ctx,
 		group,
 		2,
-		func(context.Context, tiDBPendingEvent) error {
+		func(context.Context, coreaudit.PendingEvent) error {
 			return refused
 		},
 	)
@@ -92,12 +93,12 @@ func TestTiDBRelaysSerializeAcknowledgmentsWithPublisherGrants(t *testing.T) {
 
 	for range 2 {
 		workers.Go(func() {
-			count, _, err := outbox.claim(
+			count, _, err := outbox.Claim(
 				ctx,
 				group,
 				1,
-				func(_ context.Context, row tiDBPendingEvent) error {
-					published <- row.event.EventID
+				func(_ context.Context, row coreaudit.PendingEvent) error {
+					published <- row.Event.EventID
 
 					return nil
 				},

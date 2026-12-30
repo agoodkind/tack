@@ -10,7 +10,8 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 )
 
@@ -32,7 +33,7 @@ func TestProvisionReturnsTheProbeFailure(t *testing.T) {
 	factory := &cli.Factory{Cfg: nil, In: nil, Out: &bytes.Buffer{}, Err: &bytes.Buffer{}}
 	root := executeGateRoot(t, factory)
 	factory.SetOperatorIdentitySource(cli.FlagOperatorSource{Factory: factory})
-	factory.SetAuditOutbox(audit.NewTiDBOutbox(outboxPool))
+	factory.SetAuditOutbox(auditadapter.NewTiDBOutbox(outboxPool))
 	factory.SetAuditInfrastructureProbe(
 		func(ctx context.Context) (audit.InfrastructureState, error) {
 			connection, openErr := sql.Open("mysql", closedOutboxDSN)

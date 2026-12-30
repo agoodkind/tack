@@ -11,9 +11,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/audit"
 )
 
 // dbBreakGlassExtra identifies an emergency database access attempt.

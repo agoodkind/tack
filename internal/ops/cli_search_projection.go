@@ -7,9 +7,9 @@ import (
 	"os"
 	"time"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 )

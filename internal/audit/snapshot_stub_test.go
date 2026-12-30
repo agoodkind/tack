@@ -13,11 +13,12 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 type stubTiDBVerifyState struct {
 	heads         []stubTiDBHeadRow
-	chains        map[auditChainKey][]Row
+	chains        map[auditChainKey][]coreaudit.Row
 	totalEvents   int64
 	queriedKeys   []auditChainKey
 	openRows      int
@@ -29,7 +30,7 @@ type stubTiDBVerifyState struct {
 
 type stubTiDBHeadRow struct {
 	key  auditChainKey
-	head chainHead
+	head coreaudit.ChainHead
 }
 
 func openStubTiDBVerifyDB(t *testing.T, state *stubTiDBVerifyState) *sql.DB {
@@ -46,16 +47,16 @@ func buildTestAuditChain(
 	orgID uuid.UUID,
 	shard int16,
 	count int,
-) ([]Row, chainHead) {
+) ([]coreaudit.Row, coreaudit.ChainHead) {
 	t.Helper()
 
-	rows := make([]Row, 0, count)
+	rows := make([]coreaudit.Row, 0, count)
 	var prevHash []byte
 	baseTime := time.Date(2026, time.January, 1, 0, 0, 0, 0, time.UTC)
 
 	for index := range count {
 		seq := int64(index + 1)
-		row := Row{
+		row := coreaudit.Row{
 			OrgID:          orgID,
 			EventTime:      baseTime.Add(time.Duration(index) * time.Second),
 			EventID:        uuid.Must(uuid.NewV7()),
@@ -64,22 +65,22 @@ func buildTestAuditChain(
 			ActorID:        uuid.Must(uuid.NewV7()),
 			ActorKind:      1,
 			Action:         "auth.token_used",
-			Outcome:        OutcomeOK,
+			Outcome:        coreaudit.OutcomeOK,
 			EntityKind:     "",
 			EntityID:       uuid.Nil,
-			Context:        EventContext{OrgID: orgID, Source: SourceMCP},
+			Context:        coreaudit.EventContext{OrgID: orgID, Source: coreaudit.SourceMCP},
 			Delta:          nil,
 			Error:          nil,
 			Extra:          nil,
 			PIIRef:         nil,
 			PrevHash:       prevHash,
 			RowHash:        nil,
-			HashVersion:    auditHashVersion3,
+			HashVersion:    coreaudit.AuditHashVersion3,
 			IdempotencyKey: fmt.Sprintf("idem-%s-%d-%d", orgID, shard, seq),
 			ManifestParts:  nil,
 		}
 
-		hash, err := ComputeRowHash(row)
+		hash, err := coreaudit.ComputeRowHash(row)
 		if err != nil {
 			t.Fatalf("compute row hash: %v", err)
 		}
@@ -89,10 +90,10 @@ func buildTestAuditChain(
 		rows = append(rows, row)
 	}
 
-	var head chainHead
+	var head coreaudit.ChainHead
 	if len(rows) > 0 {
 		last := rows[len(rows)-1]
-		head = chainHead{shard: shard, seq: last.Seq, hash: last.RowHash}
+		head = coreaudit.ChainHead{Shard: shard, Seq: last.Seq, Hash: last.RowHash}
 	}
 
 	return rows, head
@@ -170,9 +171,9 @@ func (c *stubTiDBVerifyConn) openHeadRows() driver.Rows {
 			values,
 			[]driver.Value{
 				orgBytes,
-				int64(entry.head.shard),
-				entry.head.seq,
-				entry.head.hash,
+				int64(entry.head.Shard),
+				entry.head.Seq,
+				entry.head.Hash,
 			},
 		)
 	}
@@ -242,7 +243,7 @@ func (c *stubTiDBVerifyConn) openChainRows(args []driver.NamedValue) (driver.Row
 	return c.openRowsSet(columns, values), nil
 }
 
-func encodeAuditRowValues(row Row) ([]driver.Value, error) {
+func encodeAuditRowValues(row coreaudit.Row) ([]driver.Value, error) {
 	contextBytes, err := json.Marshal(row.Context)
 	if err != nil {
 		return nil, err

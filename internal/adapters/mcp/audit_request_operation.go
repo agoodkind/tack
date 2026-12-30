@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"slices"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 const (

@@ -6,6 +6,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+
+	coreaudit "goodkind.io/tack/core/audit"
 )
 
 var errTiDBChainVerification = errors.New("TiDB audit chain verification failed")
@@ -89,7 +91,7 @@ func VerifyTiDBChains(ctx context.Context, pool *sql.DB) error {
 func verifyTiDBChain(
 	ctx context.Context,
 	transaction *sql.Tx,
-	heads map[auditChainKey]chainHead,
+	heads map[auditChainKey]coreaudit.ChainHead,
 	key auditChainKey,
 ) (int64, error) {
 	rows, err := transaction.QueryContext(
@@ -125,10 +127,10 @@ func verifyTiDBChain(
 func verifyTiDBChainRows(
 	ctx context.Context,
 	rows *sql.Rows,
-	heads map[auditChainKey]chainHead,
+	heads map[auditChainKey]coreaudit.ChainHead,
 	key auditChainKey,
 ) (int64, error) {
-	last := chainHead{shard: key.shard, seq: 0, hash: nil}
+	last := coreaudit.ChainHead{Shard: key.shard, Seq: 0, Hash: nil}
 	var verifiedEvents int64
 
 	for rows.Next() {
@@ -138,7 +140,7 @@ func verifyTiDBChainRows(
 		}
 
 		if row.OrgID != key.organization || row.Shard != key.shard ||
-			row.Seq != last.seq+1 || !bytes.Equal(row.PrevHash, last.hash) {
+			row.Seq != last.Seq+1 || !bytes.Equal(row.PrevHash, last.Hash) {
 			return verifiedEvents, logAuditStorageFailure(
 				ctx,
 				fmt.Errorf(
@@ -152,9 +154,12 @@ func verifyTiDBChainRows(
 			)
 		}
 
-		valid, reason, err := checkRowHash(row)
+		valid, reason, err := coreaudit.CheckRowHash(row)
 		if err != nil {
-			return verifiedEvents, err
+			return verifiedEvents, logAuditStorageFailure(
+				ctx,
+				fmt.Errorf("verify audit event %s: %w", row.EventID, err),
+			)
 		}
 
 		if !valid {
@@ -164,7 +169,7 @@ func verifyTiDBChainRows(
 			)
 		}
 
-		last = chainHead{shard: row.Shard, seq: row.Seq, hash: row.RowHash}
+		last = coreaudit.ChainHead{Shard: row.Shard, Seq: row.Seq, Hash: row.RowHash}
 		verifiedEvents++
 	}
 

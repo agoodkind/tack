@@ -9,9 +9,10 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/audit"
+	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/test/integration"
 )
@@ -30,7 +31,13 @@ func searchReadCommand(
 ) (*cobra.Command, *bytes.Buffer) {
 	t.Helper()
 
-	return searchReadCommandWithOutbox(t, cfg, audit.NewTiDBOutbox(pool), operatorID, command...)
+	return searchReadCommandWithOutbox(
+		t,
+		cfg,
+		auditadapter.NewTiDBOutbox(pool),
+		operatorID,
+		command...,
+	)
 }
 
 func searchReadCommandWithOutbox(
@@ -76,7 +83,7 @@ func searchReadCommandWithOutbox(
 
 func configureSearchReadAudit(t *testing.T, factory *cli.Factory, pool *sql.DB) {
 	t.Helper()
-	configureSearchReadAuditOutbox(t, factory, audit.NewTiDBOutbox(pool))
+	configureSearchReadAuditOutbox(t, factory, auditadapter.NewTiDBOutbox(pool))
 }
 
 func configureSearchReadAuditOutbox(

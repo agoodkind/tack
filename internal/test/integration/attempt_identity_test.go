@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"goodkind.io/tack/internal/audit"
+	"goodkind.io/tack/core/audit"
 )
 
 func hasMutationAttempt(rows []audit.Row, verb audit.Verb) bool {

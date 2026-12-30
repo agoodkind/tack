@@ -1,17 +1,17 @@
+// Package audit implements the TiDB ledger and Kafka transport.
 package audit
 
 import (
 	"context"
 	"database/sql"
 	"embed"
-	"errors"
 	"fmt"
 	"log/slog"
-	"time"
 
 	"github.com/google/uuid"
 	"go.opentelemetry.io/otel/attribute"
 	"go.opentelemetry.io/otel/trace"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
@@ -52,59 +52,25 @@ func (r *Reader) Close() {
 	}
 }
 
-// QueryFilter requires an org selection and both time bounds. Page callers
-// must enforce their upper row limit.
-type QueryFilter struct {
-	OrgID     uuid.UUID
-	Oldest    time.Time
-	Latest    time.Time
-	Action    string
-	ActorID   uuid.UUID
-	EntityID  uuid.UUID
-	RequestID string
-	TraceID   string
-	Limit     int
-	// BeforeTime and BeforeSeq select rows strictly before this (event_time,
-	// seq) position in descending order. Zero BeforeTime disables the cursor.
-	BeforeTime time.Time `exhaustruct:"optional"`
-	BeforeSeq  int64     `exhaustruct:"optional"`
-	// NilOrg explicitly selects historical rows under the nil org. A nil OrgID
-	// without this flag fails validation. Combining it with a non-nil OrgID also
-	// fails; the flag must not disable org isolation.
-	NilOrg bool `exhaustruct:"optional"`
-}
-
-// Validate requires explicit org selection and both time bounds, including
-// explicit nil-org access. Row sources can enforce the same rules as Reader.
-func (f QueryFilter) Validate() error {
-	if f.NilOrg && f.OrgID != uuid.Nil {
-		return fmt.Errorf("audit query: nil_org set beside org %s", f.OrgID)
+// checkQueryFilter checks reader configuration and shared filter validation
+// for Query and StreamQuery.
+func (r *Reader) checkQueryFilter(f coreaudit.QueryFilter) error {
+	if !r.configured() {
+		return errReaderMissing
 	}
 
-	if f.OrgID == uuid.Nil && !f.NilOrg {
-		return errors.New("audit query: org_id required")
-	}
+	if err := f.Validate(); err != nil {
+		slog.Error("audit.query.invalid", slog.String("err", err.Error()))
 
-	if f.Oldest.IsZero() || f.Latest.IsZero() {
-		return errors.New("audit query: oldest and latest required")
+		return fmt.Errorf("validate ledger filter: %w", err)
 	}
 
 	return nil
 }
 
-// checkQueryFilter checks reader configuration and shared filter validation
-// for Query and StreamQuery.
-func (r *Reader) checkQueryFilter(f QueryFilter) error {
-	if !r.configured() {
-		return errReaderMissing
-	}
-
-	return f.Validate()
-}
-
 // Query collects matching events in descending time order for a page. The
 // caller must cap the limit; whole-range reads must use StreamQuery instead.
-func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
+func (r *Reader) Query(ctx context.Context, f coreaudit.QueryFilter) ([]coreaudit.Row, error) {
 	ctx, span := telemetry.StartSpan(
 		ctx,
 		"audit.query",
@@ -121,7 +87,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 	}
 
 	if f.Limit <= 0 {
-		f.Limit = DefaultQueryPageLimit
+		f.Limit = coreaudit.DefaultQueryPageLimit
 	}
 
 	q, args := buildAuditQuery(f)
@@ -131,7 +97,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 		return nil, logAuditStorageFailure(ctx, fmt.Errorf("audit query: %w", err))
 	}
 	defer rows.Close()
-	var out []Row
+	var out []coreaudit.Row
 
 	for rows.Next() {
 		row, err := readAuditRow(rows.Rows)
@@ -151,7 +117,7 @@ func (r *Reader) Query(ctx context.Context, f QueryFilter) ([]Row, error) {
 
 // GetByID reads an event without org filtering. The caller must authorize
 // access to its org before returning the row to a user.
-func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
+func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*coreaudit.Row, error) {
 	ctx, span := telemetry.StartSpan(
 		ctx,
 		"audit.get_by_id",
@@ -212,10 +178,10 @@ func (r *Reader) GetByID(ctx context.Context, eventID uuid.UUID) (*Row, error) {
 }
 
 // outcomeFromColumn reports historical SQL NULL as unrecorded, not success.
-func outcomeFromColumn(stored *string) Outcome {
+func outcomeFromColumn(stored *string) coreaudit.Outcome {
 	if stored == nil {
-		return OutcomeUnrecorded
+		return coreaudit.OutcomeUnrecorded
 	}
 
-	return Outcome(*stored)
+	return coreaudit.Outcome(*stored)
 }

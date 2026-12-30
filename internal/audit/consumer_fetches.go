@@ -2,10 +2,12 @@ package audit
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 	"time"
 
 	"github.com/twmb/franz-go/pkg/kgo"
+	coreaudit "goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/telemetry"
 )
 
@@ -98,4 +100,42 @@ func (c *Consumer) backOffAfterFailures(ctx context.Context, failed bool) {
 	case <-ctx.Done():
 	case <-time.After(wait):
 	}
+}
+
+func groupByPartition(fetches kgo.Fetches) map[coreaudit.TopicPartition][]*kgo.Record {
+	out := map[coreaudit.TopicPartition][]*kgo.Record{}
+
+	iter := fetches.RecordIter()
+	for !iter.Done() {
+		r := iter.Next()
+		key := coreaudit.TopicPartition{Topic: r.Topic, Partition: r.Partition}
+		out[key] = append(out[key], r)
+	}
+
+	return out
+}
+
+func (c *Consumer) projectBatch(
+	ctx context.Context,
+	partition coreaudit.TopicPartition,
+	records []*kgo.Record,
+) error {
+	batch := make([]coreaudit.DeliveryRecord, len(records))
+	for index, record := range records {
+		batch[index] = coreaudit.DeliveryRecord{
+			TopicPartition: partition,
+			Offset:         record.Offset,
+			Value:          record.Value,
+			ReplayOrigin:   replayOrigin(ctx, record),
+		}
+	}
+
+	if err := c.store.ProjectBatch(ctx, partition, batch); err != nil {
+		return logAuditStorageFailure(
+			ctx,
+			fmt.Errorf("project audit batch %s/%d: %w", partition.Topic, partition.Partition, err),
+		)
+	}
+
+	return nil
 }
