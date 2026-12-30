@@ -5,8 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
-	"path/filepath"
+	"net/netip"
 	"strings"
 
 	"github.com/moby/moby/client"
@@ -39,10 +38,10 @@ func provisionFoundationDB(ctx context.Context) (string, error) {
 	return provisionFoundationDBWithKnobs(ctx, nil)
 }
 
-// provisionFoundationDBWithKnobs starts a cluster and passes each server knob
-// name and value in knobs to its fdbserver through the environment. It then
-// configures the cluster and returns the path of a local copy of its cluster
-// file.
+// provisionFoundationDBWithKnobs starts a cluster and passes each server
+// knob name and value in knobs to its fdbserver through the environment.
+// It then configures the cluster and returns the path of a local copy of
+// its cluster file.
 func provisionFoundationDBWithKnobs(ctx context.Context, knobs map[string]string) (string, error) {
 	image, err := serviceImage(ctx, foundationDBService)
 	if err != nil {
@@ -65,11 +64,22 @@ func provisionFoundationDBWithKnobs(ctx context.Context, knobs map[string]string
 		ctx,
 		cli,
 		engineSpec{
-			kind:     "foundationdb",
+			kind:     foundationDBKind,
 			image:    image,
 			platform: nil,
 			cmd:      nil,
 			env:      env,
+
+			files:         nil,
+			entrypoint:    nil,
+			networkOf:     "",
+			name:          "",
+			healthcheck:   nil,
+			attachNetwork: "",
+			ipv4Address:   netip.Addr{},
+			extraHosts:    nil,
+			privileged:    false,
+			tmpfs:         nil,
 		},
 	)
 	if err != nil {
@@ -88,7 +98,8 @@ func provisionFoundationDBWithKnobs(ctx context.Context, knobs map[string]string
 	return writeClusterFile(ctx, started.name, clusterFile)
 }
 
-// waitForClusterFile polls until the entrypoint has written the cluster file.
+// waitForClusterFile polls until the entrypoint has written the cluster
+// file.
 func waitForClusterFile(
 	ctx context.Context,
 	cli *client.Client,
@@ -138,69 +149,15 @@ func ensureConfigured(ctx context.Context, cli *client.Client, containerName str
 		}
 
 		if !sleepOrDone(ctx) {
-			return fmt.Errorf(
-				"FoundationDB was not available before the deadline; last status: %s",
-				strings.TrimSpace(status),
+			return fixtureFailure(
+				ctx,
+				"ensureConfigured",
+				fmt.Errorf(
+					"%w: %s",
+					errFoundationDBWasNotAvailableBeforeTheDeadline,
+					strings.TrimSpace(status),
+				),
 			)
 		}
 	}
-}
-
-// fdbcli runs one command inside the cluster's container. The CLI timeout
-// bounds execution when the cluster cannot respond.
-func fdbcli(
-	ctx context.Context,
-	cli *client.Client,
-	containerName string,
-	command string,
-) (string, int, error) {
-	return execInContainer(
-		ctx,
-		cli,
-		containerName,
-		[]string{
-			"fdbcli",
-			"-C",
-			containerClusterFile,
-			"--timeout",
-			"20",
-			"--exec",
-			command,
-		},
-	)
-}
-
-// writeClusterFile stores the cluster file under the user cache directory
-// in a container-specific directory and records it for Release. cmd/testenv
-// preserves the directory for operators to use after the command exits.
-func writeClusterFile(ctx context.Context, containerName string, contents []byte) (string, error) {
-	cacheRoot, err := os.UserCacheDir()
-	if err != nil {
-		cacheRoot = os.TempDir()
-	}
-
-	directory := filepath.Join(cacheRoot, "tack-testenv", containerName)
-	if err := os.MkdirAll(directory, 0o700); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"testenv.foundationdb.cluster_file_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return "", fmt.Errorf("create %s: %w", directory, err)
-	}
-
-	ownDirectory(directory)
-	path := filepath.Join(directory, "fdb.cluster")
-	if err := os.WriteFile(path, contents, 0o600); err != nil {
-		slog.ErrorContext(
-			ctx,
-			"testenv.foundationdb.cluster_file_failed",
-			slog.String("err", err.Error()),
-		)
-
-		return "", fmt.Errorf("write %s: %w", path, err)
-	}
-
-	return path, nil
 }

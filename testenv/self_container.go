@@ -10,8 +10,8 @@ import (
 	"github.com/moby/moby/client"
 )
 
-// selfContainer returns the full ID of the current process's container or an
-// empty string when the local daemon does not recognize its hostname.
+// selfContainer returns the full ID of the current process's container or
+// an empty string when the local daemon does not recognize its hostname.
 func selfContainer(ctx context.Context, cli *client.Client) (string, error) {
 	hostname, err := os.Hostname()
 	if err != nil {
@@ -30,12 +30,13 @@ func selfContainer(ctx context.Context, cli *client.Client) (string, error) {
 
 	if err != nil {
 		slog.ErrorContext(ctx, "testenv.self.inspect_failed", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("inspect container %s: %w", hostname, err)
 	}
 
 	configuration := self.Container.Config
 	if configuration == nil {
-		return "", fmt.Errorf("inspect container %s omitted configuration", hostname)
+		return "", fmt.Errorf("inspect container %s %w", hostname, errOmittedConfiguration)
 	}
 
 	marked := configuration.Labels[macRunnerLabel] != "" ||
@@ -43,7 +44,8 @@ func selfContainer(ctx context.Context, cli *client.Client) (string, error) {
 	if configuration.Hostname != hostname {
 		if marked {
 			return "", fmt.Errorf(
-				"marked native runner %s does not match current hostname %s",
+				"%w %s does not match current hostname %s",
+				errMarkedNativeRunner,
 				self.Container.ID,
 				hostname,
 			)

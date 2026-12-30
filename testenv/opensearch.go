@@ -12,23 +12,24 @@ const openSearchImage = "opensearchproject/opensearch:3.10.1"
 
 // SearchIntegrationVariable must equal "1" for a test binary to start an
 // OpenSearch engine. The default engine uses 8 GiB of memory. A
-// memory-failure test sets a smaller limit. Every engine downloads the 555 MB
-// model. The general test jobs leave it unset and skip every OpenSearch-backed
-// test.
-// The search integration job and the validation runner set it.
+// memory-failure test sets a smaller limit. Every engine downloads the 555
+// MB model. The general test jobs leave it unset and skip every
+// OpenSearch-backed test. The search integration job and the validation
+// runner set it.
 const SearchIntegrationVariable = "TACK_SEARCH_INTEGRATION"
 
-// OpenSearchPointInTimeLimit is the search.max_open_pit_context node setting
-// of every shared engine. Configs sets the same node setting on every Tack
-// search member. A test compares a reported value with this value and with
-// the OpenSearch default of 300.
+// OpenSearchPointInTimeLimit is the search.max_open_pit_context node
+// setting of every shared engine. Configs sets the same node setting on
+// every Tack search member. A test compares a reported value with this
+// value and with the OpenSearch default of 300.
 const OpenSearchPointInTimeLimit = "3000"
 
-// openSearchMemoryBytes is the container memory limit of the default engine,
-// the per-guest floor the model requires.
+// openSearchMemoryBytes is the container memory limit of the default
+// engine, the per-guest floor the model requires.
 const openSearchMemoryBytes int64 = 8 << 30
 
-// OpenSearchFixture supplies the real TLS engine to search integration tests.
+// OpenSearchFixture supplies the real TLS engine to search integration
+// tests.
 type OpenSearchFixture struct {
 	Endpoint string
 	CA       string
@@ -40,8 +41,8 @@ type OpenSearchFixture struct {
 	Container string
 }
 
-// openSearchEngine stores the outcome of starting one engine for one memory
-// limit, shared by every caller in the process.
+// openSearchEngine stores the outcome of starting one engine for one
+// memory limit, shared by every caller in the process.
 type openSearchEngine struct {
 	once    sync.Once
 	fixture OpenSearchFixture
@@ -50,26 +51,36 @@ type openSearchEngine struct {
 
 var openSearchEngines struct {
 	sync.Mutex
+
 	byMemory map[int64]*openSearchEngine
 }
 
 // OpenSearch starts one isolated OpenSearch engine with the default 8 GiB
 // memory limit for this test process.
+//
+// Tests can send authenticated requests to the returned endpoint.
+//
+//	Endpoint: https://172.18.0.5:9200
 func OpenSearch(t T) OpenSearchFixture {
 	t.Helper()
+
 	return OpenSearchWithMemory(t, openSearchMemoryBytes)
 }
 
 // OpenSearchWithMemory starts one isolated OpenSearch engine per container
-// memory limit for this test process. A limit below the model's floor lets a
-// test reproduce the ML memory circuit breaker.
-func OpenSearchWithMemory(t T, memoryBytes int64) OpenSearchFixture {
-	t.Helper()
-	skipWhenShort(t)
-	skipWithoutSearchIntegration(t)
+// memory limit for this test process. A limit below the model's floor lets
+// a test reproduce the ML memory circuit breaker.
+//
+// The limit applies to the engine container.
+//
+//	Memory bytes: 8589934592
+func OpenSearchWithMemory(testCase T, memoryBytes int64) OpenSearchFixture {
+	testCase.Helper()
+	skipWhenShort(testCase)
+	skipWithoutSearchIntegration(testCase)
 	engine := openSearchEngineFor(memoryBytes)
 	engine.once.Do(func() {
-		ctx, cancel := context.WithTimeout(t.Context(), provisionTimeout)
+		ctx, cancel := context.WithTimeout(testCase.Context(), provisionTimeout)
 		defer cancel()
 		engine.fixture, _, engine.err = provisionOpenSearch(
 			ctx,
@@ -77,6 +88,10 @@ func OpenSearchWithMemory(t T, memoryBytes int64) OpenSearchFixture {
 				memoryBytes:  memoryBytes,
 				dataVolume:   "",
 				nodeSettings: sharedOpenSearchNodeSettings(),
+
+				securityDirectory:      "",
+				securityLogin:          nil,
+				administratorDirectory: "",
 			},
 		)
 		if engine.err == nil {
@@ -84,8 +99,8 @@ func OpenSearchWithMemory(t T, memoryBytes int64) OpenSearchFixture {
 		}
 	})
 	if engine.err != nil {
-		_, _ = fmt.Fprintf(t.Output(), "testenv: %v\n", engine.err)
-		t.FailNow()
+		_, _ = fmt.Fprintf(testCase.Output(), "testenv: %v\n", engine.err)
+		testCase.FailNow()
 	}
 
 	return engine.fixture
@@ -94,15 +109,15 @@ func OpenSearchWithMemory(t T, memoryBytes int64) OpenSearchFixture {
 // skipWithoutSearchIntegration skips an OpenSearch-backed test unless
 // [SearchIntegrationVariable] is "1". Outside a test binary, cmd/testenv
 // starts the engine on request.
-func skipWithoutSearchIntegration(t T) {
-	t.Helper()
+func skipWithoutSearchIntegration(testCase T) {
+	testCase.Helper()
 	if testing.Testing() && os.Getenv(SearchIntegrationVariable) != "1" {
 		_, _ = fmt.Fprintf(
-			t.Output(),
+			testCase.Output(),
 			"testenv: OpenSearch-backed test skipped; set %s=1 to run it\n",
 			SearchIntegrationVariable,
 		)
-		t.SkipNow()
+		testCase.SkipNow()
 	}
 }
 

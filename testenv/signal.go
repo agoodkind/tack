@@ -15,9 +15,9 @@ import (
 // after a signal or after the process ends.
 const engineReleaseTimeout = 2 * time.Minute
 
-// releaseOnSignal installs a handler that removes this process's engines on
-// SIGINT or SIGTERM, restores default handling, and sends the same signal to
-// this process again. The process then ends with that signal.
+// releaseOnSignal installs a handler that removes this process's engines
+// on SIGINT or SIGTERM, restores default handling, and sends the same
+// signal to this process again. The process then ends with that signal.
 func releaseOnSignal(ctx context.Context) {
 	signals := make(chan os.Signal, 1)
 	signal.Notify(signals, unix.SIGINT, unix.SIGTERM)

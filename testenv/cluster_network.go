@@ -11,8 +11,8 @@ import (
 )
 
 // removeLedgerClusterNetwork detaches the container with ID selfID from
-// network name when selfID is set, then removes the network. A network or an
-// endpoint already gone counts as removed.
+// network name when selfID is set, then removes the network. A network or
+// an endpoint already gone counts as removed.
 func removeLedgerClusterNetwork(
 	ctx context.Context,
 	cli *client.Client,
