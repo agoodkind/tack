@@ -4,8 +4,8 @@ on:
   pull_request:
     paths:
       - deploy/charts/**
-      - cmd/ci/charts/**
-      - internal/ci/charts/**
+      - ci/cmd/charts/**
+      - ci/internal/charts/**
       - .github/workflows/helm-charts-lint.yml
 
 permissions:
@@ -34,8 +34,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
       - name: Lint ${{ matrix.chart }} Helm chart
         env:
           CHART_NAME: ${{ matrix.chart }}
-        run: go run ./cmd/ci/charts lint --chart "$CHART_NAME"
+        run: go run -C ci ./cmd/charts lint --chart "$CHART_NAME"

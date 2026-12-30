@@ -91,7 +91,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
       - uses: actions/download-artifact@v8
         with:
           pattern: helm-chart-*
@@ -103,7 +103,7 @@ jobs:
           GHCR_TOKEN: ${{ github.token }}
           GITHUB_ACTOR: ${{ github.actor }}
           CHART_REGISTRY: oci://${{ env.REGISTRY }}/${{ github.repository_owner }}
-        run: go run ./cmd/ci/charts push --dir "$RUNNER_TEMP/charts" --registry "$CHART_REGISTRY"
+        run: go run -C ci ./cmd/charts push --dir "$RUNNER_TEMP/charts" --registry "$CHART_REGISTRY"
 
   image-references:
     name: Annotate digests
@@ -121,7 +121,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
       - name: Annotate release with image and chart references
         env:
           GITHUB_TOKEN: ${{ github.token }}
@@ -131,7 +131,7 @@ jobs:
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
           TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
-        run: go run ./cmd/ci/charts annotate-release
+        run: go run -C ci ./cmd/charts annotate-release
 
       - name: Resolve immutable image digests
         id: digests
@@ -142,7 +142,7 @@ jobs:
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
           TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
-        run: go run ./cmd/ci/image release-digests
+        run: go run -C ci ./cmd/image release-digests
 
   update-configs:
     name: Publish Tack release to Configs

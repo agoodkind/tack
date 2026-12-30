@@ -39,3 +39,13 @@ jobs:
       go_version_file: proto/go.mod
       cgo: false
       timeout_minutes: 10
+
+  ci:
+    name: CI tools
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: ci
+      go_version_file: ci/go.mod
+      cgo: false
+      timeout_minutes: 10

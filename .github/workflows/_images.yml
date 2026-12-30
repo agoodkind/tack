@@ -24,8 +24,11 @@ jobs:
     steps:
       - name: checkout
         uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ci/go.mod
       - name: check overlay drift
-        run: bash scripts/check-overlay-drift.sh
+        run: go run -C ci ./cmd/image overlay
 
   build-native:
     name: Build ${{ matrix.image }} (${{ matrix.arch }})
@@ -57,18 +60,18 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
 
       - name: verify native runner
         env:
           IMAGE_ARCH: ${{ matrix.arch }}
-        run: go run ./cmd/ci/image verify-native-runner
+        run: go run -C ci ./cmd/image verify-native-runner
 
       - name: derive build metadata
         id: meta
         env:
           BRANCH_NAME: ${{ inputs.branch_name }}
-        run: go run ./cmd/ci/image metadata
+        run: go run -C ci ./cmd/image metadata
 
       - name: login to ghcr
         uses: docker/login-action@v4
@@ -104,7 +107,7 @@ jobs:
           IMAGE_ARCH: ${{ matrix.arch }}
           IMAGE_DIGEST: ${{ steps.image.outputs.digest }}
           DIGEST_DIRECTORY: ${{ runner.temp }}/digests
-        run: go run ./cmd/ci/image digest
+        run: go run -C ci ./cmd/image digest
 
       - name: upload immutable digest
         uses: actions/upload-artifact@v7
@@ -139,13 +142,13 @@ jobs:
 
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
 
       - name: derive build metadata
         id: meta
         env:
           BRANCH_NAME: ${{ inputs.branch_name }}
-        run: go run ./cmd/ci/image metadata
+        run: go run -C ci ./cmd/image metadata
 
       - name: docker tags
         env:
@@ -154,7 +157,7 @@ jobs:
           IMAGE_NAME: ${{ matrix.image }}
           COMMIT_SHORT: ${{ steps.meta.outputs.short }}
           IMAGE_TAG_FILE: ${{ runner.temp }}/image-tags
-        run: go run ./cmd/ci/image tags
+        run: go run -C ci ./cmd/image tags
 
       - name: download immutable digests
         uses: actions/download-artifact@v8
@@ -170,13 +173,12 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: set up buildx
-        uses: docker/setup-buildx-action@v4
-
       - name: publish native platform manifests
         env:
+          GITHUB_ACTOR: ${{ github.actor }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           IMAGE_OWNER: ${{ github.repository_owner }}
           IMAGE_NAME: ${{ matrix.image }}
           IMAGE_TAG_FILE: ${{ runner.temp }}/image-tags
           DIGEST_DIRECTORY: ${{ runner.temp }}/digests
-        run: bash scripts/image-manifest.sh
+        run: go run -C ci ./cmd/image manifest
