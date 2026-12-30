@@ -77,7 +77,7 @@ func Lint(ctx context.Context, chartName string) error {
 }
 
 func resolveFixturePath(chartName string) (string, error) {
-	fixturePath := filepath.Join(chartsRootDir, fixturesDirName, chartName, baseValuesName)
+	fixturePath := filepath.Join(resolveChartsRoot(), fixturesDirName, chartName, baseValuesName)
 
 	if _, err := os.Stat(fixturePath); err != nil {
 		missingErr := fmt.Errorf("%w: %s", errMissingFixture, fixturePath)

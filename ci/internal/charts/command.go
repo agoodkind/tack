@@ -175,14 +175,7 @@ func newAnnotateReleaseCommand() *cobra.Command {
 	}
 }
 
-func resolveChartDir(chartName string) (string, error) {
-	if !slices.Contains(publishedCharts, chartName) {
-		err := fmt.Errorf("%w: %q", errUnknownChart, chartName)
-		slog.Error("charts.chart_rejected", slog.String("chart", chartName), slog.Any("error", err))
-
-		return "", err
-	}
-
+func resolveChartsRoot() string {
 	root := chartsRootDir
 	if _, err := os.Stat(root); err != nil {
 		parentRoot := filepath.Join("..", chartsRootDir)
@@ -191,5 +184,16 @@ func resolveChartDir(chartName string) (string, error) {
 		}
 	}
 
-	return filepath.Join(root, chartName), nil
+	return root
+}
+
+func resolveChartDir(chartName string) (string, error) {
+	if !slices.Contains(publishedCharts, chartName) {
+		err := fmt.Errorf("%w: %q", errUnknownChart, chartName)
+		slog.Error("charts.chart_rejected", slog.String("chart", chartName), slog.Any("error", err))
+
+		return "", err
+	}
+
+	return filepath.Join(resolveChartsRoot(), chartName), nil
 }
