@@ -101,6 +101,14 @@ separately through `make test-store-host-shard`.
 
 ## Architecture (binding)
 
+### Hexagonal ports and adapters
+
+Domain and service packages define core types and port interfaces in pure Go
+without importing storage, broker, or transport adapters (`CGO_ENABLED=0`).
+Driving adapters (MCP, Connect-RPC, CLIs) and driven adapters (FoundationDB,
+TiDB, Kafka, OpenSearch) depend inward on domain ports and never leak
+technology-specific types into domain or service packages.
+
 ### Everything is a node in FoundationDB
 
 Every entity (org, workspace, project, state, label, issue, epic, cycle, module,
