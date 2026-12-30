@@ -28,32 +28,37 @@ func (c *Consumer) projectFetches(ctx context.Context, fetches kgo.Fetches) bool
 	committed := make([]*kgo.Record, 0, len(batches))
 	rewind := map[string]map[int32]kgo.EpochOffset{}
 
-	for tp, records := range batches {
-		if err := c.projectBatch(ctx, tp, records); err != nil {
+	for partition, records := range batches {
+		if err := c.projectBatch(ctx, partition, records); err != nil {
 			telemetry.IncAuditConsumerProcessed("error", int64(len(records)))
 			slog.ErrorContext(
 				ctx,
 				"audit.consumer.project_failed",
-				slog.String("topic", tp.Topic),
-				slog.Int("partition", int(tp.Partition)),
+				slog.String("topic", partition.Topic),
+				slog.Int("partition", int(partition.Partition)),
 				slog.String("err", err.Error()),
 			)
 			first := records[0]
-			if rewind[tp.Topic] == nil {
-				rewind[tp.Topic] = map[int32]kgo.EpochOffset{}
+			if rewind[partition.Topic] == nil {
+				rewind[partition.Topic] = map[int32]kgo.EpochOffset{}
 			}
 
-			rewind[tp.Topic][tp.Partition] = kgo.EpochOffset{
+			rewind[partition.Topic][partition.Partition] = kgo.EpochOffset{
 				Epoch:  first.LeaderEpoch,
 				Offset: first.Offset,
 			}
+
 			continue
 		}
 
 		last := records[len(records)-1]
 		committed = append(committed, last)
 		telemetry.IncAuditConsumerProcessed("ok", int64(len(records)))
-		telemetry.SetAuditConsumerOffsetCommitted(tp.Topic, tp.Partition, last.Offset+1)
+		telemetry.SetAuditConsumerOffsetCommitted(
+			partition.Topic,
+			partition.Partition,
+			last.Offset+1,
+		)
 		c.recordSummary(ctx, records, last.Offset+1)
 	}
 
@@ -79,6 +84,7 @@ func (c *Consumer) projectFetches(ctx context.Context, fetches kgo.Fetches) bool
 func (c *Consumer) backOffAfterFailures(ctx context.Context, failed bool) {
 	if !failed {
 		c.consecutiveFailures = 0
+
 		return
 	}
 
@@ -86,7 +92,7 @@ func (c *Consumer) backOffAfterFailures(ctx context.Context, failed bool) {
 	// Cap the initial wait and every doubling to prevent duration overflow.
 	wait := min(c.cfg.PollInterval, failureBackoffCap)
 	for i := 0; i < c.consecutiveFailures && i < failureBackoffDoublings && wait < failureBackoffCap; i++ {
-		wait = min(wait*2, failureBackoffCap)
+		wait = min(wait+wait, failureBackoffCap)
 	}
 
 	slog.WarnContext(

@@ -24,6 +24,7 @@ func recordWithin(t *testing.T, buffered *audit.BufferedRecorder, ev audit.Event
 		return err
 	case <-time.After(stallLimit):
 		t.Fatalf("Record of %s did not return within %s", ev.EventID, stallLimit)
+
 		return nil
 	}
 }

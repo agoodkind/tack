@@ -14,8 +14,11 @@ import (
 // of a partition, the high-water mark.
 const latestOffsetTimestamp = -1
 
-// TopicHighWaterMarks returns the high-water mark of every partition of topic,
-// read from the brokers with one metadata request and one ListOffsets request.
+// TopicHighWaterMarks returns the high-water mark of every partition of topic.
+//
+// It sends one metadata request and one ListOffsets request.
+//
+//	map[int32]int64{0: 125, 1: 42}
 func TopicHighWaterMarks(
 	ctx context.Context,
 	brokers []string,

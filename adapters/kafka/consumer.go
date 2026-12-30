@@ -80,11 +80,12 @@ func (cfg ConsumerConfig) WithDefaults() ConsumerConfig {
 	}
 
 	if cfg.PollInterval <= 0 {
-		cfg.PollInterval = 250 * time.Millisecond
+		const defaultPollInterval = 250 * time.Millisecond
+		cfg.PollInterval = defaultPollInterval
 	}
 
 	if cfg.NotarizerPeriod <= 0 {
-		cfg.NotarizerPeriod = 60 * time.Second
+		cfg.NotarizerPeriod = time.Minute
 	}
 
 	if cfg.LagWarnMessages <= 0 {
@@ -103,6 +104,10 @@ func (cfg ConsumerConfig) WithDefaults() ConsumerConfig {
 }
 
 // Start runs the poll loop and embedded notarizer until ctx ends or Close runs.
+//
+// A panic in the loop produces this log message.
+//
+//	"audit.consumer.loop_panic"
 func (c *Consumer) Start(ctx context.Context) {
 	if c.notarizer != nil {
 		c.notarizer.Start(ctx)
@@ -124,7 +129,10 @@ func (c *Consumer) Start(ctx context.Context) {
 }
 
 // Close stops the loop, finishes active work, and releases resources.
+//
 // Repeated calls do not repeat the stop signal.
+//
+//	nil
 func (c *Consumer) Close() error {
 	c.once.Do(func() { close(c.stop) })
 	<-c.stopped
@@ -161,21 +169,21 @@ func (c *Consumer) loop(ctx context.Context) {
 		cancel()
 
 		if errs := fetches.Errors(); len(errs) > 0 {
-			for _, fe := range errs {
+			for _, fetchError := range errs {
 				// An idle poll can end with a synthetic context error from
 				// franz-go. Ignore cancellation and deadline errors here;
 				// continue logging genuine partition errors.
-				if errors.Is(fe.Err, context.DeadlineExceeded) ||
-					errors.Is(fe.Err, context.Canceled) {
+				if errors.Is(fetchError.Err, context.DeadlineExceeded) ||
+					errors.Is(fetchError.Err, context.Canceled) {
 					continue
 				}
 
 				slog.ErrorContext(
 					ctx,
 					"audit.consumer.fetch_err",
-					slog.String("topic", fe.Topic),
-					slog.Int("partition", int(fe.Partition)),
-					slog.String("err", fe.Err.Error()),
+					slog.String("topic", fetchError.Topic),
+					slog.Int("partition", int(fetchError.Partition)),
+					slog.String("err", fetchError.Err.Error()),
 				)
 			}
 		}

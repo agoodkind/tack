@@ -15,11 +15,15 @@ import (
 const minInSyncReplicasConfig = "min.insync.replicas"
 
 // Ready checks broker connectivity and topic writability before serving.
+//
 // A successful connection alone cannot prove that every partition can accept
 // the producer's acks=all writes.
+//
+//	nil
 func (k *KafkaRecorder) Ready(ctx context.Context) error {
 	if err := k.client.Ping(ctx); err != nil {
 		slog.ErrorContext(ctx, "audit.kafka.ping_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("audit kafka ping: %w", err)
 	}
 
@@ -126,7 +130,8 @@ func (k *KafkaRecorder) checkPartitions(
 
 		if partition.Leader < 0 {
 			err := fmt.Errorf(
-				"audit kafka topic %s partition %d: no leader",
+				"%w %s partition %d: no leader",
+				errAuditKafkaTopic,
 				k.topic,
 				partition.Partition,
 			)
@@ -145,7 +150,8 @@ func (k *KafkaRecorder) checkPartitions(
 		// is smaller than the topic minimum (NOT_ENOUGH_REPLICAS).
 		if len(partition.ISR) < minInSync {
 			err := fmt.Errorf(
-				"audit kafka topic %s partition %d: %d in-sync replicas, below the topic minimum of %d",
+				"%w %s partition %d: %d in-sync replicas, below the topic minimum of %d",
+				errAuditKafkaTopic,
 				k.topic,
 				partition.Partition,
 				len(partition.ISR),

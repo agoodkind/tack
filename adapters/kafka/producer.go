@@ -2,7 +2,6 @@ package audit
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -47,7 +46,8 @@ func applyKafkaDefaults(cfg KafkaConfig) KafkaConfig {
 		// Allow recovery across Kafka's nine-second broker lease and franz-go's
 		// five-second metadata minimum age. A ten-second timeout expired before
 		// recovery from single-broker failures.
-		cfg.ProduceTimeout = 15 * time.Second
+		const defaultProduceTimeout = 15 * time.Second
+		cfg.ProduceTimeout = defaultProduceTimeout
 	}
 
 	if cfg.ClientID == "" {
@@ -57,31 +57,36 @@ func applyKafkaDefaults(cfg KafkaConfig) KafkaConfig {
 	return cfg
 }
 
-// NewKafkaRecorder constructs a client with lazy connections. Construction
-// does not verify broker availability; Record returns connection failures.
+// NewKafkaRecorder constructs a client with lazy connections.
+//
+// Record reports connection failures when it publishes an event.
+//
+//	KafkaConfig{Brokers: []string{"broker:9092"}, Topic: "audit.events.v1"}
 func NewKafkaRecorder(cfg KafkaConfig) (*KafkaRecorder, error) {
 	if len(cfg.Brokers) == 0 {
-		return nil, errors.New("audit kafka: at least one broker required")
+		return nil, errAuditKafkaAtLeastOneBrokerRequired
 	}
 
 	if cfg.Topic == "" {
-		return nil, errors.New("audit kafka: topic required")
+		return nil, errAuditKafkaTopicRequired
 	}
 
 	cfg = applyKafkaDefaults(cfg)
+	const producerLinger = 5 * time.Millisecond
 	opts := []kgo.Opt{
 		kgo.SeedBrokers(cfg.Brokers...),
 		kgo.ClientID(cfg.ClientID),
 		kgo.DefaultProduceTopic(cfg.Topic),
 		kgo.RequiredAcks(kgo.AllISRAcks()),
 		kgo.ProducerBatchCompression(kgo.Lz4Compression()),
-		kgo.ProducerLinger(5 * time.Millisecond),
+		kgo.ProducerLinger(producerLinger),
 		kgo.ProduceRequestTimeout(cfg.ProduceTimeout),
 		kgo.RecordDeliveryTimeout(cfg.ProduceTimeout),
 	}
 	client, err := kgo.NewClient(opts...)
 	if err != nil {
 		slog.Error("audit.kafka.client_init_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("audit kafka: new client: %w", err)
 	}
 
@@ -93,24 +98,26 @@ func NewKafkaRecorder(cfg KafkaConfig) (*KafkaRecorder, error) {
 	}, nil
 }
 
-// Record publishes JSON synchronously and returns produce failures. It
-// preserves EventID and OccurredAt assigned by CanonicalRecorder before
-// serialization.
-func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
-	payload, err := coreaudit.MarshalEvent(ev)
+// Record publishes JSON synchronously and returns produce failures.
+//
+// It preserves the EventID and OccurredAt values from CanonicalRecorder.
+//
+//	Event{Verb: "issue.created"}
+func (k *KafkaRecorder) Record(ctx context.Context, event coreaudit.Event) error {
+	payload, err := coreaudit.MarshalEvent(event)
 	if err != nil {
-		telemetry.IncAuditDropped(ev.Verb, "kafka_marshal")
+		telemetry.IncAuditDropped(event.Verb, "kafka_marshal")
 		telemetry.IncAuditKafkaProduce("error")
 
-		return fmt.Errorf("encode audit event %s: %w", ev.EventID, err)
+		return fmt.Errorf("encode audit event %s: %w", event.EventID, err)
 	}
 
 	produceCtx, cancel := context.WithTimeout(ctx, k.produceTimeout)
 	defer cancel()
-	eventID := eventIDForLog(ev)
+	eventID := eventIDForLog(event)
 	rec := &kgo.Record{
 		Topic: k.topic,
-		Key:   coreaudit.PartitionKey(ev),
+		Key:   coreaudit.PartitionKey(event),
 		Value: payload,
 	}
 	telemetry.IncAuditKafkaProduceInflight()
@@ -131,7 +138,7 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
 				slog.String("err", produceErr.Error()),
 				slog.String("topic", k.topic),
 				slog.String("event_id", eventID),
-				slog.String("verb", ev.Verb),
+				slog.String("verb", event.Verb),
 			)
 		} else {
 			slog.DebugContext(
@@ -140,11 +147,11 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
 				slog.String("err", produceErr.Error()),
 				slog.String("topic", k.topic),
 				slog.String("event_id", eventID),
-				slog.String("verb", ev.Verb),
+				slog.String("verb", event.Verb),
 			)
 		}
 
-		return fmt.Errorf("audit kafka produce verb=%s: %w", ev.Verb, produceErr)
+		return fmt.Errorf("audit kafka produce verb=%s: %w", event.Verb, produceErr)
 	}
 
 	telemetry.IncAuditKafkaProduce("ok")
@@ -154,7 +161,7 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
 
 	telemetry.L(ctx).Debug(
 		"audit.kafka.produced",
-		slog.String("verb", ev.Verb),
+		slog.String("verb", event.Verb),
 		slog.String("topic", k.topic),
 		slog.Int("payload_bytes", len(payload)),
 		slog.String("event_id", eventID),
@@ -165,26 +172,34 @@ func (k *KafkaRecorder) Record(ctx context.Context, ev coreaudit.Event) error {
 
 // eventIDForLog prefers EventID, then IdempotencyKey, then joined actor and
 // entity IDs for correlating produce failures.
-func eventIDForLog(ev coreaudit.Event) string {
-	if ev.EventID != uuid.Nil {
-		return ev.EventID.String()
+func eventIDForLog(event coreaudit.Event) string {
+	if event.EventID != uuid.Nil {
+		return event.EventID.String()
 	}
 
-	if ev.IdempotencyKey != "" {
-		return ev.IdempotencyKey
+	if event.IdempotencyKey != "" {
+		return event.IdempotencyKey
 	}
 
-	return ev.Actor.ID.String() + ":" + ev.Entity.ID.String()
+	return event.Actor.ID.String() + ":" + event.Entity.ID.String()
 }
 
 // Close flushes and closes the client with a background-context deadline
 // independent of request cancellation, including SIGINT cancellation.
+//
+// Close returns nil after a successful flush.
+//
+//	nil
 func (k *KafkaRecorder) Close() error {
 	return k.CloseContext(context.Background())
 }
 
 // CloseContext flushes and closes the client within the supplied context and
 // the configured produce timeout.
+//
+// A successful flush returns nil.
+//
+//	nil
 func (k *KafkaRecorder) CloseContext(ctx context.Context) error {
 	if k == nil || k.client == nil {
 		return nil
@@ -205,6 +220,10 @@ func (k *KafkaRecorder) CloseContext(ctx context.Context) error {
 }
 
 // SplitBrokers trims comma-separated addresses and discards empty entries.
+//
+// Each address can include a port.
+//
+//	"broker1:9092, broker2:9092"
 func SplitBrokers(s string) []string {
 	if s == "" {
 		return nil
@@ -213,13 +232,13 @@ func SplitBrokers(s string) []string {
 	parts := strings.Split(s, ",")
 
 	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		p = strings.TrimSpace(p)
-		if p == "" {
+	for _, address := range parts {
+		address = strings.TrimSpace(address)
+		if address == "" {
 			continue
 		}
 
-		out = append(out, p)
+		out = append(out, address)
 	}
 
 	return out
