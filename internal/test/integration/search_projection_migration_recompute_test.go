@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"
 )

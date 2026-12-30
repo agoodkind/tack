@@ -18,7 +18,7 @@ func Op(ctx context.Context, name string) func(err *error) {
 }
 
 // FDBOp wraps Op with FDB-specific metric counters. Use only from
-// internal/adapters/foundationdb. Idiomatic call site:
+// adapters/foundationdb. Idiomatic call site:
 //
 //	func (s *NodeStore) Get(ctx context.Context, ...) (n *node.Node, err error) {
 //	    defer telemetry.FDBOp(ctx, "store.node.get")(&err)

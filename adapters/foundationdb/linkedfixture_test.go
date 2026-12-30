@@ -8,8 +8,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb"
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/domain/node"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // storeLegacyRelationListPeer writes legacy edges directly because current

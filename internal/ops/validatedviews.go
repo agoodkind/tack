@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 )
 
 func preflightParentRelationshipViews(ctx context.Context, nodes *fdbadapter.NodeStore) error {

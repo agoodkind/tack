@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/org"
 )

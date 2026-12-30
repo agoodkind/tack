@@ -7,9 +7,9 @@ import (
 	"log/slog"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/telemetry"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 // ensureNode creates or re-verifies a generic node. It finds an existing

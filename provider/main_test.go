@@ -11,7 +11,7 @@ import (
 
 var foundationDBPackages = []string{
 	"github.com/apple/foundationdb/",
-	"goodkind.io/tack/internal/adapters/foundationdb",
+	"goodkind.io/tack/adapters/foundationdb",
 }
 
 // TestProviderDependsOnNeitherFoundationDBNorCgo loads the provider and its

@@ -27,6 +27,7 @@ require (
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
 	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
+	goodkind.io/tack/adapters/foundationdb v0.0.0
 	goodkind.io/tack/adapters/kafka v0.0.0
 	goodkind.io/tack/adapters/mcp v0.0.0
 	goodkind.io/tack/adapters/opensearch v0.0.0
@@ -113,6 +114,8 @@ require (
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/natefinch/lumberjack.v2 v2.2.1 // indirect
 )
+
+replace goodkind.io/tack/adapters/foundationdb => ./adapters/foundationdb
 
 replace goodkind.io/tack/adapters/kafka => ./adapters/kafka
 

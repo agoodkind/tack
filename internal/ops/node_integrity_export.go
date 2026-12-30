@@ -15,9 +15,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 )
 
 const repairExportMode = 0o600

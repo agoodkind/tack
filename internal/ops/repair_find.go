@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/clispec"
 )
 
@@ -61,7 +61,7 @@ func runRepairFind(ctx context.Context, env *Env) error {
 
 	result.Inspections = make([]fdbadapter.NodeInspectionReport, 0, len(nodeIDs))
 	for _, nodeID := range nodeIDs {
-		report, err := env.Stores.Inspect.QueryNodeRecords(ctx, nodeID)
+		report, err := queryRepairNode(ctx, env, nodeID)
 		if err != nil {
 			return err
 		}
@@ -147,12 +147,7 @@ func findNodeIDsByAddress(
 		)
 	}
 
-	nodeIDs := make([]uuid.UUID, 0, len(matched))
-	for _, n := range matched {
-		nodeIDs = append(nodeIDs, n.ID)
-	}
-
-	return nodeIDs, nil
+	return repairNodeIDs(matched), nil
 }
 
 // findNodeIDsByProperty looks up nodes by an arbitrary indexed property value.
@@ -187,13 +182,16 @@ func findNodeIDsByProperty(
 	result.Input[repairFindValueEnv] = string(value)
 	nodes, err := env.Stores.Nodes.ListByProperty(ctx, orgID, nodeType, propertyName, value)
 	if err != nil {
-		return nil, err
+		env.Log.ErrorContext(
+			ctx,
+			"repair.find.property",
+			slog.String("org_id", orgID.String()),
+			slog.String("property", propertyName),
+			slog.String("err", err.Error()),
+		)
+
+		return nil, fmt.Errorf("find nodes by property %q in org %s: %w", propertyName, orgID, err)
 	}
 
-	nodeIDs := make([]uuid.UUID, 0, len(nodes))
-	for _, currentNode := range nodes {
-		nodeIDs = append(nodeIDs, currentNode.ID)
-	}
-
-	return nodeIDs, nil
+	return repairNodeIDs(nodes), nil
 }
