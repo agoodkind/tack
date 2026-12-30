@@ -10,9 +10,10 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -40,11 +41,11 @@ type nodeAuditLedger struct {
 // from auditrelay.OpenTiDB. Both stop when the test ends.
 func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 	t.Helper()
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	t.Setenv("DATABASE_URL", tidbDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
-	admin := testenv.TiDBPool(t, tidbDSN)
+	admin := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
@@ -91,7 +92,7 @@ func startNodeAuditLedger(t *testing.T) *nodeAuditLedger {
 	opened.Relay.Start(t.Context())
 	t.Cleanup(func() { _ = opened.Relay.Close() })
 
-	readerPool := testenv.TiDBPool(t, cfg.AuditReaderDSN)
+	readerPool := tidbtest.Engine.TiDBPool(t, cfg.AuditReaderDSN)
 	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open the ledger reader: %v", err)

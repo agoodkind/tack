@@ -12,7 +12,7 @@ import (
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

@@ -10,7 +10,8 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 const reindexServingIndex = "node-pages-1"
@@ -39,7 +40,7 @@ func testSearchReindexOutcomes(t *testing.T) {
 	t.Setenv("OPENSEARCH_REPLICAS", "0")
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}

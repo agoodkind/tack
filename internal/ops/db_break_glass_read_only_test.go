@@ -7,14 +7,14 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestDBBreakGlassRefusesWrites connects as the engine administrator (TACK-554).
 func TestDBBreakGlassRefusesWrites(t *testing.T) {
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	mail := mailpitFor(t)
-	pool := testenv.TiDBPool(t, tidbDSN)
+	pool := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	reason := "TACK-554 proof " + uuid.NewString()[:8]
 	deps := breakGlassDeps(t, pool, tidbDSN, "alarm@example.test", mail.Msmtprc)
 

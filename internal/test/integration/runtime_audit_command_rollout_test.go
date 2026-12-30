@@ -11,7 +11,8 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 type rolloutStepEvidence struct {
@@ -28,7 +29,7 @@ func testAccessRolloutOutcomes(t *testing.T) {
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}

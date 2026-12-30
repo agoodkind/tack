@@ -7,9 +7,10 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	search "goodkind.io/tack/adapters/opensearch"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // The audited commands provision these fixed names. Every control test
@@ -32,7 +33,7 @@ func newSearchControl(t *testing.T) searchControl {
 	t.Helper()
 	fixture := testenv.OpenSearch(t)
 	factory := cli.System(searchControlConfig(t, fixture))
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	adapter, client := openSearchClientsFor(t, fixture)

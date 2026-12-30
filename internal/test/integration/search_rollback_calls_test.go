@@ -16,13 +16,13 @@ import (
 	"github.com/spf13/cobra"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // rolloutSearchPage represents one parsed tack_search response.
@@ -189,7 +189,7 @@ func runAccessRollback(
 	t.Helper()
 	cfgCopy := *fixture.cfg
 
-	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
 	operatorID := uuid.Must(uuid.NewV7())
 	output := &bytes.Buffer{}
 	factory := cli.System(&cfgCopy)

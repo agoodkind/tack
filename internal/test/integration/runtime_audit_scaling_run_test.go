@@ -16,10 +16,11 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // scalingRun stores the app handlers, shared test state, and measurements for
@@ -72,7 +73,7 @@ func startScalingRun(t *testing.T, instances int) *scalingRun {
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
 	drained := drainEarlierOutbox(t, clusterFile)
-	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("DATABASE_URL", tidbtest.Engine.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cfg, err := config.Load()
 	if err != nil {

@@ -14,9 +14,10 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -119,7 +120,7 @@ func decodeAttributionExtra(t *testing.T, raw []byte) attributionExtra {
 func startAuditPipeline(t *testing.T, brokers, ledgerDSN string, pool *sql.DB) {
 	t.Helper()
 	topic := "audit.attribution-test-" + uuid.NewString()[:8]
-	consumerPool := testenv.TiDBPool(t, ledgerDSN)
+	consumerPool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{

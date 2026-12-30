@@ -10,9 +10,9 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -84,7 +84,7 @@ func addSecondOrganization(t *testing.T, server *publicServer) uuid.UUID {
 		t.Fatalf("datagen.BootstrapIdentities failed for the second organization: %v", err)
 	}
 
-	pool := testenv.TiDBPool(t, server.config.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, server.config.DatabaseURL)
 	secondOrg := identities.Workspaces[0].OrgID
 	member := &org.Member{ID: uuid.Nil, OrgID: secondOrg, UserID: server.userID, Role: memberRole}
 	if err := tidb.NewOrgMemberRepo(pool).AddMember(ctx, member); err != nil {

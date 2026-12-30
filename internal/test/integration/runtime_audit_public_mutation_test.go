@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // startRecordedPublicServer starts the audit consumer on a new topic and a

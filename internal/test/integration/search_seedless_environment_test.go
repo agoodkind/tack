@@ -18,9 +18,10 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -58,7 +59,7 @@ func newSeedlessEnvironment(t *testing.T) seedlessEnvironment {
 	}
 
 	t.Cleanup(graph.Close)
-	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
 
 	return seedlessEnvironment{
 		Stores:  stores,

@@ -20,10 +20,11 @@ import (
 	"goodkind.io/tack/core/telemetry"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	mcpadapter "goodkind.io/tack/internal/adapters/mcp"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // publicServer serves the MCP, health, diagnostics, and unknown routes with the production request recorder.
@@ -65,7 +66,7 @@ func publicConfig(t *testing.T) *config.Config {
 	prefix := append([]byte("tack-test:"), identity[:]...)
 	fdbadapter.SetTestPrefix(prefix)
 	t.Cleanup(func() { clearReadPrefix(t, clusterFile, prefix) })
-	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("DATABASE_URL", tidbtest.Engine.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cfg, err := config.Load()
 	if err != nil {

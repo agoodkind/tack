@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // startSearchTestCluster releases each test's cluster before the next test

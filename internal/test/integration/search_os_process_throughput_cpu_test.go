@@ -4,7 +4,7 @@ import (
 	"runtime"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // throughputContainer is one container the throughput workload uses.

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestRuntimeAuditTokenUseDurableBeforeSuccess authenticates one MCP request

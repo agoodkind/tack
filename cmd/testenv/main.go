@@ -1,4 +1,4 @@
-// Command testenv is a developer tool that starts the engines internal/testenv
+// Command testenv is a developer tool that starts the engines testenv
 // gives tests, for use outside a test binary, and removes them again.
 //
 //	testenv tidb          start a TiDB server, migrate it, print its DSN

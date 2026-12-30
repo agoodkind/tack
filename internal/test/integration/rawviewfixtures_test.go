@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func removeMigrationPrimaryFixture(t *testing.T, env *integration.TestEnv, nodeID uuid.UUID) {

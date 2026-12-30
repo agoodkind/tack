@@ -14,8 +14,9 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // rolloutConfig sets the production search and query environment for the
@@ -48,7 +49,7 @@ func rolloutConfig(t *testing.T, engine testenv.OpenSearchFixture) *config.Confi
 		"OPENSEARCH_RESPONSE_MAX_BYTES":   "16384",
 		"AUTH_MEMBERSHIP_CACHE_LIFETIME":  "0s",
 		"AUTH_TOKEN_CACHE_LIFETIME":       "0s",
-		"DATABASE_URL":                    testenv.TiDB(t),
+		"DATABASE_URL":                    tidbtest.Engine.TiDB(t),
 		"FDB_CLUSTER_FILE":                testenv.FoundationDB(t),
 	}
 	for name, value := range settings {

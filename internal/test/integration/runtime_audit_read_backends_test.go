@@ -12,7 +12,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // readBackend provides a read lifecycle store with controls for lease expiry and outbox reads.

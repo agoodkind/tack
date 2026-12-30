@@ -11,16 +11,16 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 func TestRevokeRecordsRequestedTokenID(t *testing.T) {
-	dsn := testenv.TiDB(t)
-	pool := testenv.TiDBPool(t, dsn)
+	dsn := tidbtest.Engine.TiDB(t)
+	pool := tidbtest.Engine.TiDBPool(t, dsn)
 
 	for _, tokenID := range []string{uuid.Must(uuid.NewV7()).String(), "invalid-bearer-example"} {
 		t.Run(

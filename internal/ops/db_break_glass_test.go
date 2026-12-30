@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestDBBreakGlassRefusesToRunUnobserved checks that missing reasons, missing
@@ -17,7 +17,7 @@ import (
 // refuse connections. The command must report the mail failure rather than
 // the database address and must not create an outbox row for the unexecuted statement.
 func TestDBBreakGlassRefusesToRunUnobserved(t *testing.T) {
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	unreachable := unreachableMsmtprc(t)
 	reason := "incident 42 " + uuid.NewString()[:8]
 	var sink bytes.Buffer
@@ -83,9 +83,9 @@ func TestDBBreakGlassRefusesToRunUnobserved(t *testing.T) {
 // null, and the alarm address receives the mail first. The ledger outbox
 // contains an attempt with the operator, reason, and SQL operation.
 func TestDBBreakGlassRunsTheStatementAndRecordsIt(t *testing.T) {
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	mail := mailpitFor(t)
-	pool := testenv.TiDBPool(t, tidbDSN)
+	pool := tidbtest.Engine.TiDBPool(t, tidbDSN)
 	reason := "TACK-327 proof " + uuid.NewString()[:8]
 	statement := "select 42 as answer, 'glass' as answer, null as gone"
 	deps := breakGlassDeps(t, pool, tidbDSN, "alarm@example.test", mail.Msmtprc)

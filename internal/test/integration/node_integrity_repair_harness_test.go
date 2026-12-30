@@ -16,11 +16,12 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const repairOperatorID = "019dd226-440e-729a-a442-281aaf73ca31"
@@ -54,7 +55,7 @@ func runBackfillCommand[Result any](
 ) error {
 	t.Helper()
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: repairTransactionTimeout,
 		RepairDir:             repairDirectory(t),
@@ -62,7 +63,7 @@ func runBackfillCommand[Result any](
 	factory := cli.System(cfg)
 	var output bytes.Buffer
 	factory.Out, factory.Err = &output, &bytes.Buffer{}
-	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := repairCommandRoot(factory)
 	root.SetArgs(

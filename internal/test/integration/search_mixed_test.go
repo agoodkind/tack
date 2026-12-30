@@ -12,13 +12,13 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 type searchMixedOutput struct {
@@ -262,7 +262,7 @@ func runSearchMixedCommandAs(
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()

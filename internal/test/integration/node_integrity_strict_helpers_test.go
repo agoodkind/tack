@@ -7,10 +7,11 @@ import (
 
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func runStrictValidation(
@@ -47,7 +48,7 @@ func runStrictValidation(
 // command name and returns its stdout and error.
 func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]byte, error) {
 	t.Helper()
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -55,7 +56,7 @@ func runStrictValidationOutput(t *testing.T, execute bool, flags ...string) ([]b
 		t.Fatalf("load config: %v", err)
 	}
 
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output

@@ -21,10 +21,11 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -116,7 +117,7 @@ func newCohortEnginesOn(t *testing.T, cluster string, prefix []byte) *config.Con
 		t.Fatalf("generate cursor key: %v", err)
 	}
 	for name, value := range map[string]string{
-		"DATABASE_URL":                    testenv.TiDB(t),
+		"DATABASE_URL":                    tidbtest.Engine.TiDB(t),
 		"FDB_CLUSTER_FILE":                cluster,
 		"ENV":                             "production",
 		"OPENSEARCH_ENDPOINT":             engine.Endpoint,

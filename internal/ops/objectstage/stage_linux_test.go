@@ -26,7 +26,7 @@ import (
 	"golang.org/x/sys/unix"
 
 	"goodkind.io/tack/internal/ops/objectstage"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

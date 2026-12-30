@@ -11,8 +11,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestAuditHostCommandsReadAndRedactWithinOneOrg runs audit get, query, and
@@ -20,9 +20,9 @@ import (
 // only tack_audit_reader or tack_audit_redactor privileges to enforce deployed
 // permissions.
 func TestAuditHostCommandsReadAndRedactWithinOneOrg(t *testing.T) {
-	adminDSN := testenv.TiDB(t)
+	adminDSN := tidbtest.Engine.TiDB(t)
 	ctx := context.Background()
-	admin := testenv.TiDBPool(t, adminDSN)
+	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	readerDSN := auditLoginRoleDSN(t, admin, adminDSN, "tack_audit_reader")
 	redactorDSN := auditLoginRoleDSN(t, admin, adminDSN, "tack_audit_redactor")
 

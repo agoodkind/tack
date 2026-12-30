@@ -11,7 +11,7 @@ import (
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestSearchAccessVersionWithoutRebuild requires an access rollout to the
@@ -123,7 +123,7 @@ func TestSearchAccessMembershipQueryOnly(t *testing.T) {
 
 	before := pagesOf(t, fixture, []uuid.UUID{nodeID})
 
-	pool := testenv.TiDBPool(t, fixture.Config.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, fixture.Config.DatabaseURL)
 	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		WithTestOperation(t, t.Context()),
 		workspace.OrgID,

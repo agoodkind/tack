@@ -10,11 +10,11 @@ import (
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/user"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 func TestTiDBUserCreationRollsBackWhenAuditQueueRejectsInsert(t *testing.T) {
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 
 	repo := tidb.NewUserRepo(
 		integrationLogin(

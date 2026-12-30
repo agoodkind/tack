@@ -14,9 +14,10 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestRuntimeAuditProviderRefresh runs the migration state read that the Tack
@@ -28,7 +29,7 @@ import (
 // member in compact form and one returned identity per embedded migration.
 func TestRuntimeAuditProviderRefresh(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
-	tidbDSN := testenv.TiDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
 	clusterFile := testenv.FoundationDB(t)
 	operatorDSN := roleLoginDSN(t, stack.admin, tidbDSN, "tack_audit_operator")
 	service := "tack-provider-" + uuid.NewString()[:8]

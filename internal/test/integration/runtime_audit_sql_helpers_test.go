@@ -13,7 +13,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 //go:embed testdata/runtime_audit_outbox_events.sql

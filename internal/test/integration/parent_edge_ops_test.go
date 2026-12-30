@@ -6,10 +6,10 @@ import (
 	"testing"
 
 	"github.com/spf13/cobra"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // runOps runs one audited ops command through the rendered Cobra tree with
@@ -20,7 +20,7 @@ func (f parentEdgeFixture) runOps(t *testing.T, args ...string) (json.RawMessage
 	var output bytes.Buffer
 	factory := cli.System(f.cfg)
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, f.cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, f.cfg.DatabaseURL)
 	configureSearchReadAudit(t, factory, pool)
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()

@@ -21,6 +21,7 @@ WORKDIR /src
 COPY go.mod go.sum ./
 COPY core/go.mod core/go.sum ./core/
 COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
+COPY testenv/go.mod testenv/go.sum ./testenv/
 RUN go mod download
 COPY . .
 

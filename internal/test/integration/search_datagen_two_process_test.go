@@ -19,10 +19,11 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const twoProcessEngineMemoryBytes int64 = 8 << 30
@@ -101,7 +102,7 @@ func newTwoProcessEngines(t *testing.T) *config.Config {
 		t.Fatalf("generate cursor key: %v", err)
 	}
 	for name, value := range map[string]string{
-		"DATABASE_URL":                    testenv.TiDB(t),
+		"DATABASE_URL":                    tidbtest.Engine.TiDB(t),
 		"FDB_CLUSTER_FILE":                cluster,
 		"ENV":                             "production",
 		"OPENSEARCH_ENDPOINT":             engine.Endpoint,

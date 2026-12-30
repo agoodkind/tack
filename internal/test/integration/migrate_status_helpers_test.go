@@ -18,7 +18,7 @@ import (
 
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
 	"goodkind.io/tack/internal/schemastatus"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // applyFutureMigration applies the embedded migrations and one no-op

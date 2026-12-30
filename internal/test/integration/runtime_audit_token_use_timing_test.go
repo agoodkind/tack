@@ -11,7 +11,7 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

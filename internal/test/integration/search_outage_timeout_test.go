@@ -7,7 +7,7 @@ import (
 
 	"github.com/moby/moby/client"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

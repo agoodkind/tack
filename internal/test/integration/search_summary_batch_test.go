@@ -11,7 +11,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // summaryBatchLeaves is the number of valid leaves in the summary batch. The

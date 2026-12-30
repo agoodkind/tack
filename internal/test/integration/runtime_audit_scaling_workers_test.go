@@ -14,9 +14,10 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -69,7 +70,7 @@ func (run *scalingRun) startWorkers(t *testing.T, topic string) string {
 // records remain in the topic.
 func (run *scalingRun) waitForConsumed(t *testing.T, admin *sql.DB, topic, group string) {
 	t.Helper()
-	readerPool := testenv.TiDBPool(t, testenv.TiDB(t))
+	readerPool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf(
@@ -123,7 +124,7 @@ func (run *scalingRun) startCrashingRelay(t *testing.T, topic string) {
 // registers cleanup to close it.
 func startScalingConsumer(t *testing.T, topic, group string) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	consumer, err := auditadapter.NewTiDBConsumer(
 		t.Context(),
 		auditadapter.ConsumerConfig{
@@ -155,7 +156,7 @@ func (run *scalingRun) openRelay(
 	afterProduce func(context.Context, uuid.UUID) error,
 ) *audit.Relay {
 	t.Helper()
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	opened, err := auditrelay.OpenTiDB(
 		t.Context(),
 		auditrelay.Config{

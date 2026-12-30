@@ -23,7 +23,7 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // pacingProxy delays bulk requests to the real OpenSearch test engine.

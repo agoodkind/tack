@@ -10,7 +10,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestAuditRevisionSurvivesNodeDeletion(t *testing.T) {

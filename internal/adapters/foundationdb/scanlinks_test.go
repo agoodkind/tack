@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestRelationshipListExcludesForeignPeers(t *testing.T) {

@@ -12,9 +12,10 @@ import (
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const schemaTransactionTimeout = 10 * time.Second
@@ -46,7 +47,7 @@ func TestNodeIntegritySchemaReferenceParity(t *testing.T) {
 		stores.PropertyDefs,
 		stores.Relationships,
 		stores.NodeDeleter,
-		tidb.NewOrgMemberRepo(testenv.TiDBPool(t, testenv.TiDB(t))),
+		tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))),
 		stores.Relationships,
 	)
 	if err != nil {

@@ -10,7 +10,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestDeleteCycleMovesItsIssueToTheProject creates an issue with a cycle as

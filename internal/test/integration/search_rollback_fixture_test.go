@@ -17,10 +17,11 @@ import (
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -109,7 +110,7 @@ func newRolloutFixture(t *testing.T) rolloutFixture {
 		t.Fatalf("cannot bootstrap identities: %v", err)
 	}
 
-	members := tidb.NewOrgMemberRepo(testenv.TiDBPool(t, cfg.DatabaseURL))
+	members := tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL))
 	nodes, err := service.NewNodeService(
 		stores.Nodes,
 		stores.Views,

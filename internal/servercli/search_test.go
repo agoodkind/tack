@@ -12,9 +12,10 @@ import (
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSeedCommandStoresSearchDecisionOnEverySeededDefinition runs `seed`
@@ -23,7 +24,7 @@ import (
 // stores for the seeded organization must declare search inclusion or
 // exclusion when read back from FoundationDB.
 func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	clusterFile := testenv.FoundationDB(t)
 	suffix := uuid.NewString()[:8]
 	email := "seed-search-" + suffix + "@example.test"
@@ -38,7 +39,7 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 	}
 
 	isolateSeedKeys(t, cfg, []byte("seed-search-test:"+suffix+":"))
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)

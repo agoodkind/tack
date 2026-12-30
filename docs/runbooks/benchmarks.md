@@ -29,7 +29,7 @@ MCP rendering benchmarks use in-memory fixtures and do not require FoundationDB.
 
 ## Run FoundationDB storage benchmarks
 
-FoundationDB benchmarks connect to a real FoundationDB container through `internal/testenv` and report `fdb_tx/op` from the `tack_fdb_tx_total` expvar counter.
+FoundationDB benchmarks connect to a real FoundationDB container through `testenv` and report `fdb_tx/op` from the `tack_fdb_tx_total` expvar counter.
 
 1. Run the FoundationDB benchmark suite inside the Docker test network:
 
