@@ -157,7 +157,9 @@ func PublishIndex(
 			return fmt.Errorf("parse %s digest reference: %w", arch, err)
 		}
 
-		desc, err := remote.Get(ref, options...)
+		archPlatform := v1.Platform{OS: "linux", Architecture: arch}
+		archOptions := append(append([]remote.Option{}, options...), remote.WithPlatform(archPlatform))
+		desc, err := remote.Get(ref, archOptions...)
 		if err != nil {
 			slog.Error("manifest.fetch_failed", slog.String("arch", arch), slog.Any("error", err))
 
