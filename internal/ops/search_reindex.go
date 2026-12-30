@@ -9,10 +9,10 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/internal/adapters/search"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"

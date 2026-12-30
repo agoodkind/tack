@@ -25,6 +25,17 @@ jobs:
       cgo: false
       timeout_minutes: 10
 
+  opensearch:
+    name: OpenSearch
+    uses: agoodkind/go-makefile/.github/workflows/_ci.yml@main
+    secrets: inherit
+    with:
+      working_directory: adapters/opensearch
+      go_version_file: adapters/opensearch/go.mod
+      job_layout: single
+      cgo: false
+      timeout_minutes: 10
+
   server:
     name: Server
     uses: ./.github/workflows/_server-ci.yml

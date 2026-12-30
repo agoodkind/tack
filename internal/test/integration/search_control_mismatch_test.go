@@ -7,7 +7,7 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
-	"goodkind.io/tack/internal/adapters/search"
+	search "goodkind.io/tack/adapters/opensearch"
 )
 
 // TestSearchControlCommandRejectsMappingAndModelMismatches requires the

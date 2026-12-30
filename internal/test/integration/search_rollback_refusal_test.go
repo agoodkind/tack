@@ -14,8 +14,8 @@ import (
 	"sync/atomic"
 	"testing"
 
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/adapters/search"
 )
 
 // refusingWorker contains a production worker that uses a local TLS proxy

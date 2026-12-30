@@ -6,7 +6,7 @@ import (
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
-	"goodkind.io/tack/internal/adapters/search"
+	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/testenv"
