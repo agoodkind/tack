@@ -12,7 +12,7 @@ import (
 // NodeTypeBinding supplies dependencies for the per-type CRUD tools.
 type NodeTypeBinding struct {
 	NodeSvc      *service.NodeService
-	Reader       node.NodeReader
+	Reader       node.Reader
 	PropertyDefs node.PropertyDefRepository
 	Resolver     *Resolver
 	// Users is optional. When set, response renderers resolve creator and
@@ -25,7 +25,7 @@ type NodeTypeBinding struct {
 }
 
 // RegisterNodeTools registers list/create/get/update/delete tools for a NodeType.
-func RegisterNodeTools(s *mcpserver.MCPServer, nt *node.NodeType, b NodeTypeBinding) {
+func RegisterNodeTools(s *mcpserver.MCPServer, nt *node.Type, b NodeTypeBinding) {
 	if nt.Features.Has(node.FeatureExcludeFromGenericTools) {
 		return
 	}

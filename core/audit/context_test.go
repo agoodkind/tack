@@ -16,6 +16,7 @@ func (r *closingRecorder) Record(context.Context, Event) error { return nil }
 
 func (r *closingRecorder) Close() error {
 	r.closed = true
+
 	return nil
 }
 
@@ -37,6 +38,7 @@ type captureRecorder struct {
 
 func (r *captureRecorder) Record(_ context.Context, event Event) error {
 	r.events = append(r.events, event)
+
 	return nil
 }
 

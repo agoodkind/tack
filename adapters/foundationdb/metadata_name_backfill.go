@@ -45,7 +45,7 @@ func (s *NodeTypeStore) BackfillNameIndex(
 		cursor,
 		write,
 		func(orgID, typeID uuid.UUID, encoded []byte) ([]byte, error) {
-			var kind node.NodeType
+			var kind node.Type
 			if err := json.Unmarshal(encoded, &kind); err != nil {
 				return nil, searchReadFailure(ctx, "decode node type "+typeID.String(), err)
 			}

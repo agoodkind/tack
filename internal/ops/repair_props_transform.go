@@ -102,7 +102,7 @@ func preparePropsTransformProfile(
 }
 
 func plannedPropsTransform(
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
 ) map[string]json.RawMessage {
 	props := make(map[string]json.RawMessage)

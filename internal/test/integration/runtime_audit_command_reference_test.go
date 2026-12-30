@@ -128,7 +128,7 @@ func createDuplicateReference(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,

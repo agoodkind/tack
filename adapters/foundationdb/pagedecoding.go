@@ -11,7 +11,7 @@ import (
 func decodeRelationPageEntry(
 	ctx context.Context,
 	transaction fdb.ReadTransaction,
-	query node.NodeListQuery,
+	query node.ListQuery,
 	item fdb.KeyValue,
 ) (pageEntry, error) {
 	nodeID, err := edgeEnd(ctx, item.Key)
@@ -29,7 +29,7 @@ func decodeRelationPageEntry(
 		return entry, nil
 	}
 
-	var resolved node.NodeResolve
+	var resolved node.Resolve
 	if err := json.Unmarshal(encoded, &resolved); err != nil {
 		return entry, nodeOperationFailure(
 			ctx,
@@ -54,7 +54,7 @@ func decodeRelationPageEntry(
 		return entry, nil
 	}
 
-	var view node.NodeView
+	var view node.View
 	if err := json.Unmarshal(encoded, &view); err != nil {
 		return entry, nodeOperationFailure(
 			ctx,

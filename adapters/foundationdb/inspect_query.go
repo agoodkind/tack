@@ -35,7 +35,7 @@ func (s *InspectStore) QueryNodeRecords(
 		if resolveBytes, readErr := tr.Get(fdb.Key(nodeResolveKey(nodeID))).Get(); readErr != nil {
 			return nil, fmt.Errorf("read node_resolve for %s: %w", nodeID, readErr)
 		} else if len(resolveBytes) > 0 {
-			var resolve node.NodeResolve
+			var resolve node.Resolve
 			if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
 				return nil, fmt.Errorf("unmarshal node_resolve for %s: %w", nodeID, err)
 			}
@@ -138,7 +138,7 @@ func queryNodeViews(tr fdb.ReadTransaction, nodeID uuid.UUID) ([]InspectNodeView
 			continue
 		}
 
-		var stored node.NodeView
+		var stored node.View
 		if err := json.Unmarshal(kv.Value, &stored); err != nil {
 			return nil, fmt.Errorf("unmarshal node_view for %s: %w", nodeID, err)
 		}

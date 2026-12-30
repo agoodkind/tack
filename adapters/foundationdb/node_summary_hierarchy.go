@@ -16,7 +16,7 @@ import (
 // of them and reads each node type once per organization and type key.
 type summaryHierarchy struct {
 	tr    fdb.Transaction
-	kinds map[orgTypeKey]*node.NodeType
+	kinds map[orgTypeKey]*node.Type
 }
 
 type orgTypeKey struct {
@@ -27,7 +27,7 @@ type orgTypeKey struct {
 var _ searchaccess.HierarchyReader = (*summaryHierarchy)(nil)
 
 func newSummaryHierarchy(tr fdb.Transaction) *summaryHierarchy {
-	return &summaryHierarchy{tr: tr, kinds: map[orgTypeKey]*node.NodeType{}}
+	return &summaryHierarchy{tr: tr, kinds: map[orgTypeKey]*node.Type{}}
 }
 
 // Ancestors reads each node's resolve record and view, its node type, and,
@@ -41,7 +41,7 @@ func (h *summaryHierarchy) Ancestors(
 		ids[position] = key.NodeID
 	}
 
-	views := make([]*node.NodeView, len(nodes))
+	views := make([]*node.View, len(nodes))
 	if err := readSummaryViews(h.tr, ids, views); err != nil {
 		return nil, err
 	}
@@ -140,7 +140,7 @@ func (h *summaryHierarchy) nodeType(
 	ctx context.Context,
 	orgID uuid.UUID,
 	typeKey string,
-) (*node.NodeType, error) {
+) (*node.Type, error) {
 	cacheKey := orgTypeKey{orgID: orgID, typeKey: typeKey}
 	if kind, read := h.kinds[cacheKey]; read {
 		return kind, nil
@@ -159,7 +159,7 @@ func (h *summaryHierarchy) nodeType(
 		)
 	}
 
-	var kind *node.NodeType
+	var kind *node.Type
 	if len(typeIDs) == 1 {
 		kind, err = h.decodeNodeType(ctx, orgID, typeIDs[0], typeKey)
 		if err != nil {
@@ -177,7 +177,7 @@ func (h *summaryHierarchy) decodeNodeType(
 	orgID uuid.UUID,
 	typeID uuid.UUID,
 	typeKey string,
-) (*node.NodeType, error) {
+) (*node.Type, error) {
 	encoded, err := h.tr.Get(fdb.Key(nodeTypeDefKey(orgID, typeID))).Get()
 	if err != nil {
 		return nil, searchReadFailure(ctx, "read node type "+typeID.String(), err)
@@ -187,7 +187,7 @@ func (h *summaryHierarchy) decodeNodeType(
 		return nil, nil
 	}
 
-	var kind node.NodeType
+	var kind node.Type
 	if err := json.Unmarshal(encoded, &kind); err != nil {
 		return nil, searchReadFailure(ctx, "decode node type "+typeKey, err)
 	}

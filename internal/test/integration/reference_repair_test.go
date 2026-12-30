@@ -203,7 +203,7 @@ func TestRepairReferenceUniquenessSeedsBeforeFreshCreate(t *testing.T) {
 	assertNoDuplicateReferences(t, env)
 }
 
-func repairReferenceEnv(t *testing.T) (*TestEnv, uuid.UUID, *node.NodeView) {
+func repairReferenceEnv(t *testing.T) (*TestEnv, uuid.UUID, *node.View) {
 	t.Helper()
 	env := SetupTestEnv(t)
 	registerOpsOrg(t, env)
@@ -233,7 +233,7 @@ func mustRepairReferenceUniqueness(
 	return report
 }
 
-func assertOneRenamedNode(t *testing.T, report ops.RepairReferenceReport, want *node.NodeView) {
+func assertOneRenamedNode(t *testing.T, report ops.RepairReferenceReport, want *node.View) {
 	t.Helper()
 	if len(report.Renumbered) != 1 {
 		t.Fatalf("renamed nodes = %d, want 1; report = %+v", len(report.Renumbered), report)
@@ -244,7 +244,7 @@ func assertOneRenamedNode(t *testing.T, report ops.RepairReferenceReport, want *
 	}
 }
 
-func newerReferenceNode(first, second *node.NodeView) *node.NodeView {
+func newerReferenceNode(first, second *node.View) *node.View {
 	if first.ID.String() > second.ID.String() {
 		return first
 	}
@@ -252,7 +252,7 @@ func newerReferenceNode(first, second *node.NodeView) *node.NodeView {
 	return second
 }
 
-func olderReferenceNode(first, second *node.NodeView) *node.NodeView {
+func olderReferenceNode(first, second *node.View) *node.View {
 	if first.ID.String() < second.ID.String() {
 		return first
 	}

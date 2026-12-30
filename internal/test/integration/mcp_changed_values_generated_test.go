@@ -34,7 +34,7 @@ func putGeneratedTextType(t *testing.T, harness *integration.MCPHarness) (
 	if err := stores.PropertyDefs.Set(ctx, definition); err != nil {
 		t.Fatalf("store property definition %s: %v", propertyKey, err)
 	}
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		ID:                 uuid.Must(uuid.NewV7()),
 		OrgID:              orgID,
 		Name:               typeKey,

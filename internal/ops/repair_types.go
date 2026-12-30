@@ -21,16 +21,16 @@ const (
 )
 
 type repairSelectedNode struct {
-	NodeID             uuid.UUID         `json:"node_id"`
-	Resolve            *node.NodeResolve `json:"resolve,omitempty"`
-	Node               *node.Node        `json:"node,omitempty"`
-	NodeView           *node.NodeView    `json:"node_view,omitempty"`
-	NodeInstanceCount  int               `json:"node_instance_count"`
-	NodeViewCount      int               `json:"node_view_count"`
-	PropertyIndexCount int               `json:"property_index_count"`
-	OutgoingRelCount   int               `json:"outgoing_relationship_count"`
-	IncomingRelCount   int               `json:"incoming_relationship_count"`
-	Warnings           []string          `json:"warnings,omitempty"`
+	NodeID             uuid.UUID     `json:"node_id"`
+	Resolve            *node.Resolve `json:"resolve,omitempty"`
+	Node               *node.Node    `json:"node,omitempty"`
+	NodeView           *node.View    `json:"node_view,omitempty"`
+	NodeInstanceCount  int           `json:"node_instance_count"`
+	NodeViewCount      int           `json:"node_view_count"`
+	PropertyIndexCount int           `json:"property_index_count"`
+	OutgoingRelCount   int           `json:"outgoing_relationship_count"`
+	IncomingRelCount   int           `json:"incoming_relationship_count"`
+	Warnings           []string      `json:"warnings,omitempty"`
 }
 
 type repairFindResult struct {

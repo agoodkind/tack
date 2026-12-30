@@ -10,12 +10,12 @@ func TestReferencePropertyToolUsesMetadataNames(t *testing.T) {
 	resolver := &Resolver{
 		entryPointSlug:    "workspace",
 		entryPointTypeKey: "workspace",
-		typeIndex: map[string]*node.NodeType{
+		typeIndex: map[string]*node.Type{
 			"phase": {TypeKey: "phase", Slug: "phase"},
 		},
 	}
 	binding := NodeTypeBinding{Resolver: resolver}
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		TypeKey: "task",
 		Slug:    "task",
 		Name:    "Task",

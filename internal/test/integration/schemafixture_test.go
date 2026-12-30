@@ -54,7 +54,7 @@ func createSchemaNode(
 	scopeID uuid.UUID,
 	typeKey string,
 	props map[string]json.RawMessage,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	created, err := env.NodeSvc.Create(
 		env.Ctx,
@@ -117,7 +117,7 @@ func stateByName(
 	t.Helper()
 	states, err := env.Stores.Views.List(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			NodeType:         "state",
 			ByTargetRelation: &node.RelationScan{NodeID: projectID, RelationType: node.RelChildOf},

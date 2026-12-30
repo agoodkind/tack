@@ -25,9 +25,12 @@ type Metadata struct {
 	SpanID    string `json:"span_id,omitempty"`
 }
 
-// FromContext reads the active trace correlation context. TraceID and
-// SpanID come from the OTel span context; RequestID comes from the request
-// metadata value. Each field is empty when absent.
+// FromContext reads the active trace correlation context.
+//
+// TraceID and SpanID come from the OTel span context; RequestID comes from
+// the request metadata value. Each field is empty when absent.
+//
+//	Metadata{RequestID: "req1"}
 func FromContext(ctx context.Context) Metadata {
 	return Metadata{
 		RequestID: strings.TrimSpace(telemetry.RequestID(ctx)),
@@ -37,14 +40,22 @@ func FromContext(ctx context.Context) Metadata {
 }
 
 // Empty reports whether every correlation field is empty.
+//
+// A request ID alone makes the result false.
+//
+//	false
 func (m Metadata) Empty() bool {
 	return m.RequestID == "" && m.TraceID == "" && m.SpanID == ""
 }
 
 // HeaderLine renders the single text header line and omits empty fields.
+//
 // It returns an empty string when every field is empty.
+//
+//	#meta request_id=req1
 func (m Metadata) HeaderLine() string {
-	parts := make([]string, 0, 3)
+	const fieldCount = 3
+	parts := make([]string, 0, fieldCount)
 	if m.TraceID != "" {
 		parts = append(parts, "trace_id="+m.TraceID)
 	}
@@ -64,8 +75,13 @@ func (m Metadata) HeaderLine() string {
 	return headerMarker + " " + strings.Join(parts, " ")
 }
 
-// Text prepends the metadata header line to body unless body already
-// starts with the header marker.
+// Text prepends the metadata header line to body unless body already starts
+// with the header marker.
+//
+// A header and body occupy separate lines.
+//
+//	#meta request_id=req1
+//	ready
 func (m Metadata) Text(body string) string {
 	if strings.HasPrefix(body, headerMarker) {
 		return body
@@ -84,6 +100,10 @@ func (m Metadata) Text(body string) string {
 }
 
 // Text prepends the current context's metadata header to body.
+//
+// A context without metadata leaves the body intact.
+//
+//	ready
 func Text(ctx context.Context, body string) string {
 	return FromContext(ctx).Text(body)
 }
@@ -95,16 +115,19 @@ type JSONDocument struct {
 	Result json.RawMessage `json:"result"`
 }
 
-// Marshal wraps an encoded JSON payload in the envelope. It rejects
-// empty or invalid payloads before rendering operator output.
+// Marshal wraps an encoded JSON payload in the envelope.
+//
+// It rejects empty or invalid payloads before rendering operator output.
+//
+//	{"_meta":{},"result":true}
 func Marshal(ctx context.Context, payload []byte) ([]byte, error) {
 	trimmed := bytes.TrimSpace(payload)
 	if len(trimmed) == 0 {
-		return nil, fmt.Errorf("response: empty json payload")
+		return nil, errResponseEmptyJSONPayload
 	}
 
 	if !json.Valid(trimmed) {
-		return nil, fmt.Errorf("response: invalid json payload")
+		return nil, errResponseInvalidJSONPayload
 	}
 
 	doc := JSONDocument{
@@ -114,6 +137,7 @@ func Marshal(ctx context.Context, payload []byte) ([]byte, error) {
 	body, err := json.MarshalIndent(doc, "", "  ")
 	if err != nil {
 		slog.ErrorContext(ctx, "response.encode_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("response: encode json envelope: %w", err)
 	}
 

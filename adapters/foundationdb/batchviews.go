@@ -30,12 +30,12 @@ const maxViewBatch = 100
 func (s *ViewStore) GetBatch(
 	ctx context.Context,
 	nodeIDs []uuid.UUID,
-) (map[uuid.UUID]*node.NodeView, error) {
+) (map[uuid.UUID]*node.View, error) {
 	var opErr error
 	defer telemetry.FDBOp(ctx, "store.view.get_batch")(&opErr)
 
 	uniqueIDs := uniqueNodeIDs(nodeIDs)
-	views := make(map[uuid.UUID]*node.NodeView, len(uniqueIDs))
+	views := make(map[uuid.UUID]*node.View, len(uniqueIDs))
 	if len(uniqueIDs) == 0 {
 		return views, nil
 	}
@@ -43,7 +43,7 @@ func (s *ViewStore) GetBatch(
 	for start := 0; start < len(uniqueIDs); start += maxViewBatch {
 		end := min(start+maxViewBatch, len(uniqueIDs))
 		chunk := uniqueIDs[start:end]
-		batchViews := make([]*node.NodeView, len(chunk))
+		batchViews := make([]*node.View, len(chunk))
 		readErr := runNodeReadTransaction(
 			ctx,
 			s.db,

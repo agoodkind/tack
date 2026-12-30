@@ -26,7 +26,7 @@ const (
 func renderWriteConfirmation(
 	rc *renderCtx,
 	verb string,
-	view *node.NodeView,
+	view *node.View,
 	changes fieldChanges,
 ) string {
 	nodeType := strings.ToLower(view.NodeType)
@@ -75,7 +75,7 @@ func renderConfirmationFields(
 	return executeMarkdownTemplate("node.md.tmpl", nodeTemplateData{Heading: heading, Fields: all})
 }
 
-func moreChangesField(rc *renderCtx, view *node.NodeView, hidden int) []markdownField {
+func moreChangesField(rc *renderCtx, view *node.View, hidden int) []markdownField {
 	if hidden <= 0 {
 		return nil
 	}

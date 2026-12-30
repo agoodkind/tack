@@ -103,7 +103,7 @@ func ensureBootstrapNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        input.ID,
 		OrgID:     input.OrgID,
 		NodeType:  input.TypeKey,

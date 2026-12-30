@@ -7,9 +7,11 @@ import (
 )
 
 const (
-	// TargetNodeTypeDefinition is the Target.NodeType value for a node type definition record.
+	// TargetNodeTypeDefinition is the Target.NodeType value for a node type
+	// definition record.
 	TargetNodeTypeDefinition = "node_type"
-	// TargetNodeTypePropertyDefinition is the Target.NodeType value for a property definition record.
+	// TargetNodeTypePropertyDefinition is the Target.NodeType value for a
+	// property definition record.
 	TargetNodeTypePropertyDefinition = "property_def"
 	// TargetSequenceCounter is the Target.NodeType value of a resource target
 	// for one FoundationDB sequence counter.
@@ -25,12 +27,15 @@ const (
 	TargetSearchSessionVisited = "search_session_visited"
 )
 
-// ChangeEvent builds one format 2 change event for change as part of operation.
-// It copies the actor, context, and extra fields from operation.
-// It uses the event ID and target from change and sets Outcome to OutcomeCompleted.
-// Delta records the complete old and new values.
+// ChangeEvent builds one format 2 change event for change as part of
+// operation. It copies the actor, context, and extra fields from operation.
+// It uses the event ID and target from change and sets Outcome to
+// OutcomeCompleted. Delta records the complete old and new values.
 //
-// ChangeEvent returns an error if change or the resulting event fails validation.
+// ChangeEvent returns an error if change or the resulting event fails
+// validation.
+//
+//	AuditFormatVersion: 2
 func ChangeEvent(operation Event, change Change, completedAt time.Time) (Event, error) {
 	if err := ValidateChange(change); err != nil {
 		return Event{}, changeEventFailure(change, err)

@@ -10,33 +10,41 @@ import (
 )
 
 // ActProvenance identifies the operator behind a write recorded as a product
-// user.
-// The user's ledger row includes this provenance in its hash and records the
-// user as its actor. The provenance records the operator, grant, and reason
-// for the change (TACK-424). OperatorID and OperatorEmail identify the
-// accountable person. When an agent made the change for that person, the
-// Agent fields identify the agent service and its session.
+// user. The user's ledger row includes this provenance in its hash and
+// records the user as its actor. The provenance records the operator, grant,
+// and reason for the change (TACK-424). OperatorID and OperatorEmail
+// identify the accountable person. When an agent made the change for that
+// person, the Agent fields identify the agent service and its session.
 type ActProvenance struct {
 	OperatorID     uuid.UUID `json:"operator_id"`
 	OperatorEmail  string    `json:"operator_email,omitempty"`
 	GrantID        uuid.UUID `json:"grant_id"`
 	Reason         string    `json:"reason"`
-	AgentName      string    `exhaustruct:"optional" json:"agent_name,omitempty"`
-	AgentID        uuid.UUID `exhaustruct:"optional" json:"agent_id,omitzero"`
-	AgentSessionID string    `exhaustruct:"optional" json:"agent_session_id,omitempty"`
+	AgentName      string    `json:"agent_name,omitempty"`       //exhaustruct:optional
+	AgentID        uuid.UUID `json:"agent_id,omitzero"`          //exhaustruct:optional
+	AgentSessionID string    `json:"agent_session_id,omitempty"` //exhaustruct:optional
 }
 
 type provenanceKey struct{}
 
 // WithActProvenance stores the operator provenance in ctx for staged state
 // changes.
+//
+// A staged change can read the operator identity from the child context.
+//
+//	operator -> context -> staged change
 func WithActProvenance(ctx context.Context, provenance ActProvenance) context.Context {
 	return context.WithValue(ctx, provenanceKey{}, provenance)
 }
 
 // ActProvenanceFromContext returns the provenance attached to ctx, if any.
+//
+// The flag distinguishes a missing value from an attached record.
+//
+//	ActProvenance{}, false
 func ActProvenanceFromContext(ctx context.Context) (ActProvenance, bool) {
 	provenance, ok := ctx.Value(provenanceKey{}).(ActProvenance)
+
 	return provenance, ok
 }
 
@@ -56,6 +64,7 @@ func stagedExtra(ctx context.Context) (json.RawMessage, error) {
 	encoded, err := json.Marshal(actAsExtra{ActAs: provenance})
 	if err != nil {
 		slog.ErrorContext(ctx, "audit.provenance_encode_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("encode act-as provenance: %w", err)
 	}
 

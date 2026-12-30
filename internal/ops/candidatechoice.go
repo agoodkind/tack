@@ -28,7 +28,7 @@ func chooseReferenceCandidate(
 }
 
 func plannedReferenceProps(
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
 	chosenID uuid.UUID,
 ) map[string]json.RawMessage {

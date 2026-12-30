@@ -15,14 +15,14 @@ func TestIdentifierForUsesAncestorProjectWhenScopeIDMissing(t *testing.T) {
 	projectID := uuid.New()
 	epicID := uuid.New()
 	issueID := uuid.New()
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
 		Name:     "Tack",
 		Props:    map[string]json.RawMessage{"identifier": mustRaw(t, "TACK")},
 	}
-	epic := &node.NodeView{
+	epic := &node.View{
 		ID:       epicID,
 		OrgID:    orgID,
 		NodeType: "epic",
@@ -31,7 +31,7 @@ func TestIdentifierForUsesAncestorProjectWhenScopeIDMissing(t *testing.T) {
 			"sequence": mustRaw(t, 12),
 		},
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
@@ -41,14 +41,14 @@ func TestIdentifierForUsesAncestorProjectWhenScopeIDMissing(t *testing.T) {
 		},
 	}
 	reader := &fakeReader{
-		views:   map[uuid.UUID]*node.NodeView{projectID: project, epicID: epic, issueID: issue},
+		views:   map[uuid.UUID]*node.View{projectID: project, epicID: epic, issueID: issue},
 		parents: map[uuid.UUID]uuid.UUID{epicID: projectID, issueID: epicID},
 	}
 	rc := newRenderCtxWithTypes(
 		context.Background(),
 		reader,
 		nil,
-		map[string]*node.NodeType{
+		map[string]*node.Type{
 			"project": {
 				TypeKey: "project",
 				Reference: node.ReferenceConfig{
@@ -75,28 +75,28 @@ func TestIdentifierForRendersScopedStateReference(t *testing.T) {
 	orgID := uuid.New()
 	projectID := uuid.New()
 	stateID := uuid.New()
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
 		Name:     "Clyde",
 		Props:    map[string]json.RawMessage{"identifier": mustRaw(t, "CLYDE")},
 	}
-	state := &node.NodeView{
+	state := &node.View{
 		ID:       stateID,
 		OrgID:    orgID,
 		NodeType: "state",
 		Name:     "In Progress",
 	}
 	reader := &fakeReader{
-		views:   map[uuid.UUID]*node.NodeView{projectID: project, stateID: state},
+		views:   map[uuid.UUID]*node.View{projectID: project, stateID: state},
 		parents: map[uuid.UUID]uuid.UUID{stateID: projectID},
 	}
 	rc := newRenderCtxWithTypes(
 		context.Background(),
 		reader,
 		nil,
-		map[string]*node.NodeType{
+		map[string]*node.Type{
 			"project": {
 				TypeKey: "project",
 				Reference: node.ReferenceConfig{

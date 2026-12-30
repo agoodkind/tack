@@ -146,7 +146,7 @@ func findOrgDuplicateReferences(
 
 		views, listErr := env.Stores.Views.List(
 			ctx,
-			node.NodeListQuery{
+			node.ListQuery{
 				OrgID:            orgID,
 				NodeType:         nodeType.TypeKey,
 				ByProperty:       nil,
@@ -198,9 +198,9 @@ func collectRenderedReferences(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	nodeType *node.NodeType,
-	typeIndex map[string]*node.NodeType,
-	view *node.NodeView,
+	nodeType *node.Type,
+	typeIndex map[string]*node.Type,
+	view *node.View,
 	holders map[string][]uuid.UUID,
 	templateNames map[string]string,
 	encodedValues map[string]string,

@@ -150,7 +150,7 @@ func TestSearchManyOpaquePropertiesKeepFixedMapping(t *testing.T) {
 	stores := newSearchStore(t)
 	adapter, client, _, index := newSearchIndex(t, stores)
 	orgID, nodeID, typeKey := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7()), opaqueSearchKey("n")
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      orgID,
 		Name:       typeKey,
@@ -188,7 +188,7 @@ func TestSearchManyOpaquePropertiesKeepFixedMapping(t *testing.T) {
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     orgID,
 		NodeType:  typeKey,

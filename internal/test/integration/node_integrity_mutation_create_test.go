@@ -123,7 +123,7 @@ func TestNodeIntegrityMutationCreateClaimsSharedSequence(t *testing.T) {
 		schemaProps("description", quoted("Unnumbered")),
 	)
 
-	for reference, created := range map[string]*node.NodeView{"SCHEMA-1": issue, "SCHEMA-2": epic} {
+	for reference, created := range map[string]*node.View{"SCHEMA-1": issue, "SCHEMA-2": epic} {
 		owner, err := env.Stores.Nodes.LookupReference(env.Ctx, env.OrgID, "reference", reference)
 		if err != nil || owner != created.ID {
 			t.Fatalf(

@@ -151,7 +151,7 @@ func newMigrationEnv(t *testing.T, pageBytes int) *migrationEnv {
 		env.putDefinition(t, env.IncludedKey, true),
 		env.putDefinition(t, env.ExcludedKey, false),
 	}
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:             uuid.Must(uuid.NewV7()),
 		OrgID:          env.OrgID,
 		Name:           env.TypeKey,
@@ -276,7 +276,7 @@ func (env *migrationEnv) putNodeProps(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     env.OrgID,
 		NodeType:  env.TypeKey,

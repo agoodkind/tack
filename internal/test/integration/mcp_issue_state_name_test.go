@@ -101,7 +101,7 @@ func doneStateID(
 	t.Helper()
 	states, err := stores.Views.List(
 		t.Context(),
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:    orgID,
 			NodeType: "state",
 			ByTargetRelation: &node.RelationScan{

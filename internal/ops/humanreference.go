@@ -15,7 +15,7 @@ import (
 func (c referenceMatchContext) resolveHumanReference(
 	ctx context.Context,
 	ref string,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	strategy := c.targetType.Reference.Strategy
 	if strategy == node.ReferenceUUIDOnly {
 		return nil, loggedRepairError(
@@ -30,7 +30,7 @@ func (c referenceMatchContext) resolveHumanReference(
 		return nil, err
 	}
 
-	matched := make([]*node.NodeView, 0, len(views))
+	matched := make([]*node.View, 0, len(views))
 	for _, view := range views {
 		if viewMatchesProfileReference(view, c.targetType, c.matchProperty, ref) {
 			matched = append(matched, view)
@@ -63,8 +63,8 @@ func (c referenceMatchContext) resolveHumanReference(
 func (c referenceMatchContext) candidateViews(
 	ctx context.Context,
 	ref string,
-) ([]*node.NodeView, error) {
-	query := node.NodeListQuery{
+) ([]*node.View, error) {
+	query := node.ListQuery{
 		OrgID:            c.orgID,
 		NodeType:         nodeTypeKey(c.targetType),
 		ByProperty:       nil,

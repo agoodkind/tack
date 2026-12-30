@@ -38,7 +38,7 @@ func TestNodeIntegrityStrictRefusesActivationWithInvalidRecord(t *testing.T) {
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     env.OrgID,
 		NodeType:  "workspace",

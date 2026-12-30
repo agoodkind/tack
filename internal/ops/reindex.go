@@ -57,9 +57,18 @@ func runReindex(ctx context.Context, env *Env) error {
 
 			views, err := env.Stores.Views.List(
 				ctx,
-				node.NodeListQuery{
+				node.ListQuery{
 					OrgID:    orgID,
 					NodeType: nt.TypeKey,
+
+					ByProperty:       nil,
+					BySourceRelation: nil,
+					ByTargetRelation: nil,
+					CreatedAfter:     nil,
+					CreatedBefore:    nil,
+					PropFilters:      nil,
+					Limit:            0,
+					Cursor:           "",
 				},
 			)
 			if err != nil {
@@ -114,7 +123,7 @@ func listOrgIDs(ctx context.Context, env *Env) (map[uuid.UUID]struct{}, error) {
 // indexedPropsFor selects indexed PropertyDefs that apply to nt using the
 // service layer's create-time predicate. Backfills and new nodes require
 // the same indexes.
-func indexedPropsFor(nt *node.NodeType, defs []*node.PropertyDef) []string {
+func indexedPropsFor(nt *node.Type, defs []*node.PropertyDef) []string {
 	out := make([]string, 0, len(defs))
 	for _, d := range defs {
 		if !d.Indexed {

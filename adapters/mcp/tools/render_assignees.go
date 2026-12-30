@@ -20,7 +20,7 @@ const UnassignedText = "unassigned"
 // user targets.
 func (rc *renderCtx) loadAssignees(
 	relationships node.RelationshipBatchLister,
-	views ...*node.NodeView,
+	views ...*node.View,
 ) error {
 	sourcesByOrg := map[uuid.UUID][]uuid.UUID{}
 
@@ -71,7 +71,7 @@ func (rc *renderCtx) loadAssignees(
 
 // hasAssignees reports whether the view's NodeType metadata includes
 // node.FeatureHasAssignees.
-func (rc *renderCtx) hasAssignees(view *node.NodeView) bool {
+func (rc *renderCtx) hasAssignees(view *node.View) bool {
 	if rc == nil || view == nil {
 		return false
 	}
@@ -84,7 +84,7 @@ func (rc *renderCtx) hasAssignees(view *node.NodeView) bool {
 // loadedAssignees returns the assignee user IDs loadAssignees stored for
 // the view. It returns false when the type lacks has_assignees or
 // loadAssignees did not load the view.
-func (rc *renderCtx) loadedAssignees(view *node.NodeView) ([]uuid.UUID, bool) {
+func (rc *renderCtx) loadedAssignees(view *node.View) ([]uuid.UUID, bool) {
 	if !rc.hasAssignees(view) {
 		return nil, false
 	}
@@ -111,7 +111,7 @@ func (rc *renderCtx) assigneeName(userID uuid.UUID) string {
 func appendNestedAssigned(
 	fields []markdownField,
 	rc *renderCtx,
-	view *node.NodeView,
+	view *node.View,
 ) []markdownField {
 	assignees, loaded := rc.loadedAssignees(view)
 	switch {
@@ -134,7 +134,7 @@ func appendNestedAssigned(
 // The field value lists every assignee's name with commas between names.
 // The value is "unassigned" when the node does not have an assigned_to
 // relationship.
-func appendAssignees(fields []markdownField, rc *renderCtx, view *node.NodeView) []markdownField {
+func appendAssignees(fields []markdownField, rc *renderCtx, view *node.View) []markdownField {
 	assignees, loaded := rc.loadedAssignees(view)
 	if !loaded {
 		return fields

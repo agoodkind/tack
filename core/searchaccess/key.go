@@ -4,18 +4,22 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/binary"
-	"fmt"
 )
 
-// EncodeKey hashes length-prefixed policy and grant parts into an opaque key.
+// EncodeKey hashes length-prefixed policy and grant parts into an opaque
+// key.
+//
+// A colon separates the version from the URL-safe digest.
+//
+//	v1:<base64 digest>
 func EncodeKey(version string, parts ...[]byte) (string, error) {
 	if version == "" || len(parts) == 0 {
-		return "", fmt.Errorf("encode search access key: version and byte parts are required")
+		return "", errEncodeSearchAccessKeyVersionAndBytePartsAre
 	}
 
 	for _, part := range parts {
 		if len(part) == 0 {
-			return "", fmt.Errorf("encode search access key: byte parts must be nonempty")
+			return "", errEncodeSearchAccessKeyBytePartsMustBeNonempty
 		}
 	}
 

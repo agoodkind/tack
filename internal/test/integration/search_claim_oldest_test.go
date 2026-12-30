@@ -43,7 +43,7 @@ func TestSearchClaimPrefersOldestBuckets(t *testing.T) {
 
 	orgID := uuid.Must(uuid.NewV7())
 	typeKey := uniqueKey("n")
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      orgID,
 		Name:       typeKey,
@@ -72,7 +72,7 @@ func TestSearchClaimPrefersOldestBuckets(t *testing.T) {
 			CreatedAt: now,
 			UpdatedAt: now,
 		}
-		view := &node.NodeView{
+		view := &node.View{
 			ID:        nodeID,
 			OrgID:     orgID,
 			NodeType:  typeKey,

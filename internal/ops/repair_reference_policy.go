@@ -46,7 +46,7 @@ func distinctReferenceCandidateCount(candidates []RepairReferenceCandidate) int 
 	return len(ids)
 }
 
-func referencePropertyValue(view *node.NodeView, propName string) string {
+func referencePropertyValue(view *node.View, propName string) string {
 	if propName == "name" {
 		return view.Name
 	}
@@ -100,7 +100,7 @@ func int64JSONProp(props map[string]json.RawMessage, key string) int64 {
 	return 0
 }
 
-func nodeTypeKey(nodeType *node.NodeType) string {
+func nodeTypeKey(nodeType *node.Type) string {
 	if nodeType == nil {
 		return ""
 	}

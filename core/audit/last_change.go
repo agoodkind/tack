@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// LastChangeStatus states how far the ledger rows establish the latest change
-// of one field path or one relationship.
+// LastChangeStatus states how far the ledger rows establish the latest
+// change of one field path or one relationship.
 type LastChangeStatus string
 
 const (
@@ -55,7 +55,8 @@ type LastChange struct {
 }
 
 // LastChangeEntry reports one field path, or one relationship identity when
-// Path is empty. Change is nil when the rows read do not establish one change.
+// Path is empty. Change is nil when the rows read do not establish one
+// change.
 type LastChangeEntry struct {
 	Path              string           `json:"path,omitempty"`
 	SourceID          uuid.UUID        `json:"source_id,omitzero"`
@@ -88,11 +89,14 @@ type LastChangeReport struct {
 }
 
 // ValidateFieldPath accepts one non-empty RFC 6901 JSON pointer, such as
-// /props/state_id. A pointer starts with a slash, and each tilde starts the
-// escape ~0 or ~1.
+// /props/state_id.
+//
+// A pointer starts with a slash, and each tilde starts the escape ~0 or ~1.
+//
+//	"/props/state_id"
 func ValidateFieldPath(path string) error {
 	if !strings.HasPrefix(path, "/") {
-		return fmt.Errorf("field path %q must start with /", path)
+		return validationError(fmt.Sprintf("field path %q must start with /", path))
 	}
 
 	for position := range len(path) {
@@ -101,7 +105,9 @@ func ValidateFieldPath(path string) error {
 		}
 
 		if position+1 >= len(path) || (path[position+1] != '0' && path[position+1] != '1') {
-			return fmt.Errorf("field path %q has a ~ that does not start ~0 or ~1", path)
+			return validationError(
+				fmt.Sprintf("field path %q has a ~ that does not start ~0 or ~1", path),
+			)
 		}
 	}
 

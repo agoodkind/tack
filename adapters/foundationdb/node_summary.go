@@ -53,7 +53,7 @@ func (s *NodeSummaryStore) Summaries(
 		)
 	}
 
-	views := make([]*node.NodeView, len(nodeIDs))
+	views := make([]*node.View, len(nodeIDs))
 	var accesses map[searchaccess.OrgNode]searchaccess.ResourceAccess
 	err = runNodeReadTransaction(
 		ctx,
@@ -144,7 +144,7 @@ func (s *NodeSummaryStore) Summaries(
 // It then waits on each resolve read in order and issues that node's view
 // read after the resolve record decodes. It waits on the view reads after it
 // has issued all of them.
-func readSummaryViews(tr fdb.Transaction, nodeIDs []uuid.UUID, views []*node.NodeView) error {
+func readSummaryViews(tr fdb.Transaction, nodeIDs []uuid.UUID, views []*node.View) error {
 	resolves := make([]fdb.FutureByteSlice, len(nodeIDs))
 	for position, nodeID := range nodeIDs {
 		resolves[position] = tr.Get(fdb.Key(nodeResolveKey(nodeID)))
@@ -165,7 +165,7 @@ func readSummaryViews(tr fdb.Transaction, nodeIDs []uuid.UUID, views []*node.Nod
 			continue
 		}
 
-		var resolved node.NodeResolve
+		var resolved node.Resolve
 		if err := json.Unmarshal(encoded, &resolved); err != nil {
 			return sessionStepError{
 				operation: "decode resolve record of node " + nodeIDs[position].String(),
@@ -196,7 +196,7 @@ func readSummaryViews(tr fdb.Transaction, nodeIDs []uuid.UUID, views []*node.Nod
 			continue
 		}
 
-		var view node.NodeView
+		var view node.View
 		if err := json.Unmarshal(encoded, &view); err != nil {
 			return sessionStepError{
 				operation: "decode view of node " + nodeIDs[position].String(),

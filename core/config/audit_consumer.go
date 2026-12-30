@@ -13,21 +13,21 @@ import (
 // AuditConsumerSettings configures the standalone audit consumer.
 type AuditConsumerSettings struct {
 	Brokers               string        `env:"AUDIT_CONSUMER_KAFKA_BROKERS,required"`
-	Topic                 string        `env:"AUDIT_CONSUMER_KAFKA_TOPIC"      envDefault:"audit.events.v1"`
-	GroupID               string        `env:"AUDIT_CONSUMER_GROUP_ID"         envDefault:"tack-audit-projector"`
-	BatchSize             int           `env:"AUDIT_CONSUMER_BATCH_SIZE"       envDefault:"256"`
-	PollInterval          time.Duration `env:"AUDIT_CONSUMER_POLL_INTERVAL"    envDefault:"250ms"`
+	Topic                 string        `env:"AUDIT_CONSUMER_KAFKA_TOPIC"            envDefault:"audit.events.v1"`
+	GroupID               string        `env:"AUDIT_CONSUMER_GROUP_ID"               envDefault:"tack-audit-projector"`
+	BatchSize             int           `env:"AUDIT_CONSUMER_BATCH_SIZE"             envDefault:"256"`
+	PollInterval          time.Duration `env:"AUDIT_CONSUMER_POLL_INTERVAL"          envDefault:"250ms"`
 	TiDBWriterDSN         string        `env:"AUDIT_CONSUMER_TIDB_WRITER_DSN"`
 	TiDBPublisherDSN      string        `env:"AUDIT_CONSUMER_TIDB_PUBLISHER_DSN"`
 	SigningKeyPath        string        `env:"AUDIT_CONSUMER_SIGNING_KEY_PATH"`
-	NotarizerPeriod       time.Duration `env:"AUDIT_CONSUMER_NOTARIZER_PERIOD" envDefault:"60s"`
+	NotarizerPeriod       time.Duration `env:"AUDIT_CONSUMER_NOTARIZER_PERIOD"       envDefault:"60s"`
 	SigningHost           string        `env:"AUDIT_CONSUMER_SIGNING_HOST"`
 	LagWarnMessages       int64         `env:"TACK_AUDIT_CONSUMER_LAG_WARN_MESSAGES" envDefault:"1000"`
-	SummaryEvery          int           `env:"TACK_AUDIT_CONSUMER_SUMMARY_EVERY" envDefault:"100"`
-	TopicRetention        time.Duration `env:"AUDIT_CONSUMER_TOPIC_RETENTION"  envDefault:"8760h"`
-	MetricsAddr           string        `env:"AUDIT_CONSUMER_METRICS_ADDR" envDefault:"127.0.0.1:9109"`
+	SummaryEvery          int           `env:"TACK_AUDIT_CONSUMER_SUMMARY_EVERY"     envDefault:"100"`
+	TopicRetention        time.Duration `env:"AUDIT_CONSUMER_TOPIC_RETENTION"        envDefault:"8760h"`
+	MetricsAddr           string        `env:"AUDIT_CONSUMER_METRICS_ADDR"           envDefault:"127.0.0.1:9109"`
 	FDBClusterFile        string        `env:"FDB_CLUSTER_FILE"`
-	FDBTransactionTimeout time.Duration `env:"FDB_TRANSACTION_TIMEOUT" envDefault:"5s"`
+	FDBTransactionTimeout time.Duration `env:"FDB_TRANSACTION_TIMEOUT"               envDefault:"5s"`
 
 	Env string `env:"ENV,required"`
 
@@ -35,9 +35,9 @@ type AuditConsumerSettings struct {
 	LogJSONFile      string `env:"LOG_JSON_FILE"`
 	LogTextFile      string `env:"LOG_TEXT_FILE"`
 	LogDisableStdout bool   `env:"LOG_DISABLE_STDOUT"`
-	LogMaxSizeMB     int    `env:"LOG_MAX_SIZE_MB"  envDefault:"100"`
-	LogMaxBackups    int    `env:"LOG_MAX_BACKUPS"  envDefault:"0"`
-	LogMaxAgeDays    int    `env:"LOG_MAX_AGE_DAYS" envDefault:"0"`
+	LogMaxSizeMB     int    `env:"LOG_MAX_SIZE_MB"             envDefault:"100"`
+	LogMaxBackups    int    `env:"LOG_MAX_BACKUPS"             envDefault:"0"`
+	LogMaxAgeDays    int    `env:"LOG_MAX_AGE_DAYS"            envDefault:"0"`
 	OTELEndpoint     string `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 }
 
@@ -45,7 +45,12 @@ var errTiDBConsumerConnections = errors.New(
 	"set AUDIT_CONSUMER_TIDB_WRITER_DSN and AUDIT_CONSUMER_TIDB_PUBLISHER_DSN",
 )
 
-// LoadAuditConsumerSettings resolves consumer configuration and secret references.
+// LoadAuditConsumerSettings resolves consumer configuration and secret
+// references.
+//
+// The consumer needs a list of brokers.
+//
+//	AUDIT_CONSUMER_KAFKA_BROKERS=broker:9092
 func LoadAuditConsumerSettings() (AuditConsumerSettings, error) {
 	environment, err := secretEnvironment(serviceSecretNames)
 	if err != nil {

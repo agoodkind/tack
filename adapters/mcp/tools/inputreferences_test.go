@@ -16,14 +16,14 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 	projectID := uuid.New()
 	stateID := uuid.New()
 	issueID := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -32,13 +32,13 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 			"identifier": mustRaw(t, "CLYDE"),
 		},
 	}
-	state := &node.NodeView{
+	state := &node.View{
 		ID:       stateID,
 		OrgID:    orgID,
 		NodeType: "state",
 		Name:     "Done",
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
@@ -48,13 +48,13 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 		},
 	}
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID: workspace,
 			projectID:   project,
 			stateID:     state,
 			issueID:     issue,
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents: map[uuid.UUID]uuid.UUID{
 			projectID: workspaceID,
 			stateID:   projectID,
@@ -73,7 +73,7 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 			},
 		},
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		CanLiveUnder: []string{"workspace"},
@@ -82,7 +82,7 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 			Property: "identifier",
 		},
 	}
-	stateType := &node.NodeType{
+	stateType := &node.Type{
 		TypeKey:      "state",
 		Slug:         "state",
 		CanLiveUnder: []string{"project"},
@@ -91,7 +91,7 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 			Property: "name",
 		},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:  "issue",
 		Slug:     "issue",
 		Features: node.Features{node.FeatureHasWorkflowStates},
@@ -102,7 +102,7 @@ func TestNormalizeUpdatePropsResolvesStateReference(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex: map[string]*node.NodeType{
+		typeIndex: map[string]*node.Type{
 			"project": projectType,
 			"state":   stateType,
 			"issue":   issueType,

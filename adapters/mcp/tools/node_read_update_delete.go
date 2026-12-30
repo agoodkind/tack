@@ -20,7 +20,7 @@ type updateInput struct {
 	Name   *string `json:"name,omitempty"`
 }
 
-func updateHandler(nt *node.NodeType, b NodeTypeBinding) mcpserver.ToolHandlerFunc {
+func updateHandler(nt *node.Type, b NodeTypeBinding) mcpserver.ToolHandlerFunc {
 	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
 		var in updateInput
 		if err := req.BindArguments(&in); err != nil {

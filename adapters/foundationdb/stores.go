@@ -114,7 +114,7 @@ func (s *Stores) SearchPolicySet() *searchaccess.PolicySet {
 	return searchaccess.NewPolicySet(s.Views, s.NodeTypes, s.Relationships)
 }
 
-var _ node.NodeReader = (*ViewStore)(nil)
+var _ node.Reader = (*ViewStore)(nil)
 
 // Ping fetches a read version to verify the FoundationDB client can serve a
 // read. A context deadline bounds each FDB retry.

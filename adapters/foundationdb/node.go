@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// NodeStore implements node.NodeRepository using FoundationDB. When
+// NodeStore implements node.Repository using FoundationDB. When
 // searchWork is true, each node write schedules search work in the same
 // transaction and stamps it with a time from s.clock. When writeFence is
 // set, each node write transaction attempt calls it for the written node.
@@ -53,7 +53,7 @@ func (s *NodeStore) Get(ctx context.Context, orgID, nodeID uuid.UUID) (n *node.N
 				return readErr
 			}
 
-			var resolve node.NodeResolve
+			var resolve node.Resolve
 			if decodeErr := json.Unmarshal(resolveBytes, &resolve); decodeErr != nil {
 				return fmt.Errorf("unmarshal resolve: %w", decodeErr)
 			}
@@ -107,7 +107,7 @@ func (s *NodeStore) Get(ctx context.Context, orgID, nodeID uuid.UUID) (n *node.N
 
 // Set stores a node and its view. When search work is enabled, the same
 // transaction also schedules search work for the node.
-func (s *NodeStore) Set(ctx context.Context, current *node.Node, view *node.NodeView) (err error) {
+func (s *NodeStore) Set(ctx context.Context, current *node.Node, view *node.View) (err error) {
 	defer telemetry.FDBOp(ctx, "store.node.set")(&err)
 	changes, err := beginMutationAudit(ctx, current.OrgID)
 	if err != nil {

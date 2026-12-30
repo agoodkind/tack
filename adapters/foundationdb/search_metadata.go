@@ -125,7 +125,7 @@ func affectedPropertyNames(old, next *node.PropertyDef) []string {
 
 // bumpMetadataEpoch increments the organization's metadata epoch when the
 // stored JSON of one definition or node type changes.
-func bumpMetadataEpoch[Record node.PropertyDef | node.NodeType](
+func bumpMetadataEpoch[Record node.PropertyDef | node.Type](
 	ctx context.Context,
 	tr fdb.Transaction,
 	orgID uuid.UUID,

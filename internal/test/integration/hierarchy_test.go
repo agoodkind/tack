@@ -37,7 +37,7 @@ func requireParent(
 	env *integration.TestEnv,
 	nodeID uuid.UUID,
 	parentID uuid.UUID,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	view, err := env.Stores.Views.Get(env.Ctx, nodeID)
 	if err != nil || view == nil {
@@ -86,14 +86,14 @@ func projectState(
 	return uuid.Nil
 }
 
-func commentsUnder(t *testing.T, env *integration.TestEnv, nodeID uuid.UUID) []*node.NodeView {
+func commentsUnder(t *testing.T, env *integration.TestEnv, nodeID uuid.UUID) []*node.View {
 	t.Helper()
 	edges, err := env.Stores.Relationships.ListByTarget(env.Ctx, env.OrgID, nodeID, node.RelChildOf)
 	if err != nil {
 		t.Fatalf("list children of %s: %v", nodeID, err)
 	}
 
-	comments := []*node.NodeView{}
+	comments := []*node.View{}
 
 	for _, edge := range edges {
 		view, err := env.Stores.Views.Get(env.Ctx, edge.SourceID)

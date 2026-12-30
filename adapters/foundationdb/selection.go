@@ -15,8 +15,8 @@ import (
 // returns false.
 func (s *ViewStore) forEachViewBatch(
 	ctx context.Context,
-	query node.NodeListQuery,
-	emit func(view *node.NodeView) bool,
+	query node.ListQuery,
+	emit func(view *node.View) bool,
 ) error {
 	prefix := s.pagePrefix(query)
 	prefixRange, err := fdb.PrefixRange(prefix)
@@ -57,7 +57,7 @@ func (s *ViewStore) forEachViewBatch(
 	}
 }
 
-func matchPropFilters(view *node.NodeView, filters []node.PropertyMatch) bool {
+func matchPropFilters(view *node.View, filters []node.PropertyMatch) bool {
 	for _, filter := range filters {
 		got, found := view.Props[filter.PropName]
 		if !found {

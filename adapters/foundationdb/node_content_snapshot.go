@@ -19,7 +19,7 @@ import (
 // node's type key.
 type nodeContentSnapshot struct {
 	node         node.Node
-	nodeType     *node.NodeType
+	nodeType     *node.Type
 	definitions  []*node.PropertyDef
 	generation   int64
 	revision     int64
@@ -85,7 +85,7 @@ func readNodeContentSnapshot(
 		return nodeContentSnapshot{}, domain.ErrNotFound
 	}
 
-	var resolve node.NodeResolve
+	var resolve node.Resolve
 	if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
 		return nodeContentSnapshot{}, searchReadFailure(ctx, "decode node resolution", err)
 	}
@@ -122,7 +122,7 @@ func readNodeContentSnapshot(
 		transaction,
 		resolve.OrgID,
 		resolve.NodeType,
-		map[string]*node.NodeType{},
+		map[string]*node.Type{},
 	)
 	if err != nil {
 		return nodeContentSnapshot{}, err

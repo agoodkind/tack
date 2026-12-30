@@ -97,7 +97,7 @@ func TestRelationshipListPageContinuesAcrossFilteredBatches(t *testing.T) {
 		t.Run(
 			direction,
 			func(t *testing.T) {
-				query := node.NodeListQuery{
+				query := node.ListQuery{
 					OrgID:            orgID,
 					NodeType:         "work",
 					Limit:            2,

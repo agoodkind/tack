@@ -11,7 +11,7 @@ func TestCollectOrgIDsDeduplicatesAndSorts(t *testing.T) {
 	firstOrgID := uuid.MustParse("00000000-0000-0000-0000-000000000002")
 	secondOrgID := uuid.MustParse("00000000-0000-0000-0000-000000000001")
 	report := &NodeInspectionReport{
-		Resolve:           &node.NodeResolve{OrgID: firstOrgID},
+		Resolve:           &node.Resolve{OrgID: firstOrgID},
 		NodeInstances:     []InspectNodeInstance{{OrgID: secondOrgID}, {OrgID: firstOrgID}},
 		NodeViews:         []InspectNodeView{{OrgID: secondOrgID}},
 		PropertyIndexRows: []InspectPropertyIndexRow{{OrgID: firstOrgID}},

@@ -62,7 +62,7 @@ func writeOrgNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        orgID,
 		OrgID:     orgID,
 		NodeType:  "org",
@@ -70,6 +70,9 @@ func writeOrgNode(
 		Props:     props,
 		CreatedAt: now,
 		UpdatedAt: now,
+
+		CreatedBy: uuid.UUID{},
+		UpdatedBy: uuid.UUID{},
 	}
 	// CreateAtomic writes the slug's node_by_property index in this transaction.
 	if err := stores.Nodes.CreateAtomic(ctx, n, view, nil, []string{"slug"}, nil, nil); err != nil {

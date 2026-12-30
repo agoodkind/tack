@@ -16,7 +16,7 @@ import (
 func normalizePropertyCommandReferences(
 	ctx context.Context,
 	binding NodeTypeBinding,
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
@@ -42,7 +42,7 @@ func normalizePropertyCommandReferences(
 			ctx context.Context,
 			orgID uuid.UUID,
 			scopeID uuid.UUID,
-			targetType *node.NodeType,
+			targetType *node.Type,
 			ref string,
 		) (uuid.UUID, error) {
 			return resolveReferenceProp(ctx, binding.Resolver, orgID, scopeID, targetType, ref)
@@ -64,7 +64,7 @@ func resolveReferenceProp(
 	resolver *Resolver,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
-	targetType *node.NodeType,
+	targetType *node.Type,
 	ref string,
 ) (uuid.UUID, error) {
 	if targetType.Reference.Strategy == node.ReferenceScopedProperty &&

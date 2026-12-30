@@ -14,9 +14,9 @@ func repairTypeScopeIDs(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	propertyDefs []*node.PropertyDef,
-	typeIndex map[string]*node.NodeType,
+	typeIndex map[string]*node.Type,
 	scopeCache map[uuid.UUID]map[string]string,
 ) (int, int, int) {
 	views, err := scopeRepairViews(ctx, env, orgID, nodeType.TypeKey)

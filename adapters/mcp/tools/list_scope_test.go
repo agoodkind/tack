@@ -7,7 +7,7 @@ import (
 )
 
 func TestListScopePropertyUsesScopeForSequenceTypes(t *testing.T) {
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		Features: node.Features{node.FeatureHasSequenceID},
 	}
 	got := listScopeProperty(nodeType, scopeRoute{Chain: []ScopeLevel{{TypeKey: "project"}}})
@@ -17,7 +17,7 @@ func TestListScopePropertyUsesScopeForSequenceTypes(t *testing.T) {
 }
 
 func TestListScopePropertyUsesParentForDirectChildren(t *testing.T) {
-	nodeType := &node.NodeType{}
+	nodeType := &node.Type{}
 	got := listScopeProperty(nodeType, scopeRoute{Chain: []ScopeLevel{{TypeKey: "project"}}})
 	if got != "" {
 		t.Fatalf("listScopeProperty: got %q want relationship selector", got)

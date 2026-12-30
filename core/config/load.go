@@ -17,16 +17,10 @@ var errRelativeClusterDirectory = errors.New(
 // Load parses environment settings and resolves default log file paths.
 //
 // It reads service secrets before parsing settings and rejects a relative
-// FoundationDB cluster directory. Empty log paths use the state directory;
-// a dash disables the corresponding log file.
+// FoundationDB cluster directory. Empty log paths use the state directory; a
+// dash disables the corresponding log file.
 //
-// Example:
-//
-//	configuration, err := Load()
-//	if err != nil {
-//		return err
-//	}
-//	fmt.Println(configuration.LogJSONFile)
+//	"PORT=8080"
 func Load() (*Config, error) {
 	environment, err := secretEnvironment(serviceSecretNames)
 	if err != nil {

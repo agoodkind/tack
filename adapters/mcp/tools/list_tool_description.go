@@ -8,7 +8,7 @@ import (
 )
 
 func listToolDescription(
-	nt *node.NodeType,
+	nt *node.Type,
 	plural string,
 	route scopeRoute,
 	epParam string,
@@ -61,7 +61,7 @@ func listToolDescription(
 }
 
 func createToolDescription(
-	nt *node.NodeType,
+	nt *node.Type,
 	route scopeRoute,
 	epParam string,
 	resolver *Resolver,
@@ -148,7 +148,7 @@ func scopeFieldDescription(level ScopeLevel, resolver *Resolver) string {
 	return fmt.Sprintf("%s reference used to choose the scope, for example %s.", scopeText, example)
 }
 
-func scopeTypeName(level ScopeLevel, resolver *Resolver) *node.NodeType {
+func scopeTypeName(level ScopeLevel, resolver *Resolver) *node.Type {
 	if resolver == nil || resolver.typeIndex == nil {
 		return nil
 	}
@@ -156,7 +156,7 @@ func scopeTypeName(level ScopeLevel, resolver *Resolver) *node.NodeType {
 	return resolver.typeIndex[level.TypeKey]
 }
 
-func scopeTypeNameText(nt *node.NodeType, level ScopeLevel) string {
+func scopeTypeNameText(nt *node.Type, level ScopeLevel) string {
 	if nt != nil && nt.Slug != "" {
 		return strings.ToLower(nt.Slug)
 	}
@@ -164,7 +164,7 @@ func scopeTypeNameText(nt *node.NodeType, level ScopeLevel) string {
 	return level.Slug
 }
 
-func pluralSlug(nt *node.NodeType, level ScopeLevel) string {
+func pluralSlug(nt *node.Type, level ScopeLevel) string {
 	if nt != nil && nt.PluralSlug != "" {
 		return strings.ToLower(nt.PluralSlug)
 	}
@@ -174,7 +174,7 @@ func pluralSlug(nt *node.NodeType, level ScopeLevel) string {
 	return slug + "s"
 }
 
-func scopeReference(nt *node.NodeType) node.ReferenceConfig {
+func scopeReference(nt *node.Type) node.ReferenceConfig {
 	if nt == nil {
 		return node.ReferenceConfig{}
 	}

@@ -50,7 +50,7 @@ func nodesWithNames(
 			continue
 		}
 
-		var resolved node.NodeResolve
+		var resolved node.Resolve
 		if err := json.Unmarshal(encoded, &resolved); err != nil {
 			return nil, searchReadFailure(
 				ctx,

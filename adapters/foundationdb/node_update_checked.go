@@ -49,7 +49,7 @@ func (s *NodeStore) UpdateAtomicFrom(
 	ctx context.Context,
 	readDigest node.Digest,
 	current *node.Node,
-	view *node.NodeView,
+	view *node.View,
 	oldProps map[string]json.RawMessage,
 	indexedProps []string,
 	referenceKeys []node.ReferenceKey,

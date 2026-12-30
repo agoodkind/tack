@@ -60,8 +60,8 @@ func defaultChildrenQuery(
 	orgID uuid.UUID,
 	typeKey string,
 	parent *node.RelationScan,
-) node.NodeListQuery {
-	return node.NodeListQuery{
+) node.ListQuery {
+	return node.ListQuery{
 		OrgID:            orgID,
 		NodeType:         typeKey,
 		ByProperty:       nil,

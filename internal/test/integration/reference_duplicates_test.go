@@ -102,7 +102,7 @@ func mustCreateLegacyReference(
 	typeKey string,
 	name string,
 	projectID uuid.UUID,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	now := clock.Now().UTC()
 	props := map[string]json.RawMessage{
@@ -118,7 +118,7 @@ func mustCreateLegacyReference(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,

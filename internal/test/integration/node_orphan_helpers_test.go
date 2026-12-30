@@ -79,7 +79,7 @@ func directChildren(t *testing.T, env *TestEnv, parentID uuid.UUID) []uuid.UUID 
 
 // resolveNode returns the resolution record of nodeID, or nil when the node
 // does not exist.
-func resolveNode(t *testing.T, env *TestEnv, nodeID uuid.UUID) *node.NodeResolve {
+func resolveNode(t *testing.T, env *TestEnv, nodeID uuid.UUID) *node.Resolve {
 	t.Helper()
 	resolved, err := env.Stores.Views.Resolve(env.Ctx, nodeID)
 	if errors.Is(err, domain.ErrNotFound) {

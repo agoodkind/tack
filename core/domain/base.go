@@ -1,3 +1,4 @@
+// Package domain defines shared records and errors.
 package domain
 
 import (

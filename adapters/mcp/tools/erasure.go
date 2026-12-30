@@ -15,7 +15,7 @@ type deleteInput struct {
 	NodeID string `json:"node_id"`
 }
 
-func deleteHandler(nodeType *node.NodeType, binding NodeTypeBinding) mcpserver.ToolHandlerFunc {
+func deleteHandler(nodeType *node.Type, binding NodeTypeBinding) mcpserver.ToolHandlerFunc {
 	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
 		var input deleteInput
 		if err := req.BindArguments(&input); err != nil {

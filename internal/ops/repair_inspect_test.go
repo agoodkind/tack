@@ -21,7 +21,7 @@ func TestSelectNodeFallsBackToViewAndWarnsOnMissingRows(t *testing.T) {
 				OrgID:    orgID,
 				NodeType: "issue",
 				NodeID:   nodeID,
-				Value: &node.NodeView{
+				Value: &node.View{
 					ID:        nodeID,
 					OrgID:     orgID,
 					NodeType:  "issue",

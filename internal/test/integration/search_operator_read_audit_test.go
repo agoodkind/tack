@@ -182,7 +182,7 @@ func createSearchReadDiagnostics(t *testing.T, fixture integration.QueryFixture)
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        orphan,
 		OrgID:     workspace.OrgID,
 		NodeType:  kind.TypeKey,

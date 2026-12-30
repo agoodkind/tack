@@ -13,8 +13,8 @@ import (
 // ParentParam identifies the chosen leaf parameter when the route has leaves.
 // Scope is an ancestor of Parent when the leaf chain has an alternative parent level.
 type routeTarget struct {
-	Scope       *node.NodeView
-	Parent      *node.NodeView
+	Scope       *node.View
+	Parent      *node.View
 	ParentParam string
 }
 
@@ -77,10 +77,10 @@ func (route scopeRoute) splitChain(chosen *scopeLeaf) ([]ScopeLevel, bool) {
 func resolveLevels(
 	ctx context.Context,
 	b NodeTypeBinding,
-	start *node.NodeView,
+	start *node.View,
 	levels []ScopeLevel,
 	args argMap,
-) (*node.NodeView, *mcpmcp.CallToolResult) {
+) (*node.View, *mcpmcp.CallToolResult) {
 	current := start
 
 	for _, level := range levels {
@@ -102,7 +102,7 @@ func resolveLevels(
 func resolveCreateTarget(
 	ctx context.Context,
 	b NodeTypeBinding,
-	ws *node.NodeView,
+	ws *node.View,
 	route scopeRoute,
 	args argMap,
 ) (routeTarget, *mcpmcp.CallToolResult) {
@@ -119,7 +119,7 @@ func resolveCreateTarget(
 func resolveRouteScope(
 	ctx context.Context,
 	b NodeTypeBinding,
-	ws *node.NodeView,
+	ws *node.View,
 	route scopeRoute,
 	args argMap,
 ) (routeTarget, *mcpmcp.CallToolResult) {

@@ -16,7 +16,7 @@ const maxWriteConfirmationBytes = 1024
 // name once instead of repeating the full name.
 func TestWriteConfirmationPrintsLongCommentBodyOnce(t *testing.T) {
 	body := "unique comment body " + strings.Repeat("y", 5*1024)
-	view := &node.NodeView{ID: uuid.Must(uuid.NewV7()), NodeType: "comment", Name: body}
+	view := &node.View{ID: uuid.Must(uuid.NewV7()), NodeType: "comment", Name: body}
 	rc := newRenderCtxWithTypes(context.Background(), nil, nil, nil)
 
 	changes := describeFieldChanges(

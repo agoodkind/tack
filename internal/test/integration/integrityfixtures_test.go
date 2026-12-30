@@ -81,7 +81,7 @@ func parentIntegrityStores(t *testing.T) *fdbadapter.Stores {
 
 // storedParentView reads the stored view of nodeID. The function fails the test
 // if the read fails or the node does not exist.
-func storedParentView(t *testing.T, stores *fdbadapter.Stores, nodeID string) *node.NodeView {
+func storedParentView(t *testing.T, stores *fdbadapter.Stores, nodeID string) *node.View {
 	t.Helper()
 	view, err := stores.Views.Get(t.Context(), uuid.MustParse(nodeID))
 	if err != nil || view == nil {
@@ -93,7 +93,7 @@ func storedParentView(t *testing.T, stores *fdbadapter.Stores, nodeID string) *n
 
 // stringProperty decodes the JSON string property name of view. The function
 // fails the test if the value is not a JSON string.
-func stringProperty(t *testing.T, view *node.NodeView, name string) string {
+func stringProperty(t *testing.T, view *node.View, name string) string {
 	t.Helper()
 	var value string
 	if err := json.Unmarshal(view.Props[name], &value); err != nil {
@@ -161,7 +161,7 @@ func requireParents(
 	}
 }
 
-func storedParentTarget(t *testing.T, stores *fdbadapter.Stores, view *node.NodeView) string {
+func storedParentTarget(t *testing.T, stores *fdbadapter.Stores, view *node.View) string {
 	t.Helper()
 	edges, err := stores.Relationships.ListBySource(
 		t.Context(),

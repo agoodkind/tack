@@ -64,8 +64,7 @@ func childOfExpectations(
 }
 
 // createRelationships returns the relationships from input with the new node
-// as
-// the default source. It returns an error that wraps
+// as the default source. It returns an error that wraps
 // node.ErrReservedParentRelation for a child_of relationship. ParentID sets
 // the parent.
 func createRelationships(

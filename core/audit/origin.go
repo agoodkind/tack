@@ -16,6 +16,10 @@ type DeadLetterKey struct {
 }
 
 // String encodes the key for the replay header.
+//
+// The topic precedes the partition and offset.
+//
+//	"audit.events.v1/3/42"
 func (k DeadLetterKey) String() string {
 	return k.Topic + "/" + strconv.FormatInt(int64(k.Partition), 10) + "/" + strconv.FormatInt(
 		k.Offset,
@@ -27,8 +31,12 @@ func (k DeadLetterKey) String() string {
 // row.
 var noDeadLetter = DeadLetterKey{Topic: "", Partition: 0, Offset: 0}
 
-// Payload normalizes nil tombstone values to empty bytes. SQL NULL would
-// violate the dead-letter payload constraint and repeatedly fail the batch.
+// Payload normalizes nil tombstone values to empty bytes.
+//
+// SQL NULL would violate the dead-letter payload constraint and repeatedly
+// fail the batch.
+//
+//	[]byte{}
 func (rec DeliveryRecord) Payload() []byte {
 	if rec.Value == nil {
 		return []byte{}
@@ -39,10 +47,17 @@ func (rec DeliveryRecord) Payload() []byte {
 
 // ParseDeadLetterKey decodes a replay header and logs invalid values once
 // with the replay record's offset.
+//
+// The header identifies the original topic, partition and offset.
+//
+//	"audit.events.v1/3/42"
 func ParseDeadLetterKey(ctx context.Context, value string, offset int64) (DeadLetterKey, error) {
 	parts := strings.Split(value, "/")
-	if len(parts) != 3 {
-		err := fmt.Errorf("dead-letter key %q: want topic/partition/offset", value)
+	const componentCount = 3
+	if len(parts) != componentCount {
+		err := validationError(
+			fmt.Sprintf("dead-letter key %q: want topic/partition/offset", value),
+		)
 		slog.WarnContext(
 			ctx,
 			"audit.consumer.dlq_replay_header_ignored",

@@ -79,7 +79,7 @@ func putOpaqueKindWithTypeKey(
 		}
 	}
 
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		ID:             uuid.Must(uuid.NewV7()),
 		OrgID:          orgID,
 		Name:           kind.TypeKey,

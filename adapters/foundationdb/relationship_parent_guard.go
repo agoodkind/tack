@@ -50,7 +50,7 @@ func refuseOnlyParentRemoval(
 		transaction,
 		orgID,
 		[]uuid.UUID{sourceID},
-		make(map[string]*node.NodeType),
+		make(map[string]*node.Type),
 	)
 	if err != nil {
 		return err

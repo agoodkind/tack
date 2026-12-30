@@ -20,7 +20,7 @@ const pageBatchSize = 256
 
 type pageEntry struct {
 	id   uuid.UUID
-	view *node.NodeView
+	view *node.View
 	key  fdb.Key
 }
 
@@ -28,7 +28,7 @@ type pageEntry struct {
 // plus one more, which proves another page exists.
 func (s *ViewStore) ListPage(
 	ctx context.Context,
-	q node.NodeListQuery,
+	q node.ListQuery,
 ) (page node.Page, err error) {
 	defer telemetry.FDBOp(ctx, "store.view.list_page")(&err)
 	if q.Limit <= 0 {
@@ -59,7 +59,7 @@ func (s *ViewStore) ListPage(
 
 	end := fdb.FirstGreaterOrEqual(prefixRange.End)
 
-	matched := make([]*node.NodeView, 0, q.Limit+1)
+	matched := make([]*node.View, 0, q.Limit+1)
 	nextCursor := ""
 
 	for len(matched) <= q.Limit {
@@ -105,7 +105,7 @@ func (s *ViewStore) ListPage(
 	return node.Page{Views: views, NextCursor: nextCursor}, nil
 }
 
-func (s *ViewStore) pagePrefix(q node.NodeListQuery) []byte {
+func (s *ViewStore) pagePrefix(q node.ListQuery) []byte {
 	if q.ByProperty != nil {
 		return nodeByPropertyValuePrefix(
 			q.OrgID,
@@ -136,7 +136,7 @@ func (s *ViewStore) pagePrefix(q node.NodeListQuery) []byte {
 
 func (s *ViewStore) pageBegin(
 	ctx context.Context,
-	q node.NodeListQuery,
+	q node.ListQuery,
 	prefix []byte,
 ) (fdb.KeySelector, error) {
 	if q.Cursor == "" {
@@ -180,7 +180,7 @@ func (s *ViewStore) pageBegin(
 	return fdb.FirstGreaterThan(fdb.Key(nodeViewKey(q.OrgID, q.NodeType, lastID))), nil
 }
 
-func matchesPageFilters(view *node.NodeView, q node.NodeListQuery) bool {
+func matchesPageFilters(view *node.View, q node.ListQuery) bool {
 	if !matchPropFilters(view, q.PropFilters) {
 		return false
 	}

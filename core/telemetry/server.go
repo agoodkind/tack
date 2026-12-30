@@ -72,10 +72,7 @@ type ServerStatus struct {
 //
 // Each control reports its applied state for this instance.
 //
-// Example:
-//
-//	status := server.Status()
-//	fmt.Println(status.InstanceID)
+//	InstanceID: "app-1"
 func (server *ServerTelemetry) Status() ServerStatus {
 	return ServerStatus{
 		InstanceID:   server.instanceID,
@@ -90,27 +87,17 @@ func (server *ServerTelemetry) Status() ServerStatus {
 //
 // Close returns any errors from the telemetry providers and sinks.
 //
-// Example:
-//
-//	if err := server.Close(); err != nil {
-//		return err
-//	}
+//	nil
 func (server *ServerTelemetry) Close() error {
 	return server.cleanup.Close()
 }
 
 // SetupServer configures diagnostics for the lifetime of one HTTP server.
 //
-// GKLOG environment variables supply the startup settings. LOG_LEVEL supplies
-// the initial log level when GKLOG_LOG_LEVEL is absent.
+// GKLOG environment variables supply the startup settings. LOG_LEVEL
+// supplies the initial log level when GKLOG_LOG_LEVEL is absent.
 //
-// Example:
-//
-//	server, err := SetupServer(logConfig, profileURL, metricEndpoint)
-//	if err != nil {
-//		return err
-//	}
-//	defer server.Close()
+//	"LOG_LEVEL=info"
 func SetupServer(cfg LogConfig, profileAddress, metricEndpoint string) (*ServerTelemetry, error) {
 	logSettings, err := control.LogSettingsFromEnv()
 	if err != nil {
@@ -202,5 +189,8 @@ func traceOptions(endpoint string) trace.Options {
 		ServiceNamespace:    "tack",
 		InstrumentationName: tackInstrumentationName,
 		Endpoint:            endpoint,
+
+		Sampler:            nil,
+		WrapTracerProvider: nil,
 	}
 }

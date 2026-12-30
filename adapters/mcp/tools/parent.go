@@ -13,12 +13,12 @@ var errMultipleParents = errors.New("has multiple parents")
 
 func readParent(
 	ctx context.Context,
-	reader node.NodeReader,
-	view *node.NodeView,
-) (*node.NodeView, error) {
+	reader node.Reader,
+	view *node.View,
+) (*node.View, error) {
 	parents, err := reader.List(
 		ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            view.OrgID,
 			NodeType:         "",
 			ByProperty:       nil,
@@ -51,7 +51,7 @@ func readParent(
 	return parents[0], nil
 }
 
-func (rc *renderCtx) parent(view *node.NodeView) *node.NodeView {
+func (rc *renderCtx) parent(view *node.View) *node.View {
 	if rc == nil || rc.reader == nil {
 		return nil
 	}

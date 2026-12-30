@@ -12,7 +12,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func matchesReferenceProperty(view *node.NodeView, propName, input string) bool {
+func matchesReferenceProperty(view *node.View, propName, input string) bool {
 	if view == nil {
 		return false
 	}
@@ -60,7 +60,7 @@ func uniqueMatch(matches map[uuid.UUID]struct{}, kind, input string) (uuid.UUID,
 	return uuid.Nil, err
 }
 
-func invalidTypedNodeIDError(nodeType *node.NodeType, input string) error {
+func invalidTypedNodeIDError(nodeType *node.Type, input string) error {
 	switch nodeType.Reference.Strategy {
 	case node.ReferenceUUIDOnly:
 		return invalidReferenceError{

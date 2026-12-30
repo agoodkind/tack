@@ -14,9 +14,9 @@ import (
 // Markdown output.
 type renderCtx struct {
 	ctx       context.Context
-	reader    node.NodeReader
+	reader    node.Reader
 	users     user.Repository
-	typeIndex map[string]*node.NodeType
+	typeIndex map[string]*node.Type
 	cache     map[uuid.UUID]string
 	// assignees maps node IDs to user IDs from assigned_to relationships.
 	// loadAssignees fills the map.
@@ -25,9 +25,9 @@ type renderCtx struct {
 
 func newRenderCtxWithTypes(
 	ctx context.Context,
-	reader node.NodeReader,
+	reader node.Reader,
 	users user.Repository,
-	typeIndex map[string]*node.NodeType,
+	typeIndex map[string]*node.Type,
 ) *renderCtx {
 	return &renderCtx{
 		ctx:       ctx,
@@ -112,7 +112,7 @@ func callerMayViewOrg(ctx context.Context, orgID uuid.UUID) bool {
 	return slices.Contains(orgIDs, orgID)
 }
 
-func identifierFor(view *node.NodeView, rc *renderCtx) string {
+func identifierFor(view *node.View, rc *renderCtx) string {
 	if view == nil {
 		return ""
 	}

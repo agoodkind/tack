@@ -19,7 +19,7 @@ var errScopedUnauthenticated = errors.New("unauthenticated")
 // propName against the value on nodes of type nodeType in that scope.
 func (r *Resolver) resolveScopedReference(
 	ctx context.Context,
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	propName string,
 	input string,
 ) (uuid.UUID, error) {
@@ -62,7 +62,7 @@ func (r *Resolver) resolveScopedReference(
 	}
 
 	matches := map[uuid.UUID]struct{}{}
-	matchedWorkspaces := map[uuid.UUID]*node.NodeView{}
+	matchedWorkspaces := map[uuid.UUID]*node.View{}
 
 	for _, workspace := range workspaces {
 		scopeNode, err := r.ResolveScope(ctx, workspace, level, scopeIdent)
@@ -110,7 +110,7 @@ func (r *Resolver) resolveNodeWithinScope(
 ) (uuid.UUID, error) {
 	views, err := r.reader.List(
 		ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            orgID,
 			NodeType:         typeKey,
 			ByProperty:       nil,

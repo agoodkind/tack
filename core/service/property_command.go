@@ -4,7 +4,10 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"strings"
+
+	"goodkind.io/tack/core/telemetry"
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain"
@@ -16,21 +19,27 @@ type PropertyCommand struct {
 	Props map[string]json.RawMessage
 }
 
-// ReferenceResolver resolves a user-facing reference string to a canonical node UUID.
+// ReferenceResolver resolves a user-facing reference string to a canonical
+// node UUID.
 type ReferenceResolver func(
 	ctx context.Context,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
-	targetType *node.NodeType,
+	targetType *node.Type,
 	ref string,
 ) (uuid.UUID, error)
 
-// CompileCreatePropertyCommand canonicalizes user-facing property input for create.
+// CompileCreatePropertyCommand canonicalizes user-facing property input for
+// create.
+//
+// A create request can supply a string property.
+//
+//	{"priority":"high"}
 func CompileCreatePropertyCommand(
 	ctx context.Context,
 	defs []*node.PropertyDef,
-	typeIndex map[string]*node.NodeType,
-	nt *node.NodeType,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
@@ -40,7 +49,7 @@ func CompileCreatePropertyCommand(
 		ctx,
 		defs,
 		typeIndex,
-		nt,
+		nodeType,
 		orgID,
 		scopeID,
 		props,
@@ -54,11 +63,15 @@ func CompileCreatePropertyCommand(
 }
 
 // CompileUpdatePropertyCommand canonicalizes property input for update.
+//
+// The command operates on the properties in the update.
+//
+//	{"priority":"low"}
 func CompileUpdatePropertyCommand(
 	ctx context.Context,
 	defs []*node.PropertyDef,
-	typeIndex map[string]*node.NodeType,
-	nt *node.NodeType,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
@@ -68,7 +81,7 @@ func CompileUpdatePropertyCommand(
 		ctx,
 		defs,
 		typeIndex,
-		nt,
+		nodeType,
 		orgID,
 		scopeID,
 		props,
@@ -84,8 +97,8 @@ func CompileUpdatePropertyCommand(
 func compilePropertyCommand(
 	ctx context.Context,
 	defs []*node.PropertyDef,
-	typeIndex map[string]*node.NodeType,
-	nt *node.NodeType,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
@@ -95,19 +108,19 @@ func compilePropertyCommand(
 		return nil, nil
 	}
 
-	compiled, err := canonicalizePropertyCommandKeys(nt, defs, props)
+	compiled, err := canonicalizePropertyCommandKeys(nodeType, defs, props)
 	if err != nil {
 		return nil, err
 	}
 
 	for _, def := range defs {
-		if !node.PropertyAppliesTo(def, nt) || def.ReferenceTargetTypeKey == "" ||
+		if !node.PropertyAppliesTo(def, nodeType) || def.ReferenceTargetTypeKey == "" ||
 			def.Type != node.PropertyTypeUUID {
 			continue
 		}
 
-		raw, ok := compiled[def.Name]
-		if !ok || len(raw) == 0 || string(raw) == "null" {
+		raw, present := compiled[def.Name]
+		if !present || len(raw) == 0 || string(raw) == "null" {
 			continue
 		}
 
@@ -130,22 +143,39 @@ func compilePropertyCommand(
 			)
 		}
 
-		id, err := resolveReference(ctx, orgID, scopeID, targetType, ref)
+		targetID, err := resolveReference(ctx, orgID, scopeID, targetType, ref)
 		if err != nil {
+			log := telemetry.L(ctx)
+			log.ErrorContext(
+				ctx,
+				"node.property.resolve_failed",
+				slog.String("property", def.Name),
+				slog.String("err", err.Error()),
+			)
+
 			return nil, fmt.Errorf("properties.%s %q: %w", def.Name, ref, domain.ErrInvalidArgument)
 		}
 
-		compiled[def.Name] = mustRawString(id.String())
+		compiled[def.Name] = mustRawString(targetID.String())
 	}
 
 	return compiled, nil
 }
 
 func mustRawString(value string) json.RawMessage {
-	raw, _ := json.Marshal(value)
+	raw, err := json.Marshal(value)
+	if err != nil {
+		slog.Error("node.property.encode_failed", slog.String("err", err.Error()))
+	}
+
 	return raw
 }
 
+// MustRawString encodes a string as a JSON value.
+//
+// The encoder quotes the text and escapes embedded quotation marks.
+//
+//	"Alpha"
 func MustRawString(value string) json.RawMessage {
 	return mustRawString(value)
 }

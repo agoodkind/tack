@@ -23,7 +23,7 @@ type Failure struct {
 	// Pending records the page write the worker stopped waiting for at
 	// OperationTimeout. Release stores it in the release transaction. Other
 	// failures leave it nil.
-	Pending *PendingWrite `exhaustruct:"optional"`
+	Pending *PendingWrite //exhaustruct:optional
 }
 
 // WriteIntent binds one page write to its claimed generation and target.
@@ -33,11 +33,11 @@ type WriteIntent struct {
 	DocumentID string
 	// Pending is an unexpired pending write for DocumentID. Put does not create
 	// an absent page in Pending.Index while Pending is non-nil.
-	Pending *PendingWrite `exhaustruct:"optional"`
-	// MirrorMissed identifies an owed replacement write of DocumentID and its deadline.
-	// The worker suppresses the mirror request while this is non-nil.
+	Pending *PendingWrite //exhaustruct:optional
+	// MirrorMissed identifies an owed replacement write of DocumentID and its
+	// deadline. The worker suppresses the mirror request while this is non-nil.
 	// CompletePage commits the owed copy with the serving cursor.
-	MirrorMissed *PendingWrite `exhaustruct:"optional"`
+	MirrorMissed *PendingWrite //exhaustruct:optional
 }
 
 // PendingWrite records a page write the worker stopped waiting for at
@@ -63,7 +63,16 @@ type PageWriteError struct {
 }
 
 // Error returns the message of the write error.
+//
+// The message preserves the writer's diagnostic.
+//
+//	"index unavailable"
 func (e *PageWriteError) Error() string { return e.Err.Error() }
 
 // Unwrap returns the write error.
+//
+// A pending write retains its original cause when the writer adds
+// page details.
+//
+//	ErrPageWritePending
 func (e *PageWriteError) Unwrap() error { return e.Err }

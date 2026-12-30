@@ -1,5 +1,6 @@
-// batch_recorder.go defines batch recording for ledger backends. The buffered
-// recorder flushes read-class events in one broker request (TACK-506).
+// batch_recorder.go defines batch recording for ledger backends. The
+// buffered recorder flushes read-class events in one broker request
+// (TACK-506).
 
 package audit
 
@@ -18,6 +19,10 @@ type BatchRecorder interface {
 
 // RecordBatch records through Primary and appends each refused event to the
 // outbox with the same outage logging as Record.
+//
+// The outbox receives each event the primary recorder refuses.
+//
+//	primary refusal -> outbox
 func (s *SpillRecorder) RecordBatch(ctx context.Context, events []Event) ([]Event, error) {
 	batcher, ok := s.Primary.(BatchRecorder)
 	if !ok {

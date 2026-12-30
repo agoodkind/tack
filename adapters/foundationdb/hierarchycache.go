@@ -21,8 +21,8 @@ func cachedNodeTypeByKey(
 	transaction fdb.Transaction,
 	orgID uuid.UUID,
 	typeKey string,
-	kinds map[string]*node.NodeType,
-) (*node.NodeType, error) {
+	kinds map[string]*node.Type,
+) (*node.Type, error) {
 	if kind, cached := kinds[typeKey]; cached {
 		return kind, nil
 	}
@@ -54,7 +54,7 @@ func cachedNodeTypeByKey(
 		return nil, nil
 	}
 
-	var decoded node.NodeType
+	var decoded node.Type
 	if err := json.Unmarshal(encoded, &decoded); err != nil {
 		return nil, searchReadFailure(ctx, "decode node type "+typeKey, err)
 	}

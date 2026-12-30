@@ -46,14 +46,14 @@ type RepairApplyInput struct {
 type RepairApplyResult struct {
 	Applied bool           `json:"applied"`
 	Preview *RepairPreview `json:"preview"`
-	View    *node.NodeView `json:"view,omitempty"`
+	View    *node.View     `json:"view,omitempty"`
 }
 
 // RepairConsole previews and applies node repair mutations.
 type RepairConsole struct {
 	nodeTypes     node.TypeRepository
 	propertyDefs  node.PropertyDefRepository
-	reader        node.NodeReader
+	reader        node.Reader
 	updater       *service.NodeService
 	relationships node.RelationshipRepository
 }
@@ -61,7 +61,7 @@ type RepairConsole struct {
 // NewRepairConsole builds the repair core over generic node repositories.
 func NewRepairConsole(
 	nodes node.MutableNodeRepository,
-	reader node.NodeReader,
+	reader node.Reader,
 	nodeTypes node.TypeRepository,
 	propertyDefs node.PropertyDefRepository,
 	members org.MemberRepository,
@@ -176,7 +176,9 @@ func (c *RepairConsole) Apply(
 		},
 	)
 	if err != nil {
-		return nil, err
+		slog.ErrorContext(ctx, "repair.update_failed", slog.Any("err", err))
+
+		return nil, fmt.Errorf("apply repair to node %s: %w", in.NodeID, err)
 	}
 
 	return &RepairApplyResult{Applied: true, Preview: plan.preview, View: view}, nil

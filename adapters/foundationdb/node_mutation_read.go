@@ -145,7 +145,7 @@ func readMutationSource(
 		return absent, nil
 	}
 
-	var resolve node.NodeResolve
+	var resolve node.Resolve
 	if err := json.Unmarshal(resolved, &resolve); err != nil {
 		return absent, nodeOperationFailure(ctx, "decode node resolution "+nodeID.String(), err)
 	}

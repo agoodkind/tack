@@ -21,7 +21,7 @@ import (
 func (s *NodeStore) UpdateAtomic(
 	ctx context.Context,
 	current *node.Node,
-	view *node.NodeView,
+	view *node.View,
 	oldProps map[string]json.RawMessage,
 	indexedProps []string,
 	referenceKeys []node.ReferenceKey,
@@ -49,7 +49,7 @@ func (s *NodeStore) updateAtomic(
 	ctx context.Context,
 	readDigest *node.Digest,
 	current *node.Node,
-	view *node.NodeView,
+	view *node.View,
 	oldProps map[string]json.RawMessage,
 	indexedProps []string,
 	referenceKeys []node.ReferenceKey,
@@ -199,7 +199,7 @@ func writeNodeRecords(
 	ctx context.Context,
 	tr fdb.Transaction,
 	current *node.Node,
-	view *node.NodeView,
+	view *node.View,
 ) ([]byte, error) {
 	encodedNode, err := json.Marshal(current)
 	if err != nil {
@@ -228,7 +228,7 @@ func writeNodeRecords(
 	}
 
 	tr.Set(fdb.Key(nodeInstanceKey(current.OrgID, current.NodeType, current.ID)), encodedNode)
-	encodedResolve, err := json.Marshal(&node.NodeResolve{
+	encodedResolve, err := json.Marshal(&node.Resolve{
 		OrgID:    current.OrgID,
 		NodeType: current.NodeType,
 	})

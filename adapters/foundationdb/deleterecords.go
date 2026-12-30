@@ -17,7 +17,7 @@ func readNodeAndView(
 	transaction fdb.Transaction,
 	orgID uuid.UUID,
 	target hierarchyNode,
-) (*node.Node, *node.NodeView, []byte, error) {
+) (*node.Node, *node.View, []byte, error) {
 	nodeFuture := transaction.Get(fdb.Key(nodeInstanceKey(orgID, target.TypeKey, target.ID)))
 	viewFuture := transaction.Get(fdb.Key(nodeViewKey(orgID, target.TypeKey, target.ID)))
 	encodedNode, err := nodeFuture.Get()
@@ -43,7 +43,7 @@ func readNodeAndView(
 		return &current, nil, encodedNode, nil
 	}
 
-	var view node.NodeView
+	var view node.View
 	if err := json.Unmarshal(encodedView, &view); err != nil {
 		return nil, nil, nil, nodeOperationFailure(ctx, "decode node view "+target.ID.String(), err)
 	}
@@ -85,7 +85,7 @@ func readRootParent(
 		transaction,
 		orgID,
 		[]uuid.UUID{parentID},
-		make(map[string]*node.NodeType),
+		make(map[string]*node.Type),
 	)
 	if err != nil || !parents[0].Found {
 		return uuid.Nil, err

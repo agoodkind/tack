@@ -18,7 +18,7 @@ import (
 func RegisterReferencePropertyTools(
 	s *mcpserver.MCPServer,
 	b NodeTypeBinding,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) {
 	b.Resolver.setterReferences = make(map[string]string)
@@ -46,7 +46,7 @@ func RegisterReferencePropertyTools(
 }
 
 func referencePropertyHandler(
-	nt *node.NodeType,
+	nt *node.Type,
 	def *node.PropertyDef,
 	alias string,
 	b NodeTypeBinding,
@@ -151,9 +151,9 @@ func referencePropertyHandler(
 func resolveToolParent(
 	ctx context.Context,
 	args argMap,
-	nt *node.NodeType,
+	nt *node.Type,
 	b NodeTypeBinding,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	entryPointReference, ok := b.Resolver.entryPointReference(args)
 	if !ok {
 		return nil, fmt.Errorf(

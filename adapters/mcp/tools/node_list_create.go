@@ -9,7 +9,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func listHandler(nt *node.NodeType, route scopeRoute, b NodeTypeBinding) mcpserver.ToolHandlerFunc {
+func listHandler(nt *node.Type, route scopeRoute, b NodeTypeBinding) mcpserver.ToolHandlerFunc {
 	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
 		args, err := bindArgs(req)
 		if err != nil {
@@ -26,7 +26,18 @@ func listHandler(nt *node.NodeType, route scopeRoute, b NodeTypeBinding) mcpserv
 			return classifyError(ctx, err), nil
 		}
 
-		q := node.NodeListQuery{OrgID: ws.OrgID, NodeType: nt.TypeKey}
+		q := node.ListQuery{
+			OrgID:            ws.OrgID,
+			NodeType:         nt.TypeKey,
+			ByProperty:       nil,
+			BySourceRelation: nil,
+			ByTargetRelation: nil,
+			CreatedAfter:     nil,
+			CreatedBefore:    nil,
+			PropFilters:      nil,
+			Limit:            0,
+			Cursor:           "",
+		}
 
 		target := routeTarget{Scope: ws, Parent: ws, ParentParam: ""}
 		if route.hasLevels() {

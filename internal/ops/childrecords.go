@@ -11,7 +11,7 @@ import (
 
 // hasNamed checks for a candidate with exactly the given Name. The seed
 // supplies the name with the required case and spacing.
-func hasNamed(candidates []*node.NodeView, name string) bool {
+func hasNamed(candidates []*node.View, name string) bool {
 	for _, candidate := range candidates {
 		if candidate.Name == name {
 			return true
@@ -29,7 +29,7 @@ func defaultChildRecords(
 	orgID uuid.UUID,
 	parentID uuid.UUID,
 	defaultChild node.DefaultChild,
-) (*node.Node, *node.NodeView, []*node.Relationship) {
+) (*node.Node, *node.View, []*node.Relationship) {
 	nodeID := uuid.Must(uuid.NewV7())
 	now := clock.Now().UTC()
 
@@ -47,7 +47,7 @@ func defaultChildRecords(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     orgID,
 		NodeType:  defaultChild.TypeKey,

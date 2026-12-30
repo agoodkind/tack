@@ -13,9 +13,9 @@ import (
 // searchResultViews reads all ranked results with one NodeReader.GetBatch call.
 func searchResultViews(
 	ctx context.Context,
-	reader node.NodeReader,
+	reader node.Reader,
 	results []node.Summary,
-) (map[uuid.UUID]*node.NodeView, error) {
+) (map[uuid.UUID]*node.View, error) {
 	ids := make([]uuid.UUID, 0, len(results))
 	for _, result := range results {
 		ids = append(ids, result.ID)
@@ -41,7 +41,7 @@ func searchResultViews(
 func renderSearchPage(
 	rc *renderCtx,
 	page service.SearchPage,
-	views map[uuid.UUID]*node.NodeView,
+	views map[uuid.UUID]*node.View,
 	cursors *SearchCursorCodec,
 ) string {
 	items := make([]markdownItem, 0, len(page.Results))

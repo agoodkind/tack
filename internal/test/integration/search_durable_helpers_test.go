@@ -117,7 +117,7 @@ func editDurableNode(
 	props[kind.IncludedKey] = encoded
 	current.Props = props
 	current.UpdatedAt = clock.Now().UTC()
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,

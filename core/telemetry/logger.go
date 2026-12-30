@@ -6,19 +6,14 @@
 package telemetry
 
 import (
-	"context"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
-	"os"
-	"path/filepath"
 	"strings"
 
 	"goodkind.io/gklog"
 	gkcontrol "goodkind.io/gklog/telemetry"
 	"goodkind.io/gklog/trace"
-	"goodkind.io/tack/core/version"
 )
 
 const tackInstrumentationName = "goodkind.io/tack/core/telemetry"
@@ -61,10 +56,14 @@ type LogConfig struct {
 	Env string
 }
 
-// Setup initializes the global slog logger via gklog. Returns an [io.Closer]
-// the caller must Close on shutdown. Setup is a thin pass-through: it does
-// not look at env names, hardcoded paths, or any process state. All policy
-// lives in the config file or env vars that populate LogConfig.
+// Setup initializes the global slog logger via gklog.
+//
+// Returns an [io.Closer] the caller must Close on shutdown. Setup is a thin
+// pass-through: it does not look at env names, hardcoded paths, or any
+// process state. All policy lives in the config file or env vars that
+// populate LogConfig.
+//
+//	Effect: The logger closes its output.
 func Setup(cfg LogConfig) (io.Closer, error) {
 	logger, closer, err := buildLogger(cfg, nil)
 	if err != nil {
@@ -96,6 +95,9 @@ func buildLogger(cfg LogConfig, control *gkcontrol.LogControl) (*slog.Logger, io
 		MaxSizeMB:  cfg.MaxSizeMB,
 		MaxBackups: cfg.MaxBackups,
 		MaxAgeDays: cfg.MaxAgeDays,
+
+		Compress:  nil,
+		LocalTime: nil,
 	}
 	level := parseLogLevel(cfg.Level)
 	if control != nil {
@@ -132,62 +134,4 @@ func buildLogger(cfg LogConfig, control *gkcontrol.LogControl) (*slog.Logger, io
 	})
 
 	return logger.With(slog.String("env", cfg.Env)), closer, nil
-}
-
-func ensureDir(path string) error {
-	if path == "" {
-		return nil
-	}
-
-	dir := filepath.Dir(path)
-	if dir == "" || dir == "." {
-		return nil
-	}
-
-	return os.MkdirAll(dir, 0o755)
-}
-
-func parseLogLevel(level string) slog.Level {
-	switch strings.ToLower(strings.TrimSpace(level)) {
-	case "info":
-		return slog.LevelInfo
-	case "warn", "warning":
-		return slog.LevelWarn
-	case "error":
-		return slog.LevelError
-	case "debug", "":
-		return slog.LevelDebug
-	default:
-		return slog.LevelDebug
-	}
-}
-
-func buildVersion() string {
-	commit := version.Commit()
-	if commit != "dev" && len(commit) > 12 {
-		commit = commit[:12]
-	}
-
-	if version.Dirty() {
-		commit += "+dirty"
-	}
-
-	if buildTime := version.BuildTime(); buildTime != "unknown" {
-		return fmt.Sprintf("%s built %s", commit, buildTime)
-	}
-
-	return commit
-}
-
-// WithLogger stores a logger carrying pre-attached fields into the context.
-// Mirrors gklog.WithLogger so existing callers in this codebase keep
-// working unchanged.
-func WithLogger(ctx context.Context, l *slog.Logger) context.Context {
-	return gklog.WithLogger(ctx, l)
-}
-
-// L returns the logger stored in ctx, falling back to [slog.Default]. Wraps
-// gklog.L so call sites in tack do not need to import gklog directly.
-func L(ctx context.Context) *slog.Logger {
-	return gklog.L(ctx)
 }

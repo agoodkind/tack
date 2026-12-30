@@ -56,7 +56,7 @@ func TestOutgoingOverflowUpdatesAndDeletesInChunks(t *testing.T) {
 	streamed := 0
 	ch, err := env.Stores.Views.Stream(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			NodeType:         "issue",
 			BySourceRelation: &node.RelationScan{NodeID: sourceID, RelationType: "relates_to"},

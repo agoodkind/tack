@@ -47,13 +47,13 @@ func (c *entryCache[V]) get(key string, now time.Time) (V, bool) {
 	var none V
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	element, ok := c.entries[key]
-	if !ok {
+	element, found := c.entries[key]
+	if !found {
 		return none, false
 	}
 
-	entry, ok := element.Value.(*cacheEntry[V])
-	if !ok {
+	entry, found := element.Value.(*cacheEntry[V])
+	if !found {
 		return none, false
 	}
 

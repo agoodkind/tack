@@ -48,7 +48,7 @@ func TestSchemaToMCPClosesAdditionalProperties(t *testing.T) {
 // TestUpdateToolSchemaClosesAdditionalProperties checks that a generated
 // update tool also rejects undeclared properties in its schema.
 func TestUpdateToolSchemaClosesAdditionalProperties(t *testing.T) {
-	issueType := &node.NodeType{TypeKey: "issue", Slug: "issue", Name: "Issue"}
+	issueType := &node.Type{TypeKey: "issue", Slug: "issue", Name: "Issue"}
 	resolver := &Resolver{entryPointSlug: "workspace"}
 	tool := updateTool(issueType, "issue", "workspace_reference", resolver)
 	if tool.InputSchema.AdditionalProperties != false {
@@ -155,14 +155,14 @@ func TestNormalizeUpdatePropsRejectsUnknownProperty(t *testing.T) {
 	orgID := uuid.New()
 	projectID := uuid.New()
 	issueID := uuid.New()
-	issueType := &node.NodeType{TypeKey: "issue", Slug: "issue"}
-	existing := &node.NodeView{
+	issueType := &node.Type{TypeKey: "issue", Slug: "issue"}
+	existing := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
 		Props:    map[string]json.RawMessage{"scope_id": mustRaw(t, projectID.String())},
 	}
-	resolver := &Resolver{typeIndex: map[string]*node.NodeType{"issue": issueType}}
+	resolver := &Resolver{typeIndex: map[string]*node.Type{"issue": issueType}}
 	_, _, err := normalizeUpdateProps(
 		context.Background(),
 		NodeTypeBinding{

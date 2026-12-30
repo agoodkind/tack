@@ -2,7 +2,9 @@ package tools
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	"github.com/google/uuid"
@@ -12,23 +14,37 @@ import (
 
 func (r *Resolver) resolveScopeReference(
 	ctx context.Context,
-	parent *node.NodeView,
+	parent *node.View,
 	level ScopeLevel,
 	ref string,
-) (*node.NodeView, error) {
-	nt := r.typeIndex[level.TypeKey]
-	if nt == nil {
-		return nil, fmt.Errorf("node type %q: %w", level.TypeKey, domain.ErrNotFound)
+) (*node.View, error) {
+	nodeType := r.typeIndex[level.TypeKey]
+	if nodeType == nil {
+		failure := fmt.Errorf("node type %q: %w", level.TypeKey, domain.ErrNotFound)
+		slog.ErrorContext(
+			ctx,
+			"mcp.scope_reference_failed",
+			slog.Any("err", errors.Unwrap(failure)),
+		)
+
+		return nil, failure
 	}
 
-	id, err := r.resolveNodeUnderParent(ctx, parent, nt, ref)
+	nodeID, err := r.resolveNodeUnderParent(ctx, parent, nodeType, ref)
 	if err != nil {
 		return nil, err
 	}
 
-	view, err := r.reader.Get(ctx, id)
+	view, err := r.reader.Get(ctx, nodeID)
 	if err != nil {
-		return nil, err
+		failure := fmt.Errorf("read scope node %s: %w", nodeID, err)
+		slog.ErrorContext(
+			ctx,
+			"mcp.scope_reference_failed",
+			slog.Any("err", errors.Unwrap(failure)),
+		)
+
+		return nil, failure
 	}
 
 	if view == nil {
@@ -40,82 +56,110 @@ func (r *Resolver) resolveScopeReference(
 
 func (r *Resolver) resolveNodeUnderParent(
 	ctx context.Context,
-	parent *node.NodeView,
-	nt *node.NodeType,
+	parent *node.View,
+	nodeType *node.Type,
 	ref string,
 ) (uuid.UUID, error) {
-	if id, err := uuid.Parse(ref); err == nil {
-		view, err := r.reader.Get(ctx, id)
+	if nodeID, err := uuid.Parse(ref); err == nil {
+		view, err := r.reader.Get(ctx, nodeID)
 		if err != nil {
-			return uuid.Nil, err
+			failure := fmt.Errorf("read scope node %s: %w", nodeID, err)
+			slog.ErrorContext(
+				ctx,
+				"mcp.child_resolution_failed",
+				slog.Any("err", errors.Unwrap(failure)),
+			)
+
+			return uuid.Nil, failure
 		}
 
-		if view != nil && view.NodeType == nt.TypeKey &&
+		if view != nil && view.NodeType == nodeType.TypeKey &&
 			viewBelongsToScope(ctx, r, view, parent.ID) {
-			return id, nil
+			return nodeID, nil
 		}
 
 		return uuid.Nil, domain.ErrNotFound
 	}
 
-	switch nt.Reference.Strategy {
+	switch nodeType.Reference.Strategy {
 	case node.ReferenceUUIDOnly:
-		return uuid.Nil, invalidTypedNodeIDError(nt, ref)
+		return uuid.Nil, invalidTypedNodeIDError(nodeType, ref)
 	case node.ReferenceDirectProperty:
-		return r.resolveDirectNodeUnderParent(ctx, parent, nt, ref)
+		return r.resolveDirectNodeUnderParent(ctx, parent, nodeType, ref)
 	case node.ReferenceScopedSequence:
-		id, err := r.ResolveTypedNodeID(ctx, nt, ref)
+		nodeID, err := r.ResolveTypedNodeID(ctx, nodeType, ref)
 		if err != nil {
 			return uuid.Nil, err
 		}
 
-		view, err := r.reader.Get(ctx, id)
+		view, err := r.reader.Get(ctx, nodeID)
 		if err != nil {
-			return uuid.Nil, err
+			failure := fmt.Errorf("read scope node %s: %w", nodeID, err)
+			slog.ErrorContext(
+				ctx,
+				"mcp.child_resolution_failed",
+				slog.Any("err", errors.Unwrap(failure)),
+			)
+
+			return uuid.Nil, failure
 		}
 
 		if viewBelongsToScope(ctx, r, view, parent.ID) {
-			return id, nil
+			return nodeID, nil
 		}
 
 		return uuid.Nil, domain.ErrNotFound
 	case node.ReferenceScopedProperty:
 		if strings.Contains(ref, scopedNodeRefSeparator) {
-			id, err := r.ResolveTypedNodeID(ctx, nt, ref)
+			nodeID, err := r.ResolveTypedNodeID(ctx, nodeType, ref)
 			if err != nil {
 				return uuid.Nil, err
 			}
 
-			view, err := r.reader.Get(ctx, id)
+			view, err := r.reader.Get(ctx, nodeID)
 			if err != nil {
-				return uuid.Nil, err
+				failure := fmt.Errorf("read scope node %s: %w", nodeID, err)
+				slog.ErrorContext(
+					ctx,
+					"mcp.child_resolution_failed",
+					slog.Any("err", errors.Unwrap(failure)),
+				)
+
+				return uuid.Nil, failure
 			}
 
 			if viewBelongsToScope(ctx, r, view, parent.ID) {
-				return id, nil
+				return nodeID, nil
 			}
 
 			return uuid.Nil, domain.ErrNotFound
 		}
 
-		propName := strings.TrimSpace(nt.Reference.Property)
+		propName := strings.TrimSpace(nodeType.Reference.Property)
 		if propName == "" {
 			return uuid.Nil, domain.ErrInvalidArgument
 		}
 
-		return r.resolveNodeWithinScope(ctx, parent.OrgID, parent.ID, nt.TypeKey, propName, ref)
+		return r.resolveNodeWithinScope(
+			ctx,
+			parent.OrgID,
+			parent.ID,
+			nodeType.TypeKey,
+			propName,
+			ref,
+		)
 	default:
-		return uuid.Nil, invalidTypedNodeIDError(nt, ref)
+		return uuid.Nil, invalidTypedNodeIDError(nodeType, ref)
 	}
 }
 
 func (r *Resolver) resolveDirectNodeUnderParent(
 	ctx context.Context,
-	parent *node.NodeView,
-	nt *node.NodeType,
+	parent *node.View,
+	nodeType *node.Type,
 	ref string,
 ) (uuid.UUID, error) {
-	propName := strings.TrimSpace(nt.Reference.Property)
+	propName := strings.TrimSpace(nodeType.Reference.Property)
 	if propName == "" {
 		return uuid.Nil, domain.ErrInvalidArgument
 	}
@@ -123,7 +167,13 @@ func (r *Resolver) resolveDirectNodeUnderParent(
 	matches := map[uuid.UUID]struct{}{}
 
 	for _, rawValue := range referenceLookupValues(ref) {
-		children, err := r.nodes.ListByProperty(ctx, parent.OrgID, nt.TypeKey, propName, rawValue)
+		children, err := r.nodes.ListByProperty(
+			ctx,
+			parent.OrgID,
+			nodeType.TypeKey,
+			propName,
+			rawValue,
+		)
 		if err != nil {
 			continue
 		}
@@ -135,5 +185,5 @@ func (r *Resolver) resolveDirectNodeUnderParent(
 		}
 	}
 
-	return uniqueMatch(matches, strings.ToLower(nt.Slug), ref)
+	return uniqueMatch(matches, strings.ToLower(nodeType.Slug), ref)
 }

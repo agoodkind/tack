@@ -27,20 +27,32 @@ type RequestPathCounts struct {
 type requestPathKey struct{}
 
 // WithRequestPath attaches fresh counters to ctx and returns them.
+//
 // Callers can read the totals after the request handler returns.
+//
+//	RequestPathCounts{}
 func WithRequestPath(ctx context.Context) (context.Context, *RequestPath) {
 	counts := new(RequestPath)
+
 	return context.WithValue(ctx, requestPathKey{}, counts), counts
 }
 
-// RequestPathFrom returns the counters attached to ctx. The second result
-// reports whether the context includes counters.
+// RequestPathFrom returns the counters attached to ctx.
+//
+// The second result reports whether the context includes counters.
+//
+//	nil, false
 func RequestPathFrom(ctx context.Context) (*RequestPath, bool) {
 	counts, ok := ctx.Value(requestPathKey{}).(*RequestPath)
+
 	return counts, ok
 }
 
 // Counts reads the totals.
+//
+// One read increments the read total independently of writes.
+//
+//	RequestPathCounts{LedgerReads: 1}
 func (p *RequestPath) Counts() RequestPathCounts {
 	return RequestPathCounts{
 		LedgerReads:  p.ledgerReads.Load(),
@@ -50,7 +62,11 @@ func (p *RequestPath) Counts() RequestPathCounts {
 }
 
 // CountLedgerQuery counts one ledger query for the request in ctx and
-// classifies the statement. It does not count queries without request counters.
+// classifies the statement.
+//
+// It does not count queries without request counters.
+//
+//	RequestPathCounts{LedgerReads: 1}
 func CountLedgerQuery(ctx context.Context, sql string) {
 	counts, ok := RequestPathFrom(ctx)
 	if !ok {
@@ -59,14 +75,19 @@ func CountLedgerQuery(ctx context.Context, sql string) {
 
 	if ledgerQueryReads(sql) {
 		counts.ledgerReads.Add(1)
+
 		return
 	}
 
 	counts.ledgerWrites.Add(1)
 }
 
-// CountSyncProduce counts one synchronous broker produce for the request
-// in ctx. It does not count produces without request counters.
+// CountSyncProduce counts one synchronous broker produce for the request in
+// ctx.
+//
+// It does not count produces without request counters.
+//
+//	RequestPathCounts{SyncProduces: 1}
 func CountSyncProduce(ctx context.Context) {
 	counts, ok := RequestPathFrom(ctx)
 	if !ok {
@@ -77,8 +98,8 @@ func CountSyncProduce(ctx context.Context) {
 }
 
 // ledgerQueryReads classifies SELECT statements as reads. It also classifies
-// WITH statements as reads unless a clause inserts, updates, or deletes rows.
-// It classifies other statements as writes.
+// WITH statements as reads unless a clause inserts, updates, or deletes
+// rows. It classifies other statements as writes.
 func ledgerQueryReads(sql string) bool {
 	upper := strings.ToUpper(strings.TrimSpace(sql))
 	switch {
@@ -93,18 +114,22 @@ func ledgerQueryReads(sql string) bool {
 	}
 }
 
-// RequestPathCounter attaches counters to each HTTP request and logs the totals
-// after the handler returns. The outer request logger supplies the request ID.
+// RequestPathCounter attaches counters to each HTTP request and logs the
+// totals after the handler returns.
+//
+// The outer request logger supplies the request ID.
+//
+//	{"ledger_reads":1,"ledger_writes":0,"sync_produces":0}
 func RequestPathCounter(next http.Handler) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ctx, counts := WithRequestPath(r.Context())
-		next.ServeHTTP(w, r.WithContext(ctx))
+	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
+		ctx, counts := WithRequestPath(request.Context())
+		next.ServeHTTP(w, request.WithContext(ctx))
 		totals := counts.Counts()
 		L(ctx).InfoContext(
 			ctx,
 			"request.path_counted",
-			slog.String("method", r.Method),
-			slog.String("path", r.URL.Path),
+			slog.String("method", request.Method),
+			slog.String("path", request.URL.Path),
 			slog.Int64("ledger_reads", totals.LedgerReads),
 			slog.Int64("ledger_writes", totals.LedgerWrites),
 			slog.Int64("sync_produces", totals.SyncProduces),

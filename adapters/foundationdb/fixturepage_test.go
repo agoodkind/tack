@@ -15,7 +15,7 @@ func relationPageCandidate(
 	kind string,
 	props map[string]json.RawMessage,
 	now time.Time,
-) (node.Node, node.NodeView) {
+) (node.Node, node.View) {
 	current := node.Node{
 		ID:        id,
 		OrgID:     recordOrg,
@@ -27,7 +27,7 @@ func relationPageCandidate(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := node.NodeView{
+	view := node.View{
 		ID:        id,
 		OrgID:     recordOrg,
 		NodeType:  kind,

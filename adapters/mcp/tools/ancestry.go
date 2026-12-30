@@ -16,9 +16,9 @@ import (
 // a node without a match.
 func (r *Resolver) ancestorOfType(
 	ctx context.Context,
-	start *node.NodeView,
+	start *node.View,
 	level ScopeLevel,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	visited := map[uuid.UUID]struct{}{start.ID: {}}
 
 	current := start

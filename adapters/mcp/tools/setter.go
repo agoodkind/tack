@@ -10,8 +10,8 @@ import (
 
 func referencePropertyAppliesToTool(
 	def *node.PropertyDef,
-	nodeType *node.NodeType,
-	typeIndex map[string]*node.NodeType,
+	nodeType *node.Type,
+	typeIndex map[string]*node.Type,
 ) bool {
 	if def.Type != node.PropertyTypeUUID {
 		return false
@@ -33,7 +33,7 @@ func referencePropertyAlias(name string) string {
 }
 
 func referencePropertyTool(
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	def *node.PropertyDef,
 	alias string,
 	binding NodeTypeBinding,
@@ -76,10 +76,10 @@ func referencePropertyTool(
 }
 
 func referenceSetterDescription(
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	def *node.PropertyDef,
 	alias string,
-	targetType *node.NodeType,
+	targetType *node.Type,
 ) string {
 	targetPlural := pluralSlug(
 		targetType,
@@ -98,7 +98,7 @@ func referenceSetterDescription(
 	)
 }
 
-func referenceSetterValueDescription(alias string, targetType *node.NodeType) string {
+func referenceSetterValueDescription(alias string, targetType *node.Type) string {
 	targetText := scopeTypeNameText(targetType, ScopeLevel{TypeKey: "", Slug: alias, ParamName: ""})
 	targetPlural := pluralSlug(targetType, ScopeLevel{TypeKey: "", Slug: alias, ParamName: ""})
 

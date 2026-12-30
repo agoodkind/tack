@@ -6,6 +6,7 @@ import (
 	"github.com/google/uuid"
 )
 
+// Repository provides access to token records.
 type Repository interface {
 	// Validate looks up an active, non-expired token without updating last_used.
 	Validate(ctx context.Context, raw string) (*Token, error)

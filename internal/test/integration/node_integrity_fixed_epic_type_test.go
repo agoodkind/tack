@@ -266,7 +266,7 @@ func storedOrgNodeType(
 	env *integration.TestEnv,
 	orgID uuid.UUID,
 	typeKey string,
-) *node.NodeType {
+) *node.Type {
 	t.Helper()
 	types, err := env.Stores.NodeTypes.List(env.Ctx, orgID)
 	if err != nil {

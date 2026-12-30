@@ -10,7 +10,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func numberProp(view *node.NodeView, key string) int64 {
+func numberProp(view *node.View, key string) int64 {
 	raw, ok := view.Props[key]
 	if !ok {
 		return 0
@@ -29,7 +29,7 @@ func numberProp(view *node.NodeView, key string) int64 {
 	return 0
 }
 
-func uuidProp(view *node.NodeView, key string) uuid.UUID {
+func uuidProp(view *node.View, key string) uuid.UUID {
 	raw, ok := view.Props[key]
 	if !ok {
 		return uuid.Nil
@@ -48,7 +48,7 @@ func uuidProp(view *node.NodeView, key string) uuid.UUID {
 	return id
 }
 
-func stringProp(view *node.NodeView, key string) string {
+func stringProp(view *node.View, key string) string {
 	raw, ok := view.Props[key]
 	if !ok {
 		return ""
@@ -85,7 +85,7 @@ func propAsString(raw json.RawMessage) string {
 	return string(raw)
 }
 
-func sortedScalarPropKeys(view *node.NodeView) []string {
+func sortedScalarPropKeys(view *node.View) []string {
 	skip := map[string]struct{}{
 		"scope_id":   {},
 		"state_id":   {},

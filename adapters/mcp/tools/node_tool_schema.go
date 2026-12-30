@@ -9,7 +9,7 @@ import (
 )
 
 func listTool(
-	nt *node.NodeType,
+	nt *node.Type,
 	plural string,
 	route scopeRoute,
 	epParam string,
@@ -38,7 +38,7 @@ func listTool(
 }
 
 func createTool(
-	nt *node.NodeType,
+	nt *node.Type,
 	slug string,
 	route scopeRoute,
 	epParam string,
@@ -81,7 +81,7 @@ func nodeIDSchema(entryPointParam string, resolver *Resolver) schema {
 }
 
 func getTool(
-	nt *node.NodeType,
+	nt *node.Type,
 	slug string,
 	entryPointParam string,
 	resolver *Resolver,
@@ -109,7 +109,7 @@ func getTool(
 }
 
 func updateTool(
-	nt *node.NodeType,
+	nt *node.Type,
 	slug string,
 	entryPointParam string,
 	resolver *Resolver,
@@ -131,7 +131,7 @@ func updateTool(
 }
 
 func deleteTool(
-	nt *node.NodeType,
+	nt *node.Type,
 	slug string,
 	entryPointParam string,
 	resolver *Resolver,

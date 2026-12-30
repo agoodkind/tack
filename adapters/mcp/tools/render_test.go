@@ -24,7 +24,7 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 	stateID := uuid.New()
 	issueID := uuid.New()
 
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -34,7 +34,7 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 			"identifier": mustRaw(t, "TACK"),
 		},
 	}
-	epic := &node.NodeView{
+	epic := &node.View{
 		ID:       epicID,
 		OrgID:    orgID,
 		NodeType: "epic",
@@ -44,13 +44,13 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 			"scope_id": mustRaw(t, projectID.String()),
 		},
 	}
-	state := &node.NodeView{
+	state := &node.View{
 		ID:       stateID,
 		OrgID:    orgID,
 		NodeType: "state",
 		Name:     "in-progress",
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:        issueID,
 		OrgID:     orgID,
 		NodeType:  "issue",
@@ -69,7 +69,7 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 
 	reader := &fakeReader{
 		parents: map[uuid.UUID]uuid.UUID{issueID: epicID, epicID: projectID},
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			projectID: project,
 			epicID:    epic,
 			stateID:   state,
@@ -86,7 +86,7 @@ func TestRenderNodeIdentifierPreferred(t *testing.T) {
 		context.Background(),
 		reader,
 		users,
-		map[string]*node.NodeType{
+		map[string]*node.Type{
 			"project": {
 				TypeKey: "project",
 				Reference: node.ReferenceConfig{

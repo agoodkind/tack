@@ -15,14 +15,11 @@ var errRevisionReaderRequired = errors.New(
 
 // AddRevision reads record versions and compares the changed fields.
 //
-// Relationship reports only need to know which version
-// exists. Rows in earlier formats still supply their own change values.
+// Relationship reports only need to know which version exists. Rows in
+// earlier formats still supply their own change values.
 //
-// Example:
-//
-//	if err := deriver.AddRevision(ctx, row, stores.ReadRevision); err != nil {
-//		return err
-//	}
+//	Before: {"name":"A"}
+//	After: {"name":"B"}
 func (deriver *LastChangeDeriver) AddRevision(
 	ctx context.Context,
 	row Row,

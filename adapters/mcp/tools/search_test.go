@@ -84,19 +84,19 @@ func TestSearchReturnsTemporaryOutageBeforeReadingArguments(t *testing.T) {
 // ranked search accepts. The test registers tack_search under a metadata
 // scope chain.
 func TestSearchSchemaAdvertisesOnlyAcceptedArguments(t *testing.T) {
-	workspaceType := &node.NodeType{
+	workspaceType := &node.Type{
 		TypeKey:   "workspace",
 		Slug:      "workspace",
 		Features:  node.Features{node.FeatureIsEntryPoint},
 		Reference: node.ReferenceConfig{Strategy: node.ReferenceDirectProperty, Property: "slug"},
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		CanLiveUnder: []string{"workspace"},
 	}
-	issueType := &node.NodeType{TypeKey: "issue", Slug: "issue", CanLiveUnder: []string{"project"}}
-	resolver := NewResolver(nil, nil, nil, []*node.NodeType{workspaceType, projectType, issueType})
+	issueType := &node.Type{TypeKey: "issue", Slug: "issue", CanLiveUnder: []string{"project"}}
+	resolver := NewResolver(nil, nil, nil, []*node.Type{workspaceType, projectType, issueType})
 	server := mcpserver.NewMCPServer("tack", "0.2.0")
 	RegisterSearch(
 		server,

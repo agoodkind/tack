@@ -39,8 +39,8 @@ func RunFixedNodeTypeCorrection(
 // with that operation.
 func stageFixedNodeTypeAudit(
 	ctx context.Context,
-	_ *node.NodeType,
-	after *node.NodeType,
+	_ *node.Type,
+	after *node.Type,
 ) (context.Context, error) {
 	writeContext, err := audit.WithMutationTool(ctx, fixedDefinitionsCommand)
 	if err != nil {

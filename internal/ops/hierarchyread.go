@@ -11,10 +11,10 @@ import (
 
 func repairParentView(
 	ctx context.Context,
-	reader node.NodeReader,
+	reader node.Reader,
 	orgID uuid.UUID,
 	nodeID uuid.UUID,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	parents, err := reader.List(ctx, repairParentQuery(orgID, nodeID))
 	if err != nil {
 		return nil, loggedRepairError(
@@ -39,8 +39,8 @@ func repairParentView(
 	return parents[0], nil
 }
 
-func repairParentQuery(orgID, nodeID uuid.UUID) node.NodeListQuery {
-	return node.NodeListQuery{
+func repairParentQuery(orgID, nodeID uuid.UUID) node.ListQuery {
+	return node.ListQuery{
 		OrgID:            orgID,
 		NodeType:         "",
 		ByProperty:       nil,

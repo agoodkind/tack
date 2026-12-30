@@ -126,7 +126,7 @@ func TestSearchProjectionIndexesValidContent(t *testing.T) {
 		listed:      {reason: node.DiagnosticInvalidValue, definitionID: definitions[5].ID},
 	}
 	typeKey := opaqueName("n")
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      orgID,
 		Name:       typeKey,
@@ -171,7 +171,7 @@ func TestSearchProjectionIndexesValidContent(t *testing.T) {
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     orgID,
 		NodeType:  typeKey,

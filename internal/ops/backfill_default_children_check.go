@@ -17,7 +17,7 @@ import (
 func checkDefaultChildProps(
 	ctx context.Context,
 	env *Env,
-	orgTypes map[uuid.UUID][]*node.NodeType,
+	orgTypes map[uuid.UUID][]*node.Type,
 ) error {
 	var refusals []error
 	var failures []error
@@ -82,8 +82,8 @@ func listOrgNodeTypes(
 	ctx context.Context,
 	env *Env,
 	orgIDs map[uuid.UUID]struct{},
-) (map[uuid.UUID][]*node.NodeType, error) {
-	orgTypes := make(map[uuid.UUID][]*node.NodeType, len(orgIDs))
+) (map[uuid.UUID][]*node.Type, error) {
+	orgTypes := make(map[uuid.UUID][]*node.Type, len(orgIDs))
 	var failures []error
 
 	for orgID := range orgIDs {
@@ -121,7 +121,7 @@ func listOrgNodeTypes(
 func checkOrgDefaultChildProps(
 	ctx context.Context,
 	orgID uuid.UUID,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	definitions []*node.PropertyDef,
 ) []error {
 	typeIndex := node.BuildTypeIndex(nodeTypes)

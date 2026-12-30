@@ -16,19 +16,19 @@ func TestStampAuditNodeInEntryPointPopulatesWorkspace(t *testing.T) {
 	workspaceID := uuid.New()
 	projectID := uuid.New()
 	issueID := uuid.New()
-	workspace := &node.NodeView{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
-	project := &node.NodeView{
+	workspace := &node.View{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
 	}
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID: workspace,
 			projectID:   project,
 			issueID:     issue,
@@ -61,21 +61,21 @@ func TestResolveTypedNodeIDSequenceStampsOrg(t *testing.T) {
 	orgID := uuid.New()
 	workspaceID := uuid.New()
 	issueID := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
 	reader := &resolverReader{
-		views:      map[uuid.UUID]*node.NodeView{workspaceID: workspace},
-		workspaces: []*node.NodeView{workspace},
+		views:      map[uuid.UUID]*node.View{workspaceID: workspace},
+		workspaces: []*node.View{workspace},
 	}
 	repo := &sequenceNodeRepo{
 		fakeNodeRepo: &fakeNodeRepo{},
 		holders:      map[string]uuid.UUID{"reference:TACK-65": issueID},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:      "issue",
 		Slug:         "issue",
 		CanLiveUnder: []string{"project"},
@@ -91,7 +91,7 @@ func TestResolveTypedNodeIDSequenceStampsOrg(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex:         map[string]*node.NodeType{"issue": issueType},
+		typeIndex:         map[string]*node.Type{"issue": issueType},
 	}
 	ctx := audit.WithScopeBuilder(auth.WithUser(context.Background(), uuid.New()))
 

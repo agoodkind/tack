@@ -13,7 +13,7 @@ import (
 type hierarchyNode struct {
 	ID      uuid.UUID
 	TypeKey string
-	Kind    *node.NodeType
+	Kind    *node.Type
 	Found   bool
 }
 
@@ -33,7 +33,7 @@ func readHierarchyNodes(
 	tr fdb.Transaction,
 	orgID uuid.UUID,
 	nodeIDs []uuid.UUID,
-	kinds map[string]*node.NodeType,
+	kinds map[string]*node.Type,
 ) ([]hierarchyNode, error) {
 	pending := make([]pendingResolve, 0, len(nodeIDs))
 	for _, nodeID := range nodeIDs {
@@ -56,7 +56,7 @@ func readHierarchyNodes(
 			continue
 		}
 
-		var resolved node.NodeResolve
+		var resolved node.Resolve
 		if err := json.Unmarshal(encoded, &resolved); err != nil {
 			return nil, searchReadFailure(ctx, "decode node resolution "+read.nodeID.String(), err)
 		}

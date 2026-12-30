@@ -27,8 +27,8 @@ type ScopeLevel struct {
 // Resolver translates human-readable references (workspace address, project
 // reference, sequence references) into node UUIDs, using only the generic primitives.
 type Resolver struct {
-	nodes   node.NodeRepository
-	reader  node.NodeReader
+	nodes   node.Repository
+	reader  node.Reader
 	members org.MemberRepository
 
 	entryPointTypeKey string
@@ -40,15 +40,15 @@ type Resolver struct {
 	entryPointRefProp string
 	scopeChain        []ScopeLevel
 	sequenceTypeKeys  []string
-	typeIndex         map[string]*node.NodeType
+	typeIndex         map[string]*node.Type
 	setterReferences  map[string]string
 }
 
 func NewResolver(
-	nodes node.NodeRepository,
-	reader node.NodeReader,
+	nodes node.Repository,
+	reader node.Reader,
 	members org.MemberRepository,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 ) *Resolver {
 	r := &Resolver{
 		nodes:             nodes,
@@ -93,7 +93,7 @@ func (r *Resolver) EntryPointParamName() string {
 
 // ScopeChainForType returns the ordered scope levels from the entry point down
 // to (but not including) nt. Returns nil when nt sits directly under the entry point.
-func (r *Resolver) ScopeChainForType(nt *node.NodeType) []ScopeLevel {
+func (r *Resolver) ScopeChainForType(nt *node.Type) []ScopeLevel {
 	var chain []ScopeLevel
 
 	current := nt
@@ -131,7 +131,7 @@ func (r *Resolver) ScopeChainForType(nt *node.NodeType) []ScopeLevel {
 // org-scoped node_by_property index for each org the authenticated user belongs
 // to. This replaces the former global address_index lookup, which had no orgID
 // component and was the root cause of the 2026-05-09 parallel-org outage.
-func (r *Resolver) Workspace(ctx context.Context, reference string) (*node.NodeView, error) {
+func (r *Resolver) Workspace(ctx context.Context, reference string) (*node.View, error) {
 	if r.entryPointRefProp == "" {
 		return nil, fmt.Errorf(
 			"%s reference %q: entry point type has no declared reference property: %w",
@@ -191,10 +191,10 @@ func (r *Resolver) Workspace(ctx context.Context, reference string) (*node.NodeV
 // one line.
 func (r *Resolver) ResolveScope(
 	ctx context.Context,
-	parent *node.NodeView,
+	parent *node.View,
 	level ScopeLevel,
 	reference string,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	view, err := r.resolveScopeReference(ctx, parent, level, reference)
 	if err == nil && view != nil {
 		if parent != nil && parent.NodeType == r.entryPointTypeKey {
@@ -229,7 +229,7 @@ func (r *Resolver) ResolveScope(
 func (r *Resolver) WorkspacesForUser(
 	ctx context.Context,
 	userID uuid.UUID,
-) ([]*node.NodeView, error) {
+) ([]*node.View, error) {
 	orgIDs, err := r.members.ListOrgIDsForUser(ctx, userID)
 	if err != nil {
 		return nil, err
@@ -242,14 +242,23 @@ func (r *Resolver) WorkspacesForUser(
 		stampAuditOrg(ctx, orgIDs[0])
 	}
 
-	var all []*node.NodeView
+	var all []*node.View
 
 	for _, orgID := range orgIDs {
 		views, err := r.reader.List(
 			ctx,
-			node.NodeListQuery{
+			node.ListQuery{
 				OrgID:    orgID,
 				NodeType: r.entryPointTypeKey,
+
+				ByProperty:       nil,
+				BySourceRelation: nil,
+				ByTargetRelation: nil,
+				CreatedAfter:     nil,
+				CreatedBefore:    nil,
+				PropFilters:      nil,
+				Limit:            0,
+				Cursor:           "",
 			},
 		)
 		if err != nil {

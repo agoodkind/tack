@@ -6,8 +6,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// RelationshipBatchLister lists relationships for several source nodes in one
-// organization with one read.
+// RelationshipBatchLister lists relationships for several source nodes in
+// one organization with one read.
 type RelationshipBatchLister interface {
 	// ListBySources returns relationships keyed by source ID and filtered by
 	// relationType. An empty relationType selects every relationship type.

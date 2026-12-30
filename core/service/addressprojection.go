@@ -24,11 +24,7 @@ func (e seedSearchDecisionError) Error() string {
 //
 // Callers can match node.ErrInvalidSearchProjection with [errors.Is].
 //
-// Example:
-//
-//	err := seedSearchDecisionError{name: "custom"}
-//	unwrapped := err.Unwrap()
-//	fmt.Println(unwrapped == node.ErrInvalidSearchProjection) // true
+//	node.ErrInvalidSearchProjection
 func (e seedSearchDecisionError) Unwrap() error { return node.ErrInvalidSearchProjection }
 
 // applyDefaultSearchProjections sets the search decision of each definition.
@@ -83,12 +79,12 @@ func applyDefaultSearchProjections(definitions []*node.PropertyDef) error {
 	return nil
 }
 
-// scopedSequenceTemplate joins the scope reference, a hyphen, and a generated
-// sequence. Types using this template share numbering within each scope because
-// the template omits the node type.
-// The engine does not supply a default template or constrain types without one.
-// SeedOrg overwrites built-in templates on reseed. Org-defined types preserve
-// custom templates because the seed does not update those types.
+// scopedSequenceTemplate joins the scope reference, a hyphen, and a
+// generated sequence. Types using this template share numbering within each
+// scope because the template omits the node type. The engine does not supply
+// a default template or constrain types without one. SeedOrg overwrites
+// built-in templates on reseed. Org-defined types preserve custom templates
+// because the seed does not update those types.
 func scopedSequenceTemplate() []node.ReferenceTemplate {
 	return []node.ReferenceTemplate{
 		{

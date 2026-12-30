@@ -13,7 +13,7 @@ import (
 // from creating extra Markdown items.
 var lineBreakReplacer = strings.NewReplacer("\r\n", " ", "\n", " ", "\r", " ")
 
-func renderList(rc *renderCtx, kind string, views []*node.NodeView) string {
+func renderList(rc *renderCtx, kind string, views []*node.View) string {
 	items := make([]markdownItem, 0, len(views))
 	for _, view := range views {
 		items = append(items, nodeListItem(rc, view))
@@ -29,7 +29,7 @@ func renderList(rc *renderCtx, kind string, views []*node.NodeView) string {
 	return executeMarkdownTemplate("collection.md.tmpl", data)
 }
 
-func renderWorkspaceDescribe(rc *renderCtx, ws *node.NodeView, types []nodeTypeSummary) string {
+func renderWorkspaceDescribe(rc *renderCtx, ws *node.View, types []nodeTypeSummary) string {
 	items := make([]markdownItem, 0, len(types))
 	for _, nodeType := range types {
 		fields := []markdownField{
@@ -117,7 +117,7 @@ func renderRelationships(
 	return executeMarkdownTemplate("collection.md.tmpl", data)
 }
 
-func nodeListItem(rc *renderCtx, view *node.NodeView) markdownItem {
+func nodeListItem(rc *renderCtx, view *node.View) markdownItem {
 	ident := identifierFor(view, rc)
 	nodeType := markdownCodeFieldValue("Type", view.NodeType)
 	// Callers use the node type key in the node_type argument and tool names.

@@ -21,6 +21,7 @@ type countingOrgs struct {
 
 func (c *countingOrgs) ListOrgIDsForUser(context.Context, uuid.UUID) ([]uuid.UUID, error) {
 	c.calls.Add(1)
+
 	return c.orgs, c.err
 }
 

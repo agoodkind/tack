@@ -15,7 +15,7 @@ func decodeOrphanCandidate(
 	ctx context.Context,
 	transaction fdb.Transaction,
 	item fdb.KeyValue,
-	kindsByOrg map[uuid.UUID]map[string]*node.NodeType,
+	kindsByOrg map[uuid.UUID]map[string]*node.Type,
 ) (orphanCandidate, bool, error) {
 	none := orphanCandidate{
 		node: OrphanNode{ID: uuid.Nil, OrgID: uuid.Nil, NodeType: ""},
@@ -25,7 +25,7 @@ func decodeOrphanCandidate(
 		return none, false, err
 	}
 
-	var resolved node.NodeResolve
+	var resolved node.Resolve
 	if err := json.Unmarshal(item.Value, &resolved); err != nil {
 		return none, false, nodeOperationFailure(
 			ctx,
@@ -35,7 +35,7 @@ func decodeOrphanCandidate(
 	}
 
 	if kindsByOrg[resolved.OrgID] == nil {
-		kindsByOrg[resolved.OrgID] = make(map[string]*node.NodeType)
+		kindsByOrg[resolved.OrgID] = make(map[string]*node.Type)
 	}
 
 	kind, err := cachedNodeTypeByKey(

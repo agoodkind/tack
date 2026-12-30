@@ -19,6 +19,10 @@ type OperatorReadOutput struct {
 }
 
 // RecordOperatorRead saves the operator's attempt before running the read.
+//
+// An unsuccessful admission prevents the read.
+//
+//	attempt -> read
 func RecordOperatorRead(
 	ctx context.Context,
 	store OutboxWriter,

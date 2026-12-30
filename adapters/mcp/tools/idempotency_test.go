@@ -14,7 +14,7 @@ import (
 
 func TestCreateToolDoesNotAdvertiseIdempotencyKey(t *testing.T) {
 	tool := createTool(
-		&node.NodeType{TypeKey: "issue", Slug: "issue", Name: "Issue"},
+		&node.Type{TypeKey: "issue", Slug: "issue", Name: "Issue"},
 		"issue",
 		scopeRoute{Chain: []ScopeLevel{{ParamName: "project_reference"}}},
 		"workspace_reference",

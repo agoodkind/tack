@@ -35,7 +35,7 @@ func readSchemaSnapshot(
 		return empty, err
 	}
 
-	types, err := readSchemaRecords[node.NodeType](ctx, tr, nodeTypeDefPrefix(orgID), "node types")
+	types, err := readSchemaRecords[node.Type](ctx, tr, nodeTypeDefPrefix(orgID), "node types")
 	if err != nil {
 		return empty, err
 	}
@@ -57,7 +57,7 @@ func readMetadataEpoch(ctx context.Context, tr fdb.Transaction, orgID uuid.UUID)
 }
 
 // readSchemaRecords reads and decodes every record under prefix inside tr.
-func readSchemaRecords[Record node.PropertyDef | node.NodeType](
+func readSchemaRecords[Record node.PropertyDef | node.Type](
 	ctx context.Context,
 	tr fdb.Transaction,
 	prefix []byte,
@@ -88,7 +88,7 @@ func readSchemaRecords[Record node.PropertyDef | node.NodeType](
 
 // indexedPropertyNames returns the names of indexed definitions in schema
 // that apply to kind.
-func indexedPropertyNames(schema node.Schema, kind *node.NodeType) []string {
+func indexedPropertyNames(schema node.Schema, kind *node.Type) []string {
 	names := make([]string, 0, len(schema.Definitions))
 	for _, definition := range schema.Definitions {
 		if definition.Indexed && node.PropertyAppliesTo(definition, kind) {

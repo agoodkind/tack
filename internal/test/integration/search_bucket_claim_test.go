@@ -115,7 +115,7 @@ func storeLeafWithID(t *testing.T, fixture parentEdgeFixture, nodeID uuid.UUID) 
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     kind.orgID,
 		NodeType:  kind.typeKey,

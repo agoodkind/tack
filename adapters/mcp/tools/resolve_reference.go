@@ -12,7 +12,7 @@ import (
 
 func (r *Resolver) resolveDirectReference(
 	ctx context.Context,
-	nt *node.NodeType,
+	nt *node.Type,
 	input string,
 ) (uuid.UUID, error) {
 	propName := strings.TrimSpace(nt.Reference.Property)
@@ -30,7 +30,7 @@ func (r *Resolver) resolveDirectReference(
 	}
 
 	matches := map[uuid.UUID]struct{}{}
-	matchedWorkspaces := map[uuid.UUID]*node.NodeView{}
+	matchedWorkspaces := map[uuid.UUID]*node.View{}
 
 	for _, workspace := range workspaces {
 		for _, rawValue := range referenceLookupValues(input) {
@@ -68,7 +68,7 @@ func (r *Resolver) resolveDirectReference(
 
 func (r *Resolver) resolveScopedNodeReference(
 	ctx context.Context,
-	nt *node.NodeType,
+	nt *node.Type,
 	input string,
 ) (uuid.UUID, error) {
 	propName := strings.TrimSpace(nt.Reference.Property)

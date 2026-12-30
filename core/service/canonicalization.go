@@ -11,7 +11,7 @@ import (
 )
 
 func canonicalizePropertyCommandKeys(
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	defs []*node.PropertyDef,
 	props map[string]json.RawMessage,
 ) (map[string]json.RawMessage, error) {
@@ -45,7 +45,7 @@ func canonicalizePropertyCommandKeys(
 }
 
 func allowedPropertyCommandKeys(
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	defs []*node.PropertyDef,
 ) (map[string]struct{}, map[string]string) {
 	canonicalNames := make(map[string]struct{}, len(defs))

@@ -15,6 +15,10 @@ const accessRolloutTargetPrefix = "foundationdb/search/access-rollout/"
 
 // AccessRolloutTargetReference returns the audit target reference for an
 // authority's access rollout.
+//
+// The authority identifier follows the rollout path.
+//
+//	"foundationdb/search/access-rollout/example"
 func AccessRolloutTargetReference(authority string) string {
 	return accessRolloutTargetPrefix + authority
 }
@@ -50,8 +54,8 @@ const (
 )
 
 // AccessRollout is the durable access policy state of one permission
-// authority. Generation guards rollout checkpoints. PermissionEventVersion is
-// the permission event boundary the current verification started from.
+// authority. Generation guards rollout checkpoints. PermissionEventVersion
+// is the permission event boundary the current verification started from.
 type AccessRollout struct {
 	AuthorityID                            uuid.UUID
 	ActiveVersion, CandidateVersion        string
@@ -65,10 +69,14 @@ type AccessRollout struct {
 	AffectedPass                       bool
 	Generation, PermissionEventVersion int64
 	// Initiation identifies the operation that began the current rollout.
-	Initiation Initiation `exhaustruct:"optional"`
+	Initiation Initiation //exhaustruct:optional
 }
 
 // Activated reports whether the candidate already serves new sessions.
+//
+// A candidate that has started serving sessions reports success.
+//
+//	true
 func (r AccessRollout) Activated() bool {
 	return r.CandidateVersion != "" && r.ActiveVersion == r.CandidateVersion
 }
@@ -80,7 +88,7 @@ type BeginAccessRollout struct {
 	CandidateVersion   string
 	ExpectedGeneration int64
 	// Initiation identifies the operation that requests the rollout.
-	Initiation Initiation `exhaustruct:"optional"`
+	Initiation Initiation //exhaustruct:optional
 }
 
 // RollbackAccessRollout requests rollback of one authority's access
@@ -90,7 +98,7 @@ type RollbackAccessRollout struct {
 	AuthorityID        uuid.UUID
 	ExpectedGeneration int64
 	// Initiation identifies the operation that requests the rollback.
-	Initiation Initiation `exhaustruct:"optional"`
+	Initiation Initiation //exhaustruct:optional
 }
 
 // AffectedNodes contains the recording counter and affected set entries for
@@ -131,36 +139,45 @@ const (
 
 // AccessRolloutStore persists rollouts and checkpoints each bounded step.
 type AccessRolloutStore interface {
-	Current(context.Context, uuid.UUID) (AccessRollout, error)
-	Begin(context.Context, BeginAccessRollout) (AccessRollout, error)
-	Rollback(context.Context, RollbackAccessRollout) (AccessRollout, error)
-	CompleteScan(context.Context, Work, AccessRollout, ScanResult) error
-	VerifyDocuments(context.Context, Work, AccessRollout, int) ([]RolloutDocument, bool, error)
+	Current(ctx context.Context, authorityID uuid.UUID) (AccessRollout, error)
+	Begin(ctx context.Context, request BeginAccessRollout) (AccessRollout, error)
+	Rollback(ctx context.Context, request RollbackAccessRollout) (AccessRollout, error)
+	CompleteScan(ctx context.Context, work Work, rollout AccessRollout, result ScanResult) error
+	VerifyDocuments(
+		ctx context.Context,
+		work Work,
+		rollout AccessRollout,
+		limit int,
+	) ([]RolloutDocument, bool, error)
 	CompleteVerify(
-		context.Context,
-		Work,
-		AccessRollout,
-		[]RolloutDocument,
-		map[string]DocumentAccess,
-		bool,
+		ctx context.Context,
+		work Work,
+		rollout AccessRollout,
+		documents []RolloutDocument,
+		states map[string]DocumentAccess,
+		done bool,
 	) (RolloutStep, error)
-	BeginRetire(context.Context, Work, AccessRollout) error
-	Wait(context.Context, Work) error
+	BeginRetire(ctx context.Context, work Work, rollout AccessRollout) error
+	Wait(ctx context.Context, work Work) error
 }
 
 // AccessStateReader reads the active access version of one authority.
 type AccessStateReader interface {
-	ActiveAccessVersion(context.Context, uuid.UUID) (string, error)
+	ActiveAccessVersion(ctx context.Context, authorityID uuid.UUID) (string, error)
 }
 
 // AccessVersionSessions reports whether a session still reads an access
 // version under one authority.
 type AccessVersionSessions interface {
-	HasActiveAccessVersion(context.Context, uuid.UUID, string) (bool, error)
+	HasActiveAccessVersion(ctx context.Context, authorityID uuid.UUID, version string) (bool, error)
 }
 
 // DocumentAccessReader reads the stored access of exact page documents in
 // one physical index.
 type DocumentAccessReader interface {
-	DocumentAccess(context.Context, string, []string) (map[string]DocumentAccess, error)
+	DocumentAccess(
+		ctx context.Context,
+		index string,
+		documentIDs []string,
+	) (map[string]DocumentAccess, error)
 }

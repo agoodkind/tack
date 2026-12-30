@@ -107,7 +107,7 @@ func pageParentTargets(
 		tr,
 		candidate.node.OrgID,
 		targetIDs,
-		make(map[string]*node.NodeType),
+		make(map[string]*node.Type),
 	)
 	if err != nil {
 		return nil, false, err

@@ -16,21 +16,40 @@ type MemoryRecorder struct {
 	events []Event
 }
 
-func NewMemoryRecorder() *MemoryRecorder { return &MemoryRecorder{} }
+// NewMemoryRecorder creates an in-memory recorder.
+//
+// The new recorder starts with an empty event list.
+//
+//	[]
+func NewMemoryRecorder() *MemoryRecorder {
+	return &MemoryRecorder{
+		mu:     sync.Mutex{},
+		events: nil,
+	}
+}
 
-func (m *MemoryRecorder) Record(_ context.Context, ev Event) error {
-	if ev.OccurredAt.IsZero() {
-		ev.OccurredAt = clock.Now().UTC()
+// Record appends one event to the in-memory list.
+//
+// A later call to Events includes the new event.
+//
+//	[event A, event B]
+func (m *MemoryRecorder) Record(_ context.Context, event Event) error {
+	if event.OccurredAt.IsZero() {
+		event.OccurredAt = clock.Now().UTC()
 	}
 
 	m.mu.Lock()
-	m.events = append(m.events, ev)
+	m.events = append(m.events, event)
 	m.mu.Unlock()
 
 	return nil
 }
 
 // Events returns a copy of every event captured so far.
+//
+// The slice follows the order of recording.
+//
+//	[event A, event B]
 func (m *MemoryRecorder) Events() []Event {
 	m.mu.Lock()
 	defer m.mu.Unlock()
@@ -41,6 +60,10 @@ func (m *MemoryRecorder) Events() []Event {
 }
 
 // Reset deletes all captured events between subtests.
+//
+// The next snapshot starts empty.
+//
+//	[]
 func (m *MemoryRecorder) Reset() {
 	m.mu.Lock()
 	m.events = nil
@@ -52,9 +75,15 @@ func (m *MemoryRecorder) Reset() {
 // when a recorder fails to open.
 type NoopRecorder struct{}
 
+// Record discards the event.
+//
+// The caller receives a nil error.
+//
+//	nil
 func (NoopRecorder) Record(context.Context, Event) error { return nil }
 
-// ErrRecorderUnwired reports a missing recorder rather than a backend failure.
+// ErrRecorderUnwired reports a missing recorder rather than a backend
+// failure.
 var ErrRecorderUnwired = errors.New("audit: no recorder installed")
 
 // UnwiredRecorder refuses events before startup installs a recorder.
@@ -62,6 +91,10 @@ var ErrRecorderUnwired = errors.New("audit: no recorder installed")
 type UnwiredRecorder struct{}
 
 // Record refuses the event and reports the missing recorder.
+//
+// The caller can match the missing dependency error.
+//
+//	ErrRecorderUnwired
 func (UnwiredRecorder) Record(_ context.Context, ev Event) error {
 	slog.Error(
 		"audit.recorder_unwired",

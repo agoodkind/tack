@@ -84,7 +84,7 @@ func writeActAsOrg(t *testing.T, stores *fdbadapter.Stores, slug string) uuid.UU
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        orgID,
 		OrgID:     orgID,
 		NodeType:  "org",
@@ -219,11 +219,11 @@ func actAsOutboxRows(t *testing.T, stores *fdbadapter.Stores) []audit.Event {
 }
 
 // actAsIssues lists the issue nodes in orgID through the node reader.
-func actAsIssues(t *testing.T, stores *fdbadapter.Stores, orgID uuid.UUID) []*node.NodeView {
+func actAsIssues(t *testing.T, stores *fdbadapter.Stores, orgID uuid.UUID) []*node.View {
 	t.Helper()
 	views, err := stores.Views.List(
 		t.Context(),
-		node.NodeListQuery{OrgID: orgID, NodeType: "issue"},
+		node.ListQuery{OrgID: orgID, NodeType: "issue"},
 	)
 	if err != nil {
 		t.Fatalf("list issues in org %s: %v", orgID, err)

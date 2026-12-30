@@ -17,7 +17,7 @@ const nodeNameReferenceProperty = "name"
 // returns an empty string when the scope chain of the type has another
 // length, when the parent has another type, when the scope of the node is
 // not its parent, or when the parent has no reference.
-func (rc *renderCtx) scopedNameIdentifierFor(view *node.NodeView, nodeType *node.NodeType) string {
+func (rc *renderCtx) scopedNameIdentifierFor(view *node.View, nodeType *node.Type) string {
 	if view.Name == "" || !rc.livesOneLevelUnderEntryPoint(nodeType) {
 		return ""
 	}
@@ -48,7 +48,7 @@ func (rc *renderCtx) scopedNameIdentifierFor(view *node.NodeView, nodeType *node
 // livesOneLevelUnderEntryPoint reports whether the first parent type of
 // nodeType lives directly under the entry point type. The scope chain of such
 // a type has one level.
-func (rc *renderCtx) livesOneLevelUnderEntryPoint(nodeType *node.NodeType) bool {
+func (rc *renderCtx) livesOneLevelUnderEntryPoint(nodeType *node.Type) bool {
 	if len(nodeType.CanLiveUnder) == 0 {
 		return false
 	}

@@ -16,7 +16,7 @@ func (s *NodeService) scopeParentID(
 ) (uuid.UUID, error) {
 	parents, err := s.reader.List(
 		ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            orgID,
 			NodeType:         "",
 			ByProperty:       nil,

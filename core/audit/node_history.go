@@ -24,7 +24,7 @@ type NodeHistoryFilter struct {
 	// tests set it, through WithNodeHistoryRowLimit in export_test.go. Zero,
 	// a negative value, or a value above LastChangeRowLimit uses
 	// LastChangeRowLimit.
-	rowLimitOverride int `exhaustruct:"optional"`
+	rowLimitOverride int //exhaustruct:optional
 }
 
 // RowLimit returns the maximum number of rows for one history read.

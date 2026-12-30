@@ -35,11 +35,11 @@ func updateNodeTypeIndex(
 	orgID uuid.UUID,
 	typeID uuid.UUID,
 	previous []byte,
-	next *node.NodeType,
+	next *node.Type,
 ) error {
-	var old *node.NodeType
+	var old *node.Type
 	if len(previous) > 0 {
-		var decoded node.NodeType
+		var decoded node.Type
 		if err := json.Unmarshal(previous, &decoded); err != nil {
 			return searchReadFailure(ctx, "decode stored node type "+typeID.String(), err)
 		}
@@ -94,8 +94,8 @@ func applyTypeProjectionChange(
 	ctx context.Context,
 	tr fdb.Transaction,
 	orgID uuid.UUID,
-	old *node.NodeType,
-	next *node.NodeType,
+	old *node.Type,
+	next *node.Type,
 ) error {
 	change := projectionChange{
 		previous:       nil,
@@ -121,10 +121,10 @@ func applyTypeProjectionChange(
 }
 
 // typeKeysOf returns the distinct nonempty type keys of one node type write.
-func typeKeysOf(old, next *node.NodeType) []string {
+func typeKeysOf(old, next *node.Type) []string {
 	keys := make([]string, 0, 2)
 
-	for _, kind := range []*node.NodeType{old, next} {
+	for _, kind := range []*node.Type{old, next} {
 		if kind != nil && kind.TypeKey != "" && !slices.Contains(keys, kind.TypeKey) {
 			keys = append(keys, kind.TypeKey)
 		}
@@ -135,7 +135,7 @@ func typeKeysOf(old, next *node.NodeType) []string {
 
 // changedFeatures returns the features that exactly one of old and next
 // declares.
-func changedFeatures(old, next *node.NodeType) []string {
+func changedFeatures(old, next *node.Type) []string {
 	var before, after node.Features
 	if old != nil {
 		before = old.Features
@@ -161,7 +161,7 @@ func changedFeatures(old, next *node.NodeType) []string {
 	return changed
 }
 
-func encodeAccessType(ctx context.Context, kind *node.NodeType) ([]byte, error) {
+func encodeAccessType(ctx context.Context, kind *node.Type) ([]byte, error) {
 	if kind == nil {
 		return nil, nil
 	}

@@ -21,7 +21,7 @@ type authzFixture struct {
 	reader             *resolverReader
 	server             *mcpserver.MCPServer
 	relationships      *fakeRelationships
-	projectType        *node.NodeType
+	projectType        *node.Type
 	// recorder is the audit sink that ctx attaches to every tool call.
 	recorder audit.Recorder
 }
@@ -41,14 +41,14 @@ func newAuthzFixture(t *testing.T) *authzFixture {
 		projectType:   nil,
 		recorder:      audit.NewMemoryRecorder(),
 	}
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       f.workspaceID,
 		OrgID:    f.orgA,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	projectA := &node.NodeView{
+	projectA := &node.View{
 		ID:       f.projectA,
 		OrgID:    f.orgA,
 		NodeType: "project",
@@ -57,7 +57,7 @@ func newAuthzFixture(t *testing.T) *authzFixture {
 			"identifier": mustRaw(t, "OURS"),
 		},
 	}
-	projectB := &node.NodeView{
+	projectB := &node.View{
 		ID:       f.projectB,
 		OrgID:    f.orgB,
 		NodeType: "project",
@@ -65,15 +65,15 @@ func newAuthzFixture(t *testing.T) *authzFixture {
 		Props:    map[string]json.RawMessage{"identifier": mustRaw(t, "THEIRS")},
 	}
 	f.reader = &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			f.workspaceID: workspace,
 			f.projectA:    projectA,
 			f.projectB:    projectB,
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents:    map[uuid.UUID]uuid.UUID{f.projectA: f.workspaceID},
 	}
-	f.projectType = &node.NodeType{
+	f.projectType = &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		Name:         "Project",
@@ -84,7 +84,7 @@ func newAuthzFixture(t *testing.T) *authzFixture {
 		},
 		AllowedOps: []node.Op{node.OpRead},
 	}
-	workspaceType := &node.NodeType{
+	workspaceType := &node.Type{
 		TypeKey:   "workspace",
 		Slug:      "workspace",
 		Features:  node.Features{node.FeatureIsEntryPoint},
@@ -119,7 +119,7 @@ func newAuthzFixture(t *testing.T) *authzFixture {
 		repo,
 		f.reader,
 		&fakeMembers{orgIDs: []uuid.UUID{f.orgA}},
-		[]*node.NodeType{workspaceType, f.projectType},
+		[]*node.Type{workspaceType, f.projectType},
 	)
 	f.server = mcpserver.NewMCPServer("tack", "0.2.0")
 	RegisterProperty(f.server, &fakePropertyDefs{defs: nil}, f.resolver)

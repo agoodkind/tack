@@ -6,11 +6,11 @@ import (
 )
 
 func parentViews(
-	views map[uuid.UUID]*node.NodeView,
+	views map[uuid.UUID]*node.View,
 	parents map[uuid.UUID]uuid.UUID,
-	query node.NodeListQuery,
-) []*node.NodeView {
-	var result []*node.NodeView
+	query node.ListQuery,
+) []*node.View {
+	var result []*node.View
 
 	for sourceID, parentID := range parents {
 		var targetID uuid.UUID

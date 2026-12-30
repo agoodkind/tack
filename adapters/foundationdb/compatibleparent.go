@@ -20,7 +20,7 @@ func checkLegacyParentType(
 		return err
 	}
 
-	kinds := make(map[string]*node.NodeType)
+	kinds := make(map[string]*node.Type)
 	childKind, err := cachedNodeTypeByKey(ctx, transaction, current.OrgID, current.NodeType, kinds)
 	if err != nil {
 		return err

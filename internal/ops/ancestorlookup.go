@@ -11,8 +11,8 @@ import (
 
 func repairScopeID(
 	ctx context.Context,
-	reader node.NodeReader,
-	view *node.NodeView,
+	reader node.Reader,
+	view *node.View,
 	fields []string,
 ) (uuid.UUID, error) {
 	if slices.Contains(fields, obsoleteParentProperty) {

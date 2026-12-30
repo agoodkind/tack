@@ -16,25 +16,25 @@ func TestRenderListUsesIdentifiers(t *testing.T) {
 	orgID := uuid.New()
 	projectID := uuid.New()
 	stateID := uuid.New()
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
 		Name:     "Tack",
 		Props:    map[string]json.RawMessage{"identifier": mustRaw(t, "TACK")},
 	}
-	stateView := &node.NodeView{
+	stateView := &node.View{
 		ID:       stateID,
 		OrgID:    orgID,
 		NodeType: "state",
 		Name:     "in-progress",
 	}
-	issues := make([]*node.NodeView, 0, 3)
+	issues := make([]*node.View, 0, 3)
 
 	for i := 1; i <= 3; i++ {
 		issues = append(
 			issues,
-			&node.NodeView{
+			&node.View{
 				ID:       uuid.New(),
 				OrgID:    orgID,
 				NodeType: "issue",
@@ -50,7 +50,7 @@ func TestRenderListUsesIdentifiers(t *testing.T) {
 	}
 
 	reader := &fakeReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			projectID: project,
 			stateID:   stateView,
 		},
@@ -59,7 +59,7 @@ func TestRenderListUsesIdentifiers(t *testing.T) {
 		context.Background(),
 		reader,
 		nil,
-		map[string]*node.NodeType{
+		map[string]*node.Type{
 			"project": {
 				TypeKey: "project",
 				Reference: node.ReferenceConfig{

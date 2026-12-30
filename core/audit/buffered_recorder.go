@@ -1,6 +1,6 @@
 // BufferedRecorder queues read-class audit events for batch delivery
-// (TACK-506). The recorder stores auth.token_used before returning.
-// It also records state-change events synchronously before the request returns.
+// (TACK-506). The recorder stores auth.token_used before returning. It also
+// records state-change events synchronously before the request returns.
 
 package audit
 
@@ -63,15 +63,13 @@ type BufferedRecorder struct {
 // A zero or negative Capacity, BatchSize, or FlushInterval uses the package
 // default for that field.
 //
-// The flusher uses the values from ctx. Canceling ctx does not stop it.
-// The caller must call Close to stop the flusher and handle its error.
+// The flusher uses the values from ctx. Canceling ctx does not stop it. The
+// caller must call Close to stop the flusher and handle its error.
 //
-// When the queue is full, Record appends the event to the outbox if
-// overflow is set. If overflow is nil, Record waits for room or returns
-// an error.
+// When the queue is full, Record appends the event to the outbox if overflow
+// is set. If overflow is nil, Record waits for room or returns an error.
 //
-//	recorder := NewBufferedRecorder(ctx, inner, nil, BufferedConfig{})
-//	err := recorder.Close()
+//	BufferedConfig{}
 func NewBufferedRecorder(
 	ctx context.Context,
 	inner Recorder,
@@ -91,7 +89,7 @@ func NewBufferedRecorder(
 	}
 
 	queue := make(chan Event, cfg.Capacity)
-	b := &BufferedRecorder{
+	recorder := &BufferedRecorder{
 		inner:         inner,
 		overflow:      overflow,
 		queue:         queue,
@@ -115,13 +113,13 @@ func NewBufferedRecorder(
 				slog.Error("audit.buffer.flusher_panicked", slog.Any("err", r))
 			}
 
-			close(b.drained)
+			close(recorder.drained)
 		}()
 
-		b.run(flusherCtx)
+		recorder.run(flusherCtx)
 	}()
 
-	return b
+	return recorder
 }
 
 // Record records an audit event or queues it for delivery.
@@ -132,14 +130,10 @@ func NewBufferedRecorder(
 // After Close, it calls the inner recorder for other read-class events.
 //
 // When the queue is full, Record appends the event to the outbox if
-// configured. Without an outbox, it waits for room or returns an error
-// if retained events prevent admission, the wait expires, or ctx ends.
+// configured. Without an outbox, it waits for room or returns an error if
+// retained events prevent admission, the wait expires, or ctx ends.
 //
-// Example:
-//
-//	if err := b.Record(ctx, event); err != nil {
-//		return err
-//	}
+//	read event -> queue -> flusher
 func (b *BufferedRecorder) Record(ctx context.Context, event Event) error {
 	if !IsRead(Verb(event.Verb)) {
 		return b.recordThrough(ctx, event)
@@ -173,16 +167,16 @@ func (b *BufferedRecorder) Record(ctx context.Context, event Event) error {
 	return b.overflowed(ctx, event)
 }
 
-func (b *BufferedRecorder) recordThrough(ctx context.Context, ev Event) error {
-	if err := b.inner.Record(ctx, ev); err != nil {
+func (b *BufferedRecorder) recordThrough(ctx context.Context, event Event) error {
+	if err := b.inner.Record(ctx, event); err != nil {
 		slog.ErrorContext(
 			ctx,
 			"audit.buffer.record_failed",
-			slog.String("verb", ev.Verb),
+			slog.String("verb", event.Verb),
 			slog.String("err", err.Error()),
 		)
 
-		return fmt.Errorf("record %s through buffer: %w", ev.Verb, err)
+		return fmt.Errorf("record %s through buffer: %w", event.Verb, err)
 	}
 
 	return nil

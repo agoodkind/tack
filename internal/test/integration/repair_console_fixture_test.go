@@ -47,9 +47,9 @@ func newRepairConsoleFixture(t *testing.T) repairConsoleFixture {
 // setup. A JSON null value removes the property.
 func (f repairConsoleFixture) legacyNode(
 	t *testing.T,
-	target *node.NodeView,
+	target *node.View,
 	legacy map[string]json.RawMessage,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	stored, err := f.env.Stores.Nodes.Get(f.env.Ctx, f.env.OrgID, target.ID)
 	if err != nil || stored == nil {
@@ -79,7 +79,7 @@ func (f repairConsoleFixture) legacyNode(
 func (f repairConsoleFixture) legacyIssue(
 	t *testing.T,
 	legacy map[string]json.RawMessage,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	issue := createSchemaNode(t, f.env, f.projectID, f.projectID, "issue", nil)
 

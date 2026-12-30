@@ -9,20 +9,20 @@ import (
 )
 
 type resolverReader struct {
-	views      map[uuid.UUID]*node.NodeView
-	workspaces []*node.NodeView
+	views      map[uuid.UUID]*node.View
+	workspaces []*node.View
 	parents    map[uuid.UUID]uuid.UUID
 }
 
-func (r *resolverReader) Get(_ context.Context, id uuid.UUID) (*node.NodeView, error) {
+func (r *resolverReader) Get(_ context.Context, id uuid.UUID) (*node.View, error) {
 	return r.views[id], nil
 }
 
 func (r *resolverReader) GetBatch(
 	_ context.Context,
 	nodeIDs []uuid.UUID,
-) (map[uuid.UUID]*node.NodeView, error) {
-	views := make(map[uuid.UUID]*node.NodeView, len(nodeIDs))
+) (map[uuid.UUID]*node.View, error) {
+	views := make(map[uuid.UUID]*node.View, len(nodeIDs))
 	for _, id := range nodeIDs {
 		if view := r.views[id]; view != nil {
 			views[id] = view
@@ -32,16 +32,16 @@ func (r *resolverReader) GetBatch(
 	return views, nil
 }
 
-func (r *resolverReader) Resolve(_ context.Context, id uuid.UUID) (*node.NodeResolve, error) {
+func (r *resolverReader) Resolve(_ context.Context, id uuid.UUID) (*node.Resolve, error) {
 	view := r.views[id]
 	if view == nil {
 		return nil, domain.ErrNotFound
 	}
 
-	return &node.NodeResolve{OrgID: view.OrgID, NodeType: view.NodeType}, nil
+	return &node.Resolve{OrgID: view.OrgID, NodeType: view.NodeType}, nil
 }
 
-func (r *resolverReader) List(_ context.Context, q node.NodeListQuery) ([]*node.NodeView, error) {
+func (r *resolverReader) List(_ context.Context, q node.ListQuery) ([]*node.View, error) {
 	if q.BySourceRelation != nil || q.ByTargetRelation != nil {
 		return parentViews(r.views, r.parents, q), nil
 	}
@@ -54,7 +54,7 @@ func (r *resolverReader) List(_ context.Context, q node.NodeListQuery) ([]*node.
 		return nil, nil
 	}
 
-	out := make([]*node.NodeView, 0)
+	out := make([]*node.View, 0)
 
 	for _, view := range r.views {
 		if view.NodeType != q.NodeType {
@@ -73,12 +73,12 @@ func (r *resolverReader) List(_ context.Context, q node.NodeListQuery) ([]*node.
 
 func (r *resolverReader) Stream(
 	context.Context,
-	node.NodeListQuery,
-) (<-chan node.NodeStreamResult, error) {
+	node.ListQuery,
+) (<-chan node.StreamResult, error) {
 	panic("resolverReader.Stream called")
 }
 
-func (r *resolverReader) ListPage(ctx context.Context, q node.NodeListQuery) (node.Page, error) {
+func (r *resolverReader) ListPage(ctx context.Context, q node.ListQuery) (node.Page, error) {
 	views, err := r.List(ctx, q)
 	if err != nil {
 		return node.Page{}, err

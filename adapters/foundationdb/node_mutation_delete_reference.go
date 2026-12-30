@@ -32,7 +32,7 @@ func refuseReferencedNode(
 		return err
 	}
 
-	kinds, err := readSchemaRecords[node.NodeType](ctx, tr, nodeTypeDefPrefix(orgID), "node types")
+	kinds, err := readSchemaRecords[node.Type](ctx, tr, nodeTypeDefPrefix(orgID), "node types")
 	if err != nil {
 		return err
 	}

@@ -13,7 +13,8 @@ const (
 	MaxAccessValueBytes = 256
 )
 
-// ErrInvalidAccessFilter means the caller access values cannot filter a query.
+// ErrInvalidAccessFilter means the caller access values cannot filter a
+// query.
 var ErrInvalidAccessFilter = errors.New("search access filter is invalid")
 
 // invalidFilterError reports one rejected access filter property.
@@ -31,6 +32,10 @@ type AccessFilter struct {
 
 // ValidateAccessFilter rejects an empty, duplicate, unsorted, or oversized
 // access filter.
+//
+// An empty filter fails validation.
+//
+//	[]
 func ValidateAccessFilter(filter AccessFilter) error {
 	valueBound := strconv.Itoa(MaxAccessValueBytes)
 	if filter.Version == "" || len(filter.Version) > MaxAccessValueBytes {
@@ -62,9 +67,14 @@ func ValidateAccessFilter(filter AccessFilter) error {
 	return nil
 }
 
-// Permits reports whether any current resource key equals a caller key. It
-// binary-searches f.Keys. [ValidateAccessFilter] requires f.Keys to be
+// Permits reports whether any current resource key equals a caller key.
+//
+// It binary-searches f.Keys. [ValidateAccessFilter] requires f.Keys to be
 // sorted. resourceKeys can be in any order.
+//
+//	Caller: ["a", "b"]
+//	Resource: ["b"]
+//	Result: true
 func (f AccessFilter) Permits(resourceKeys []string) bool {
 	for _, key := range resourceKeys {
 		if _, found := slices.BinarySearch(f.Keys, key); found {

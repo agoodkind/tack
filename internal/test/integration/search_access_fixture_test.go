@@ -46,7 +46,7 @@ func newGrandchild(
 	grandchild := moved.Fixture
 	grandchild.NodeID = uuid.Must(uuid.NewV7())
 	grandchild.TypeKey = opaqueSearchKey("n")
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:           uuid.Must(uuid.NewV7()),
 		OrgID:        grandchild.OrgID,
 		Name:         grandchild.TypeKey,
@@ -73,7 +73,7 @@ func newGrandchild(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        grandchild.NodeID,
 		OrgID:     grandchild.OrgID,
 		NodeType:  grandchild.TypeKey,

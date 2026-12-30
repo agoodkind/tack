@@ -1,0 +1,109 @@
+package auth
+
+import (
+	"context"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/org"
+)
+
+// countingMembers represents org_members and counts membership reads.
+type countingMembers struct {
+	orgs  map[uuid.UUID][]uuid.UUID
+	reads atomic.Int64
+}
+
+func (c *countingMembers) ListOrgIDsForUser(
+	_ context.Context,
+	userID uuid.UUID,
+) ([]uuid.UUID, error) {
+	c.reads.Add(1)
+
+	return append([]uuid.UUID(nil), c.orgs[userID]...), nil
+}
+
+func (c *countingMembers) ListMembers(context.Context, uuid.UUID) ([]*org.Member, error) {
+	return nil, nil
+}
+
+// TestCachedMembersReadsOncePerLifetime checks matching membership results
+// and a single store read within the cache lifetime (TACK-505).
+func TestCachedMembersReadsOncePerLifetime(t *testing.T) {
+	userID := uuid.Must(uuid.NewV7())
+	orgID := uuid.Must(uuid.NewV7())
+	store := &countingMembers{orgs: map[uuid.UUID][]uuid.UUID{userID: {orgID}}}
+	cached := NewCachedMembers(store, time.Minute, 16)
+	ctx := context.Background()
+
+	for range 3 {
+		orgIDs, err := cached.ListOrgIDsForUser(ctx, userID)
+		if err != nil {
+			t.Fatalf("list: %v", err)
+		}
+
+		if len(orgIDs) != 1 || orgIDs[0] != orgID {
+			t.Fatalf("orgs = %v, want [%s]", orgIDs, orgID)
+		}
+	}
+
+	if reads := store.reads.Load(); reads != 1 {
+		t.Fatalf("store read %d times, want 1", reads)
+	}
+}
+
+// TestCachedMembersForgetsAfterTheLifetime checks that cache expiry causes
+// another store read and returns updated membership.
+func TestCachedMembersForgetsAfterTheLifetime(t *testing.T) {
+	userID := uuid.Must(uuid.NewV7())
+	orgID := uuid.Must(uuid.NewV7())
+	store := &countingMembers{orgs: map[uuid.UUID][]uuid.UUID{userID: {orgID}}}
+	cached := NewCachedMembers(store, 40*time.Millisecond, 16)
+	ctx := context.Background()
+
+	if _, err := cached.ListOrgIDsForUser(ctx, userID); err != nil {
+		t.Fatalf("list: %v", err)
+	}
+
+	store.orgs[userID] = nil
+	time.Sleep(60 * time.Millisecond)
+	orgIDs, err := cached.ListOrgIDsForUser(ctx, userID)
+	if err != nil {
+		t.Fatalf("list after lifetime: %v", err)
+	}
+
+	if len(orgIDs) != 0 || store.reads.Load() != 2 {
+		t.Fatalf(
+			"after the lifetime: orgs %v, reads %d; want none and 2",
+			orgIDs,
+			store.reads.Load(),
+		)
+	}
+}
+
+// TestCachedMembersReturnsIndependentMembershipCopies checks that caller changes do not modify
+// cached memberships or another caller's results.
+func TestCachedMembersReturnsIndependentMembershipCopies(t *testing.T) {
+	userID := uuid.Must(uuid.NewV7())
+	orgID := uuid.Must(uuid.NewV7())
+	store := &countingMembers{orgs: map[uuid.UUID][]uuid.UUID{userID: {orgID}}}
+	cached := NewCachedMembers(store, time.Minute, 16)
+	ctx := context.Background()
+
+	first, err := cached.ListOrgIDsForUser(ctx, userID)
+	if err != nil {
+		t.Fatalf("list: %v", err)
+	}
+
+	first[0] = uuid.Nil
+	second, err := cached.ListOrgIDsForUser(ctx, userID)
+	if err != nil {
+		t.Fatalf("list again: %v", err)
+	}
+
+	if second[0] != orgID {
+		t.Fatalf("a caller modified the cached membership: %v", second)
+	}
+}

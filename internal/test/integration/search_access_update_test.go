@@ -33,7 +33,7 @@ func newMovableChild(t *testing.T, stores *fdbadapter.Stores, text string) movab
 	child := first
 	child.NodeID = uuid.Must(uuid.NewV7())
 	child.TypeKey = opaqueSearchKey("n")
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:           uuid.Must(uuid.NewV7()),
 		OrgID:        first.OrgID,
 		Name:         child.TypeKey,
@@ -60,7 +60,7 @@ func newMovableChild(t *testing.T, stores *fdbadapter.Stores, text string) movab
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        child.NodeID,
 		OrgID:     child.OrgID,
 		NodeType:  child.TypeKey,

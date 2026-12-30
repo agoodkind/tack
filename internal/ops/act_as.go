@@ -49,7 +49,7 @@ type actAsNodeCreator interface {
 }
 
 type actAsNodeResolver interface {
-	Resolve(ctx context.Context, nodeID uuid.UUID) (*node.NodeResolve, error)
+	Resolve(ctx context.Context, nodeID uuid.UUID) (*node.Resolve, error)
 }
 
 // actAsDeps provides dependencies independently of the CLI factory.

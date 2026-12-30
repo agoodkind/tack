@@ -22,8 +22,11 @@ type CachedUsers struct {
 	lifetime time.Duration
 }
 
-// NewCachedUsers wraps inner. A lifetime of zero or less returns a wrapper
-// that caches nothing.
+// NewCachedUsers wraps inner.
+//
+// A lifetime of zero or less returns a wrapper that caches nothing.
+//
+//	30s
 func NewCachedUsers(inner user.Repository, lifetime time.Duration, size int) *CachedUsers {
 	if size <= 0 {
 		size = 1
@@ -33,27 +36,31 @@ func NewCachedUsers(inner user.Repository, lifetime time.Duration, size int) *Ca
 }
 
 // GetByID answers from the cache when it can, and asks inner otherwise.
+//
 // Callers get their own copy of the record.
-func (c *CachedUsers) GetByID(ctx context.Context, id uuid.UUID) (*user.User, error) {
+//
+//	Repository reads: 1
+func (c *CachedUsers) GetByID(ctx context.Context, userID uuid.UUID) (*user.User, error) {
 	now := clock.Now()
-	key := id.String()
+	key := userID.String()
 	if c.lifetime > 0 {
 		if cached, ok := c.cache.get(key, now); ok {
 			record := *cached
+
 			return &record, nil
 		}
 	}
 
-	record, err := c.inner.GetByID(ctx, id)
+	record, err := c.inner.GetByID(ctx, userID)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
 			"auth.user_read_failed",
-			slog.String("user_id", id.String()),
+			slog.String("user_id", userID.String()),
 			slog.String("err", err.Error()),
 		)
 
-		return nil, fmt.Errorf("get user %s: %w", id, err)
+		return nil, fmt.Errorf("get user %s: %w", userID, err)
 	}
 
 	if c.lifetime > 0 && record != nil {
@@ -65,10 +72,15 @@ func (c *CachedUsers) GetByID(ctx context.Context, id uuid.UUID) (*user.User, er
 }
 
 // GetByEmail reads through inner.
+//
+// Two email lookups make two repository calls.
+//
+//	Repository calls: 2
 func (c *CachedUsers) GetByEmail(ctx context.Context, email string) (*user.User, error) {
 	record, err := c.inner.GetByEmail(ctx, email)
 	if err != nil {
 		slog.ErrorContext(ctx, "auth.user_read_by_email_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("get user by email: %w", err)
 	}
 

@@ -9,7 +9,7 @@ import (
 )
 
 func planRenameField(
-	view *node.NodeView,
+	view *node.View,
 	props map[string]json.RawMessage,
 	rename RepairRenameField,
 ) {
@@ -31,7 +31,7 @@ func planRenameField(
 }
 
 func planAppendTextField(
-	view *node.NodeView,
+	view *node.View,
 	props map[string]json.RawMessage,
 	appendText RepairAppendTextField,
 ) {
@@ -65,7 +65,7 @@ func planAppendTextField(
 }
 
 func transformTargetRaw(
-	view *node.NodeView,
+	view *node.View,
 	props map[string]json.RawMessage,
 	field string,
 ) json.RawMessage {

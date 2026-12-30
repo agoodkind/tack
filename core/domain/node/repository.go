@@ -7,26 +7,27 @@ import (
 	"github.com/google/uuid"
 )
 
-// NodeCleanupScheduler enqueues asynchronous FDB cleanup for a soft-deleted node.
-type NodeCleanupScheduler interface {
+// CleanupScheduler enqueues asynchronous FDB cleanup for a soft-deleted
+// node.
+type CleanupScheduler interface {
 	Schedule(ctx context.Context, orgID, nodeID uuid.UUID) error
 }
 
-// NodeDeleter deletes a node and every hierarchy descendant of the node in
+// Deleter deletes a node and every hierarchy descendant of the node in
 // bounded transactions. A node is a hierarchy descendant when a chain of
-// edges leads from it to the deleted node, and NodeType metadata (the
+// edges leads from it to the deleted node, and Type metadata (the
 // source's CanLiveUnder list or the target's CanContain list) places the
 // source of each edge under its target.
-type NodeDeleter interface {
+type Deleter interface {
 	// StartSubtreeDelete stores a new job record with job.RootID as the only
 	// stack entry and the encoded audit operation from ctx. It returns an error
 	// when audit.RequireMutationContext cannot read a valid operation from ctx.
 	StartSubtreeDelete(ctx context.Context, job *SubtreeDeleteJob) error
-	// DeleteSubtreeStep runs one bounded step of the job. The step deletes
-	// one node, adds one hierarchy child to the stack, or clears one page of
-	// edges of a node with more edges than one step reads. The step writes
-	// one change event for each changed node or relationship, with the actor and
-	// operation ID from the job record.
+	// DeleteSubtreeStep runs one bounded step of the job. The step deletes one
+	// node, adds one hierarchy child to the stack, or clears one page of edges
+	// of a node with more edges than one step reads. The step writes one change
+	// event for each changed node or relationship, with the actor and operation
+	// ID from the job record.
 	DeleteSubtreeStep(ctx context.Context, jobID uuid.UUID) (SubtreeDeleteProgress, error)
 	// SubtreeDelete reads one job record. A missing record returns nil.
 	SubtreeDelete(ctx context.Context, jobID uuid.UUID) (*SubtreeDeleteJob, error)
@@ -37,11 +38,11 @@ type NodeDeleter interface {
 	ClearSubtreeDelete(ctx context.Context, jobID uuid.UUID) error
 }
 
-// TypeRepository manages NodeType definitions.
+// TypeRepository manages Type definitions.
 type TypeRepository interface {
-	Set(ctx context.Context, nt *NodeType) error
-	Get(ctx context.Context, orgID, typeID uuid.UUID) (*NodeType, error)
-	List(ctx context.Context, orgID uuid.UUID) ([]*NodeType, error)
+	Set(ctx context.Context, nt *Type) error
+	Get(ctx context.Context, orgID, typeID uuid.UUID) (*Type, error)
+	List(ctx context.Context, orgID uuid.UUID) ([]*Type, error)
 	Delete(ctx context.Context, orgID, typeID uuid.UUID) error
 }
 
@@ -53,11 +54,14 @@ type PropertyDefRepository interface {
 	Delete(ctx context.Context, orgID, defID uuid.UUID) error
 }
 
-// RelationshipChanges describes relationship mutations applied with a node update.
+// RelationshipChanges describes relationship mutations applied with a node
+// update.
 type RelationshipChanges struct {
-	// Add lists relationships written in the same transaction as the node update.
+	// Add lists relationships written in the same transaction as the node
+	// update.
 	Add []*Relationship
-	// Remove lists relationships cleared in the same transaction as the node update.
+	// Remove lists relationships cleared in the same transaction as the node
+	// update.
 	Remove []*Relationship
 }
 
@@ -69,13 +73,14 @@ type ReferenceKey struct {
 	Encoded string
 }
 
-// NodeRepository is the single write path for nodes. CreateAtomic writes the
+// Repository is the single write path for nodes. CreateAtomic writes the
 // node primary record, the view, the resolve record, property indexes for
 // indexed Props, and all provided relationships in a single FDB transaction.
 //
 // No concept-specific parameters (no assigneeIDs, no labelIDs, no state
 // transitions). Callers pass Props and Relationships directly.
-type NodeRepository interface {
+type Repository interface {
+	sequenceRepository
 	// Get returns a node by primary key. Returns nil, nil if not found.
 	Get(ctx context.Context, orgID, nodeID uuid.UUID) (*Node, error)
 
@@ -83,7 +88,7 @@ type NodeRepository interface {
 	// secondary property indexes. Use UpdateAtomic on every user-facing
 	// update path. Set is correct only when the caller has already
 	// reconciled indexes externally.
-	Set(ctx context.Context, n *Node, view *NodeView) error
+	Set(ctx context.Context, n *Node, view *View) error
 
 	// UpdateAtomic overwrites the node and view and reconciles the secondary
 	// property indexes against oldProps for each name in indexedProps.
@@ -95,7 +100,7 @@ type NodeRepository interface {
 	UpdateAtomic(
 		ctx context.Context,
 		n *Node,
-		view *NodeView,
+		view *View,
 		oldProps map[string]json.RawMessage,
 		indexedProps []string,
 		referenceKeys []ReferenceKey,
@@ -130,7 +135,7 @@ type NodeRepository interface {
 	CreateAtomic(
 		ctx context.Context,
 		n *Node,
-		view *NodeView,
+		view *View,
 		rels []*Relationship,
 		indexedProps []string,
 		referenceKeys []ReferenceKey,
@@ -138,7 +143,7 @@ type NodeRepository interface {
 	) error
 
 	// ListByProperty returns all nodes where the given property equals value.
-	// Only works for PropertyDefs with Indexed=true. NodeType scoping is an
+	// Only works for PropertyDefs with Indexed=true. Type scoping is an
 	// optimization: pass empty to scan across types.
 	ListByProperty(
 		ctx context.Context,
@@ -148,9 +153,21 @@ type NodeRepository interface {
 		value json.RawMessage,
 	) ([]*Node, error)
 
-	// AllocateSequence atomically increments a counter keyed by (orgID, scopeNodeID, nodeType)
-	// and returns the next value. The scopeNodeID is the container (typically a
-	// project node) under which sequence numbers are unique.
+	// LookupIdempotencyKey returns the record stamped under (orgID, key). A nil
+	// record and nil error mean the key has not been seen.
+	LookupIdempotencyKey(
+		ctx context.Context,
+		orgID uuid.UUID,
+		key string,
+	) (*IdempotencyRecord, error)
+}
+
+// sequenceRepository allocates and initializes node reference counters.
+type sequenceRepository interface {
+	// AllocateSequence atomically increments a counter keyed by (orgID,
+	// scopeNodeID, nodeType) and returns the next value. The scopeNodeID is the
+	// container (typically a project node) under which sequence numbers are
+	// unique.
 	AllocateSequence(
 		ctx context.Context,
 		orgID uuid.UUID,
@@ -163,45 +180,4 @@ type NodeRepository interface {
 
 	// SeedSequenceByKey raises counterKey to value without lowering it.
 	SeedSequenceByKey(ctx context.Context, orgID uuid.UUID, counterKey string, value int64) error
-
-	// LookupIdempotencyKey returns the record stamped under (orgID, key). A nil
-	// record and nil error mean the key has not been seen.
-	LookupIdempotencyKey(
-		ctx context.Context,
-		orgID uuid.UUID,
-		key string,
-	) (*IdempotencyRecord, error)
-}
-
-// RelationshipRepository manages edges between nodes. Every dedicated
-// concept-specific join (assignments, labels-on-nodes, containment, watchers,
-// mentions, reactions, comments) is expressed as a Relationship with an
-// appropriate RelationType string.
-type RelationshipRepository interface {
-	Add(ctx context.Context, rel *Relationship) error
-	Remove(
-		ctx context.Context,
-		orgID uuid.UUID,
-		sourceID uuid.UUID,
-		relationType string,
-		targetID uuid.UUID,
-	) error
-
-	// ListBySource returns all relationships originating from sourceID, optionally
-	// filtered by relationType (empty string = all types).
-	ListBySource(
-		ctx context.Context,
-		orgID uuid.UUID,
-		sourceID uuid.UUID,
-		relationType string,
-	) ([]*Relationship, error)
-
-	// ListByTarget returns all relationships pointing to targetID, optionally
-	// filtered by relationType (empty string = all types).
-	ListByTarget(
-		ctx context.Context,
-		orgID uuid.UUID,
-		targetID uuid.UUID,
-		relationType string,
-	) ([]*Relationship, error)
 }
