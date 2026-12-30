@@ -15,8 +15,8 @@ var TestActorID = uuid.MustParse("019e6b4a-0000-7000-8000-0000000000a1")
 
 // WithTestOperation returns ctx with a new audit operation of the system
 // actor TestActorID. Every FoundationDB writer requires an operation.
-func WithTestOperation(t *testing.T, ctx context.Context) context.Context {
-	t.Helper()
+func WithTestOperation(tb testing.TB, ctx context.Context) context.Context {
+	tb.Helper()
 	operation, err := audit.NewMutationOperation(
 		audit.Actor{
 			Type:          audit.ActorSystem,
@@ -33,12 +33,12 @@ func WithTestOperation(t *testing.T, ctx context.Context) context.Context {
 		"integration-test",
 	)
 	if err != nil {
-		t.Fatalf("create the test audit operation: %v", err)
+		tb.Fatalf("create the test audit operation: %v", err)
 	}
 
 	attached, err := audit.WithMutationContext(ctx, operation)
 	if err != nil {
-		t.Fatalf("attach the test audit operation: %v", err)
+		tb.Fatalf("attach the test audit operation: %v", err)
 	}
 
 	return attached
