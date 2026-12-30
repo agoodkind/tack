@@ -10,29 +10,27 @@ import (
 	"goodkind.io/tack/internal/service"
 )
 
-// searchResultViews reads each ranked result with NodeReader.Get.
+// searchResultViews reads all ranked results with one NodeReader.GetBatch call.
 func searchResultViews(
 	ctx context.Context,
 	reader node.NodeReader,
 	results []node.Summary,
 ) (map[uuid.UUID]*node.NodeView, error) {
-	views := make(map[uuid.UUID]*node.NodeView, len(results))
+	ids := make([]uuid.UUID, 0, len(results))
 	for _, result := range results {
-		view, err := reader.Get(ctx, result.ID)
-		if err != nil {
-			slog.ErrorContext(
-				ctx,
-				"search.result_read_failed",
-				slog.String("node_id", result.ID.String()),
-				slog.String("err", err.Error()),
-			)
+		ids = append(ids, result.ID)
+	}
 
-			return nil, fmt.Errorf("read search result node %s: %w", result.ID, err)
-		}
+	views, err := reader.GetBatch(ctx, ids)
+	if err != nil {
+		slog.ErrorContext(
+			ctx,
+			"search.result_read_failed",
+			slog.Int("result_count", len(ids)),
+			slog.String("err", err.Error()),
+		)
 
-		if view != nil {
-			views[result.ID] = view
-		}
+		return nil, fmt.Errorf("read %d search result nodes: %w", len(ids), err)
 	}
 
 	return views, nil

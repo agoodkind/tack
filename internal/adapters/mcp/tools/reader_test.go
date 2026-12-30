@@ -18,6 +18,20 @@ func (r *resolverReader) Get(_ context.Context, id uuid.UUID) (*node.NodeView, e
 	return r.views[id], nil
 }
 
+func (r *resolverReader) GetBatch(
+	_ context.Context,
+	nodeIDs []uuid.UUID,
+) (map[uuid.UUID]*node.NodeView, error) {
+	views := make(map[uuid.UUID]*node.NodeView, len(nodeIDs))
+	for _, id := range nodeIDs {
+		if view := r.views[id]; view != nil {
+			views[id] = view
+		}
+	}
+
+	return views, nil
+}
+
 func (r *resolverReader) Resolve(_ context.Context, id uuid.UUID) (*node.NodeResolve, error) {
 	view := r.views[id]
 	if view == nil {
