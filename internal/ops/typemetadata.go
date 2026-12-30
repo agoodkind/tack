@@ -12,7 +12,7 @@ import (
 
 func (c *RepairConsole) loadReferenceRepairMetadata(
 	ctx context.Context,
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
 	allowExplicitTargetType bool,
 ) (*referenceRepairMetadata, error) {
@@ -104,9 +104,9 @@ func (c *RepairConsole) loadReferenceRepairMetadata(
 
 func (c *RepairConsole) explicitTargetScope(
 	ctx context.Context,
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
-	targetType *node.NodeType,
+	targetType *node.Type,
 ) (uuid.UUID, error) {
 	if len(profile.ScopeFields) > 0 {
 		return repairScopeID(ctx, c.reader, view, profile.ScopeFields)
@@ -130,7 +130,7 @@ func (c *RepairConsole) explicitTargetScope(
 func referenceTargetDef(
 	ctx context.Context,
 	defs []*node.PropertyDef,
-	currentType *node.NodeType,
+	currentType *node.Type,
 	targetProperty string,
 ) (*node.PropertyDef, error) {
 	for _, def := range defs {
@@ -162,8 +162,8 @@ func referenceTargetDef(
 }
 
 type referenceRepairMetadata struct {
-	typeIndex  map[string]*node.NodeType
+	typeIndex  map[string]*node.Type
 	targetDef  *node.PropertyDef
-	targetType *node.NodeType
+	targetType *node.Type
 	scopeID    uuid.UUID
 }

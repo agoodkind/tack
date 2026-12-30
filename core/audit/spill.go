@@ -28,10 +28,10 @@ type OutboxAppender interface {
 // Primary fails. The outbox retains the events during a broker outage, and
 // the relay publishes them after the broker recovers (TACK-336).
 //
-// The first spill logs at Error with the primary failure. Later spills in the
-// outage log at Debug with a running count. The first primary success logs at
-// Info with the total (TACK-320). Each failed spill logs at Error because
-// neither recorder stored the event.
+// The first spill logs at Error with the primary failure. Later spills in
+// the outage log at Debug with a running count. The first primary success
+// logs at Info with the total (TACK-320). Each failed spill logs at Error
+// because neither recorder stored the event.
 type SpillRecorder struct {
 	Primary  Recorder
 	Spill    OutboxAppender
@@ -40,26 +40,53 @@ type SpillRecorder struct {
 }
 
 // Record records through Primary and appends to the outbox on failure.
-// A successful append returns nil because the outbox durably stores the event.
-func (s *SpillRecorder) Record(ctx context.Context, ev Event) error {
-	primaryErr := s.Primary.Record(ctx, ev)
+//
+// A successful append returns nil because the outbox durably stores the
+// event.
+//
+//	primary refusal -> outbox
+func (s *SpillRecorder) Record(ctx context.Context, event Event) error {
+	primaryErr := s.Primary.Record(ctx, event)
 	if primaryErr == nil {
 		s.noteRecovered(ctx)
+
 		return nil
 	}
 
-	return s.spill(ctx, ev, primaryErr)
+	return s.spill(ctx, event, primaryErr)
+}
+
+// Close closes Primary when it supports closing.
+//
+// A recorder without a close method needs no cleanup.
+//
+//	nil
+func (s *SpillRecorder) Close() error {
+	switch recorder := s.Primary.(type) {
+	case interface{ Close() error }:
+		if err := recorder.Close(); err != nil {
+			slog.Error("audit.spill_primary_close_failed", slog.String("err", err.Error()))
+
+			return fmt.Errorf("close spill primary: %w", err)
+		}
+	case interface{ Close() }:
+		recorder.Close()
+	}
+
+	return nil
 }
 
 // errBrokerRefused reports a batch produce refusal without a specific error.
 var errBrokerRefused = errors.New("broker refused the produce")
 
-// spill appends one event the primary refused to the outbox, logging once per
-// outage. A successful spill returns nil because the outbox durably stores it.
-func (s *SpillRecorder) spill(ctx context.Context, ev Event, primaryErr error) error {
-	payload, marshalErr := MarshalEvent(ev)
+// spill appends one event the primary refused to the outbox, logging once
+// per outage. A successful spill returns nil because the outbox durably
+// stores it.
+func (s *SpillRecorder) spill(ctx context.Context, event Event, primaryErr error) error {
+	payload, marshalErr := MarshalEvent(event)
 	if marshalErr != nil {
-		telemetry.IncAuditDropped(ev.Verb, "spill_marshal")
+		telemetry.IncAuditDropped(event.Verb, "spill_marshal")
+
 		return errors.Join(primaryErr, marshalErr)
 	}
 
@@ -69,12 +96,12 @@ func (s *SpillRecorder) spill(ctx context.Context, ev Event, primaryErr error) e
 	spillCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), SpillTimeout)
 	defer cancel()
 	if spillErr := s.Spill.Append(spillCtx, payload); spillErr != nil {
-		telemetry.IncAuditDropped(ev.Verb, "spill")
+		telemetry.IncAuditDropped(event.Verb, "spill")
 		slog.ErrorContext(
 			ctx,
 			"audit.spill_failed",
-			slog.String("verb", ev.Verb),
-			slog.String("event_id", ev.EventID.String()),
+			slog.String("verb", event.Verb),
+			slog.String("event_id", event.EventID.String()),
 			slog.String("primary_err", primaryErr.Error()),
 			slog.String("err", spillErr.Error()),
 		)
@@ -85,14 +112,14 @@ func (s *SpillRecorder) spill(ctx context.Context, ev Event, primaryErr error) e
 		)
 	}
 
-	telemetry.IncAuditSpilled(ev.Verb)
+	telemetry.IncAuditSpilled(event.Verb)
 	count := s.spilled.Add(1)
 	if s.inOutage.CompareAndSwap(false, true) {
 		slog.ErrorContext(
 			ctx,
 			"audit.outage_began",
-			slog.String("verb", ev.Verb),
-			slog.String("event_id", ev.EventID.String()),
+			slog.String("verb", event.Verb),
+			slog.String("event_id", event.EventID.String()),
 			slog.String("err", primaryErr.Error()),
 		)
 
@@ -102,35 +129,20 @@ func (s *SpillRecorder) spill(ctx context.Context, ev Event, primaryErr error) e
 	slog.DebugContext(
 		ctx,
 		"audit.spilled",
-		slog.String("verb", ev.Verb),
-		slog.String("event_id", ev.EventID.String()),
+		slog.String("verb", event.Verb),
+		slog.String("event_id", event.EventID.String()),
 		slog.Int64("spilled_this_outage", count),
 	)
 
 	return nil
 }
 
-// noteRecovered logs the first primary success after an outage with the count
-// of events awaiting publication by the relay.
+// noteRecovered logs the first primary success after an outage with the
+// count of events awaiting publication by the relay.
 func (s *SpillRecorder) noteRecovered(ctx context.Context) {
 	if !s.inOutage.CompareAndSwap(true, false) {
 		return
 	}
 
 	slog.InfoContext(ctx, "audit.outage_ended", slog.Int64("spilled", s.spilled.Swap(0)))
-}
-
-// Close closes Primary when it supports closing.
-func (s *SpillRecorder) Close() error {
-	switch recorder := s.Primary.(type) {
-	case interface{ Close() error }:
-		if err := recorder.Close(); err != nil {
-			slog.Error("audit.spill_primary_close_failed", slog.String("err", err.Error()))
-			return fmt.Errorf("close spill primary: %w", err)
-		}
-	case interface{ Close() }:
-		recorder.Close()
-	}
-
-	return nil
 }

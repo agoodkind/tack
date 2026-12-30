@@ -97,7 +97,7 @@ func setupMetrics(
 
 	backend, err := otlpmetrics.New(
 		ctx,
-		otlpmetrics.Options{Resource: res, ExporterOptions: options},
+		otlpmetrics.Options{Resource: res, ExporterOptions: options, ReaderOptions: nil},
 	)
 	if err != nil {
 		return nil, nil, setupError("configure OTLP metric exporter", err, nil)
@@ -152,6 +152,7 @@ func setupProfiling(
 
 	backend, err := pyroscope.New(pyroscope.Options{
 		ApplicationName: telemetryService,
+		UploadRate:      0,
 		Tags: map[string]string{
 			"service_name":        telemetryService,
 			"service_instance_id": instance,

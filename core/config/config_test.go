@@ -17,6 +17,7 @@ func unsetForTest(t *testing.T, name string) {
 	t.Cleanup(func() {
 		if wasSet {
 			_ = os.Setenv(name, previous)
+
 			return
 		}
 

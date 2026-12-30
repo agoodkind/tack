@@ -18,7 +18,7 @@ func newSeedlessTypes(
 	orgID uuid.UUID,
 	keys seedlessKeys,
 	definitions seedlessDefinitions,
-) []*node.NodeType {
+) []*node.Type {
 	address := node.ReferenceConfig{Strategy: node.ReferenceDirectProperty, Property: keys.Address}
 	uuidOnly := node.ReferenceConfig{Strategy: node.ReferenceUUIDOnly, Property: ""}
 	addressOnly := []uuid.UUID{definitions.Address.ID}
@@ -68,11 +68,11 @@ func newSeedlessTypes(
 		},
 	}
 
-	types := make([]*node.NodeType, 0, len(specs))
+	types := make([]*node.Type, 0, len(specs))
 	for _, spec := range specs {
 		types = append(
 			types,
-			&node.NodeType{
+			&node.Type{
 				ID:                 uuid.Must(uuid.NewV7()),
 				OrgID:              orgID,
 				Name:               spec.Key,

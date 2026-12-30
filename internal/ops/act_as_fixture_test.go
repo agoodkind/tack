@@ -148,7 +148,7 @@ func actAsGrantRows(t *testing.T, f actAsFixture) []audit.Event {
 
 // actAsCreatedNode reads the node ID from the command's report and reads the
 // node back through the node reader.
-func actAsCreatedNode(t *testing.T, f actAsFixture, report *bytes.Buffer) *node.NodeView {
+func actAsCreatedNode(t *testing.T, f actAsFixture, report *bytes.Buffer) *node.View {
 	t.Helper()
 	var result actAsCreateResult
 	if err := json.Unmarshal(report.Bytes(), &result); err != nil {

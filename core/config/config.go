@@ -89,7 +89,8 @@ type Config struct {
 	AuditReadBufferCapacity int           `env:"AUDIT_READ_BUFFER_CAPACITY" envDefault:"8192"`
 	AuditReadBatchSize      int           `env:"AUDIT_READ_BATCH_SIZE"      envDefault:"256"`
 	AuditReadFlushInterval  time.Duration `env:"AUDIT_READ_FLUSH_INTERVAL"  envDefault:"200ms"`
-	// OTELEndpoint configures trace export and supplies the default metric endpoint.
+	// OTELEndpoint configures trace export and supplies the default metric
+	// endpoint.
 	OTELEndpoint     string `env:"OTEL_EXPORTER_OTLP_ENDPOINT"`
 	MetricEndpoint   string `env:"OTEL_EXPORTER_OTLP_METRICS_ENDPOINT"`
 	PyroscopeAddress string `env:"PYROSCOPE_SERVER_ADDRESS"`
@@ -108,15 +109,17 @@ type Config struct {
 	BackupS3SecretKey  string `env:"TACK_BACKUP_S3_SECRET_ACCESS_KEY"`
 	BackupS3Region     string `env:"TACK_BACKUP_S3_REGION"            envDefault:"us-east-1"`
 	BackupS3BucketMain string `env:"TACK_BACKUP_S3_BUCKET_MAIN"       envDefault:"tack-backups"`
-	// BackupFDBOverlayPath supports the IPv6-only bridge for FoundationDB containers.
+	// BackupFDBOverlayPath supports the IPv6-only bridge for FoundationDB
+	// containers.
 	BackupFDBOverlayPath string `env:"TACK_BACKUP_FDB_OVERLAY_PATH"`
 	// Staleness checks compare artifact ages with these second-based limits.
 	// Defaults tolerate a missed scheduled run.
 	BackupStalenessRehearsalMaxSeconds int `env:"TACK_BACKUP_STALENESS_REHEARSAL_MAX_SECONDS" envDefault:"691200"`
 	BackupStalenessFDBMaxSeconds       int `env:"TACK_BACKUP_STALENESS_FDB_MAX_SECONDS"       envDefault:"7200"`
-	// A stale mechanism triggers one email per transition and a nonzero exit.
-	// An empty recipient logs the skipped email without saving alarm state.
-	// BackupAlarmMsmtprcPath supplies SMTP settings; an msmtp binary is unnecessary.
+	// A stale mechanism triggers one email per transition and a nonzero exit. An
+	// empty recipient logs the skipped email without saving alarm state.
+	// BackupAlarmMsmtprcPath supplies SMTP settings; an msmtp binary is
+	// unnecessary.
 	BackupAlarmEmail       string `env:"TACK_BACKUP_ALARM_EMAIL"`
 	BackupAlarmMsmtprcPath string `env:"TACK_BACKUP_ALARM_MSMTPRC" envDefault:"/etc/msmtprc"`
 	// A deputy mails only without a recent primary audit event, or when its
@@ -125,7 +128,8 @@ type Config struct {
 	BackupAlarmPrimaryWindowSeconds int    `env:"TACK_BACKUP_ALARM_PRIMARY_WINDOW_SECONDS" envDefault:"1500"`
 	BackupAlarmPrimaryGraceSeconds  int    `env:"TACK_BACKUP_ALARM_PRIMARY_GRACE_SECONDS"  envDefault:"90"`
 
-	// The audit-consumer binary reads these settings from the shared environment.
+	// The audit-consumer binary reads these settings from the shared
+	// environment.
 	AuditConsumerKafkaBrokers string `env:"AUDIT_CONSUMER_KAFKA_BROKERS"`
 	AuditConsumerKafkaTopic   string `env:"AUDIT_CONSUMER_KAFKA_TOPIC"   envDefault:"audit.events.v1"`
 

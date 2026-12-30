@@ -18,8 +18,8 @@ var (
 )
 
 // relayDrainGrace bounds how long Close waits for a drain already in flight.
-// It is shorter than the audit-consumer's own thirty-second shutdown budget so
-// a stuck database cannot consume the whole window.
+// It is shorter than the audit-consumer's own thirty-second shutdown budget
+// so a stuck database cannot consume the whole window.
 const relayDrainGrace = 10 * time.Second
 
 // RelayOutboxEntry is one FoundationDB operator-command audit event waiting
@@ -50,15 +50,16 @@ type RelayConfig struct {
 	PollInterval time.Duration
 	// BatchSize limits each outbox read.
 	BatchSize int
-	// AfterProduce optionally runs with the event ID after each broker acknowledgment.
-	// An error stops the current batch before the relay deletes its current
-	// TiDB row or clears any FoundationDB entry in that batch.
-	// Tests use it to interrupt delivery before outbox removal; production does not set it.
-	AfterProduce func(ctx context.Context, eventID uuid.UUID) error `exhaustruct:"optional"`
+	// AfterProduce optionally runs with the event ID after each broker
+	// acknowledgment. An error stops the current batch before the relay deletes
+	// its current TiDB row or clears any FoundationDB entry in that batch. Tests
+	// use it to interrupt delivery before outbox removal; production does not
+	// set it.
+	AfterProduce func(ctx context.Context, eventID uuid.UUID) error //exhaustruct:optional
 	// AfterLeaseAcquired optionally runs when the relay acquires the
 	// FoundationDB relay lease after a poll in which it did not hold the lease.
 	// Tests use it to count lease takeovers; production does not set it.
-	AfterLeaseAcquired func(ctx context.Context) `exhaustruct:"optional"`
+	AfterLeaseAcquired func(ctx context.Context) //exhaustruct:optional
 }
 
 // Relay drains operator-command audit events from both outboxes to Kafka.
@@ -77,6 +78,10 @@ type Relay struct {
 }
 
 // NewRelay publishes pending events and optional FoundationDB entries.
+//
+// The relay supplies the pending events to the recorder.
+//
+//	outbox -> recorder
 func NewRelay(cfg RelayConfig, tidb PendingOutbox, startGroup int16) (*Relay, error) {
 	if cfg.Recorder == nil {
 		slog.Error(
@@ -94,7 +99,8 @@ func NewRelay(cfg RelayConfig, tidb PendingOutbox, startGroup int16) (*Relay, er
 	}
 
 	if cfg.PollInterval <= 0 {
-		cfg.PollInterval = 250 * time.Millisecond
+		const defaultPollInterval = 250 * time.Millisecond
+		cfg.PollInterval = defaultPollInterval
 	}
 
 	if cfg.BatchSize <= 0 {
@@ -117,6 +123,11 @@ func NewRelay(cfg RelayConfig, tidb PendingOutbox, startGroup int16) (*Relay, er
 }
 
 // Start runs the TiDB and optional FoundationDB drain loops.
+//
+// Each enabled store drains independently.
+//
+//	TiDB -> recorder
+//	FoundationDB -> recorder
 func (r *Relay) Start(ctx context.Context) {
 	var workers sync.WaitGroup
 	workers.Go(func() {
@@ -144,12 +155,16 @@ func (r *Relay) Start(ctx context.Context) {
 	}()
 }
 
-// Close stops the drain loops and closes the recorder when it supports Close.
-// It waits at most relayDrainGrace for active database calls, which use their
-// clients' own timeouts. After that deadline it logs a warning and continues
-// shutdown. Undelivered events remain in their outboxes for a later run.
-// Close attempts to release a supported FoundationDB relay lease after the
-// loops stop or the wait expires.
+// Close stops the drain loops and closes the recorder when it supports
+// Close.
+//
+// It waits at most relayDrainGrace for active database calls, which use
+// their clients' own timeouts. After that deadline it logs a warning and
+// continues shutdown. Undelivered events remain in their outboxes for a
+// later run. Close attempts to release a supported FoundationDB relay lease
+// after the loops stop or the wait expires.
+//
+//	stop loops -> close recorder
 func (r *Relay) Close() error {
 	r.once.Do(func() { close(r.stop) })
 	timer := time.NewTimer(relayDrainGrace)
@@ -168,6 +183,7 @@ func (r *Relay) Close() error {
 
 	if err := closer.Close(); err != nil {
 		slog.Error("audit.relay.recorder_close_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("close audit relay recorder: %w", err)
 	}
 

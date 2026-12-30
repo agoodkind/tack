@@ -82,7 +82,7 @@ func TestDeleteSplitsHighFanOutAcrossSteps(t *testing.T) {
 
 	states, err := env.Stores.Views.List(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			NodeType:         "state",
 			ByTargetRelation: &node.RelationScan{NodeID: project.ID, RelationType: node.RelChildOf},

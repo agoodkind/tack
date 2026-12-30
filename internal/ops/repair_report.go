@@ -56,9 +56,9 @@ func prepareReferenceProfile(
 }
 
 func newReferencePreview(
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
-	targetType *node.NodeType,
+	targetType *node.Type,
 ) *RepairPreview {
 	return &RepairPreview{
 		Class:                RepairClassReferenceProperty,
@@ -81,7 +81,7 @@ func newReferencePreview(
 }
 
 func observedReferenceSource(
-	view *node.NodeView,
+	view *node.View,
 	field string,
 	normalization RepairNormalization,
 ) RepairObservedSource {

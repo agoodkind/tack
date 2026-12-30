@@ -17,13 +17,13 @@ type builtinNodeSpec struct {
 	defaultChildren []node.DefaultChild
 }
 
-// defaultNodeTypes builds the org's built-in NodeType records.
-// Each seed run derives the same UUID v5 for a type from its org ID and slug.
-func defaultNodeTypes(orgID uuid.UUID) []*node.NodeType {
+// defaultNodeTypes builds the org's built-in NodeType records. Each seed run
+// derives the same UUID v5 for a type from its org ID and slug.
+func defaultNodeTypes(orgID uuid.UUID) []*node.Type {
 	specs := append(defaultContainerSpecs(), defaultWorkSpecs()...)
 	specs = append(specs, defaultSupportSpecs()...)
 
-	types := make([]*node.NodeType, 0, len(specs))
+	types := make([]*node.Type, 0, len(specs))
 	for _, specification := range specs {
 		typeID := uuid.NewSHA1(builtinTypeNamespace, []byte(orgID.String()+":"+specification.slug))
 		var referenceTemplates []node.ReferenceTemplate
@@ -33,7 +33,7 @@ func defaultNodeTypes(orgID uuid.UUID) []*node.NodeType {
 
 		types = append(
 			types,
-			&node.NodeType{
+			&node.Type{
 				ID:                 typeID,
 				OrgID:              orgID,
 				Name:               specification.name,

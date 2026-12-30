@@ -7,12 +7,11 @@ import (
 	"github.com/google/uuid"
 )
 
-// parentReason returns the reason that the child_of targets in graph
-// do not form a valid parent for a node of nodeType, or "" for a valid
-// parent. It returns a read failure when Types does not contain the parent's
-// node type.
+// parentReason returns the reason that the child_of targets in graph do not
+// form a valid parent for a node of nodeType, or "" for a valid parent. It
+// returns a read failure when Types does not contain the parent's node type.
 func (s Schema) parentReason(
-	nodeType *NodeType,
+	nodeType *Type,
 	graph ResultGraph,
 ) (string, *ReadFailure) {
 	if len(graph.ChildOf) == 0 {
@@ -57,8 +56,8 @@ func (s Schema) parentReason(
 	return "", nil
 }
 
-// resultReferenceID decodes one raw property value that stores a node ID as a
-// JSON string. It returns [uuid.Nil] for any other value.
+// resultReferenceID decodes one raw property value that stores a node ID as
+// a JSON string. It returns [uuid.Nil] for any other value.
 func resultReferenceID(raw json.RawMessage) uuid.UUID {
 	var text string
 	if json.Unmarshal(raw, &text) != nil {

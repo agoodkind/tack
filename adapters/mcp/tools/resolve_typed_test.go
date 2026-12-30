@@ -15,14 +15,14 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 	workspaceID := uuid.New()
 	projectID := uuid.New()
 	issueID := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -31,7 +31,7 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 			"identifier": mustRaw(t, "CLYDE"),
 		},
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
@@ -42,12 +42,12 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 		},
 	}
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID: workspace,
 			projectID:   project,
 			issueID:     issue,
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents:    map[uuid.UUID]uuid.UUID{projectID: workspaceID, issueID: projectID},
 	}
 	// The uniqueness index is the only sequence-resolution path, so the fake
@@ -67,7 +67,7 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 		},
 		holders: map[string]uuid.UUID{"reference:CLYDE-157": issueID},
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		CanLiveUnder: []string{"workspace"},
@@ -76,7 +76,7 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 			Property: "identifier",
 		},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:      "issue",
 		Slug:         "issue",
 		CanLiveUnder: []string{"project"},
@@ -95,7 +95,7 @@ func TestResolveScopeAcceptsSequenceReference(t *testing.T) {
 		scopeChain: []ScopeLevel{
 			{TypeKey: "project", Slug: "project", ParamName: "project_reference"},
 		},
-		typeIndex: map[string]*node.NodeType{"project": projectType, "issue": issueType},
+		typeIndex: map[string]*node.Type{"project": projectType, "issue": issueType},
 	}
 	ctx := auth.WithUser(context.Background(), uuid.New())
 	resolved, err := resolver.ResolveScope(

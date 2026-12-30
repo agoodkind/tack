@@ -41,7 +41,7 @@ type Query struct {
 
 // GenerationReader reads the current restore epoch.
 type GenerationReader interface {
-	SearchRestoreEpoch(context.Context) (int64, error)
+	SearchRestoreEpoch(ctx context.Context) (int64, error)
 }
 
 // Snapshot is one stable OpenSearch view. QueryTokens is the exact opaque
@@ -65,18 +65,28 @@ type RankBatch struct {
 
 // Ranker opens, reads, and closes ranked search snapshots.
 type Ranker interface {
-	Open(context.Context, Query) (Snapshot, error)
-	Read(context.Context, Query, Snapshot, json.RawMessage) (RankBatch, error)
-	Close(context.Context, Snapshot) error
+	Open(ctx context.Context, query Query) (Snapshot, error)
+	Read(
+		ctx context.Context,
+		query Query,
+		snapshot Snapshot,
+		after json.RawMessage,
+	) (RankBatch, error)
+	Close(ctx context.Context, snapshot Snapshot) error
 }
 
 // SummaryReader loads current summaries for one bounded batch of node IDs in
 // input order. The int bounds each summary's display bytes.
 type SummaryReader interface {
-	Summaries(context.Context, []uuid.UUID, int) ([]node.SummaryResult, error)
+	Summaries(
+		ctx context.Context,
+		nodeIDs []uuid.UUID,
+		maxNameBytes int,
+	) ([]node.SummaryResult, error)
 }
 
-// ServingIndexReader reads the serving physical index recorded in FoundationDB.
+// ServingIndexReader reads the serving physical index recorded in
+// FoundationDB.
 type ServingIndexReader interface {
-	ServingSearchIndex(context.Context) (string, error)
+	ServingSearchIndex(ctx context.Context) (string, error)
 }

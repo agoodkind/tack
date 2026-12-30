@@ -9,8 +9,10 @@ const FoundationDBValueLimit = 100_000
 // ValueTooLargeError reports that a serialized record exceeds the maximum
 // allowed FoundationDB value size.
 //
-// The error unwraps to [ErrInvalidArgument] so public boundaries classify it
-// as a recoverable client input error instead of an unexpected server error.
+// The error unwraps to [ErrInvalidArgument] so public boundaries classify
+// it
+// as a recoverable client input error instead of an unexpected server
+// error.
 //
 // Example error text:
 //
@@ -23,7 +25,8 @@ type ValueTooLargeError struct {
 
 // Error formats the record kind, byte length when known, and byte limit.
 //
-// When ActualBytes is positive, Error includes the exact payload byte length
+// When ActualBytes is positive, Error includes the exact payload byte
+// length
 // alongside LimitBytes; otherwise it reports only the limit.
 //
 // Example output text:

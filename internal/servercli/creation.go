@@ -53,7 +53,7 @@ func createSeedNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     orgID,
 		NodeType:  typeKey,

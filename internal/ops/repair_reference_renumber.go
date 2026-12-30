@@ -230,8 +230,8 @@ func repairReferenceTemplate(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	view *node.NodeView,
-) (*node.NodeType, *node.ReferenceTemplate, map[string]*node.NodeType, error) {
+	view *node.View,
+) (*node.Type, *node.ReferenceTemplate, map[string]*node.Type, error) {
 	nodeTypes, err := env.Stores.NodeTypes.List(ctx, orgID)
 	if err != nil {
 		wrapped := fmt.Errorf("list node types for org %s: %w", orgID, err)

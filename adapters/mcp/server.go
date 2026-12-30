@@ -35,7 +35,7 @@ type cachedServer struct {
 	mcpSvr       *mcpserver.MCPServer
 	httpSvr      *mcpserver.StreamableHTTPServer
 	resolver     *tools.Resolver
-	nodeTypes    []*node.NodeType
+	nodeTypes    []*node.Type
 	propertyDefs []*node.PropertyDef
 	builtAt      time.Time
 	epoch        string
@@ -45,8 +45,8 @@ type cachedServer struct {
 // knows about the user's accessible NodeTypes.
 type Handler struct {
 	nodeSvc            *service.NodeService
-	nodes              node.NodeRepository
-	reader             node.NodeReader
+	nodes              node.Repository
+	reader             node.Reader
 	nodeTypes          node.TypeRepository
 	propertyDefs       node.PropertyDefRepository
 	relationships      node.RelationshipRepository
@@ -64,8 +64,8 @@ type Handler struct {
 // Deps bundles the dependencies for the MCP handler.
 type Deps struct {
 	NodeSvc            *service.NodeService
-	Nodes              node.NodeRepository
-	Reader             node.NodeReader
+	Nodes              node.Repository
+	Reader             node.Reader
 	NodeTypes          node.TypeRepository
 	PropertyDefs       node.PropertyDefRepository
 	Relationships      node.RelationshipRepository

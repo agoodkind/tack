@@ -30,9 +30,9 @@ type nodeTypeSummary struct {
 // using only generic primitives.
 func RegisterWorkspace(
 	s *mcpserver.MCPServer,
-	reader node.NodeReader,
+	reader node.Reader,
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 ) {
 	registerWorkspaceList(s, reader, resolver)
 
@@ -70,7 +70,7 @@ func RegisterWorkspace(
 
 				page, err := reader.ListPage(
 					ctx,
-					node.NodeListQuery{
+					node.ListQuery{
 						OrgID:      ws.OrgID,
 						NodeType:   nt.TypeKey,
 						ByProperty: nil,

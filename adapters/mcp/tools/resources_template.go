@@ -30,7 +30,7 @@ type referenceSetterTemplateRow struct {
 
 func buildGettingStartedText(
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) string {
 	data := gettingStartedTemplateData{
@@ -44,7 +44,7 @@ func buildGettingStartedText(
 	return executeMarkdownTemplate("getting_started.md.tmpl", data)
 }
 
-func nodeTypeRows(nodeTypes []*node.NodeType) []nodeTypeTemplateRow {
+func nodeTypeRows(nodeTypes []*node.Type) []nodeTypeTemplateRow {
 	rows := make([]nodeTypeTemplateRow, 0, len(nodeTypes))
 	for _, nodeType := range nodeTypes {
 		if nodeType.Features.Has(node.FeatureExcludeFromGenericTools) {
@@ -72,7 +72,7 @@ func nodeTypeRows(nodeTypes []*node.NodeType) []nodeTypeTemplateRow {
 
 func referenceSetterRows(
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) []referenceSetterTemplateRow {
 	var rows []referenceSetterTemplateRow

@@ -14,7 +14,7 @@ import (
 func normalizeListFilters(
 	ctx context.Context,
 	b NodeTypeBinding,
-	nt *node.NodeType,
+	nt *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	raw json.RawMessage,
@@ -53,7 +53,7 @@ func normalizeListFilters(
 func normalizeFilterAliases(
 	ctx context.Context,
 	b NodeTypeBinding,
-	nt *node.NodeType,
+	nt *node.Type,
 	orgID uuid.UUID,
 	filters map[string]json.RawMessage,
 ) (map[string]json.RawMessage, error) {

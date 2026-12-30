@@ -12,7 +12,7 @@ import (
 func repairedScopeRecords(
 	currentNode *node.Node,
 	scopeID uuid.UUID,
-) (*node.Node, *node.NodeView, map[string]json.RawMessage) {
+) (*node.Node, *node.View, map[string]json.RawMessage) {
 	oldProps := maps.Clone(currentNode.Props)
 	newProps := maps.Clone(currentNode.Props)
 	newProps["scope_id"] = json.RawMessage(strconv.Quote(scopeID.String()))

@@ -94,7 +94,7 @@ func (s *NodeDeleteStore) advance(
 	changes *mutationAudit,
 ) error {
 	topID := job.Stack[len(job.Stack)-1]
-	kinds := make(map[string]*node.NodeType)
+	kinds := make(map[string]*node.Type)
 	resolved, err := readHierarchyNodes(ctx, tr, job.OrgID, []uuid.UUID{topID}, kinds)
 	if err != nil {
 		return err
@@ -149,7 +149,7 @@ func (s *NodeDeleteStore) takeChild(
 	tr fdb.Transaction,
 	job *node.SubtreeDeleteJob,
 	child hierarchyNode,
-	kinds map[string]*node.NodeType,
+	kinds map[string]*node.Type,
 	changes *mutationAudit,
 ) error {
 	moved := false
@@ -183,7 +183,7 @@ func findHierarchyChild(
 	job *node.SubtreeDeleteJob,
 	top hierarchyNode,
 	edges []deleteEdge,
-	kinds map[string]*node.NodeType,
+	kinds map[string]*node.Type,
 ) (hierarchyNode, []deleteEdge, error) {
 	none := hierarchyNode{ID: uuid.Nil, TypeKey: "", Kind: nil, Found: false}
 

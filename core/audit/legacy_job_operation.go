@@ -5,26 +5,29 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const legacyJobOperationName = "subtree-delete-operation"
 
-// LegacyJobOperation builds the audit operation for a subtree delete job record
-// that does not contain an operation. When template is not empty, it decodes
-// template as an [Event] and copies its actor, source, tool, request ID, and trace
-// ID. When template is empty, it uses a user actor with actorID and the system
-// source, [SourceSystem].
+// LegacyJobOperation builds the audit operation for a subtree delete job
+// record that does not contain an operation. When template is not empty, it
+// decodes template as an [Event] and copies its actor, source, tool, request
+// ID, and trace ID. When template is empty, it uses a user actor with
+// actorID and the system source, [SourceSystem].
 //
-// It derives a name-based UUID from jobID as the operation ID. Every step and
-// every runner derive the same operation ID from the same job ID. StartedAt uses
-// the time that the UUIDv7 jobID encodes. It returns an error that wraps
-// [ErrMissingMutationContext] when jobID is not a UUIDv7, and an error when
-// template is not valid event JSON.
+// It derives a name-based UUID from jobID as the operation ID. Every step
+// and every runner derive the same operation ID from the same job ID.
+// StartedAt uses the time that the UUIDv7 jobID encodes. It returns an error
+// that wraps [ErrMissingMutationContext] when jobID is not a UUIDv7, and an
+// error when template is not valid event JSON.
 //
 // Remove AuditTemplate and [LegacyJobOperation] after job records with
 // audit_template no longer exist in any environment.
+//
+//	delete job -> audit operation
 func LegacyJobOperation(
 	ctx context.Context,
 	jobID uuid.UUID,
@@ -68,6 +71,22 @@ func LegacyJobOperation(
 		Tool:        "",
 		RPC:         "",
 		Reason:      "",
+
+		APITokenID:         uuid.UUID{},
+		CommitVersion:      "",
+		AuditFormatVersion: 0,
+		OperationClass:     "",
+		Phase:              "",
+		OperationID:        uuid.UUID{},
+		ParentOperationID:  uuid.UUID{},
+		StartedAt:          time.Time{},
+		CompletedAt:        time.Time{},
+		Target:             nil,
+		Read:               nil,
+		CommittedSteps:     nil,
+		Selection:          nil,
+		HTTPMethod:         "",
+		RequestPath:        "",
 	}
 	if len(template) > 0 {
 		var staged Event

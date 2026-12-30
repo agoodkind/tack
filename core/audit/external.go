@@ -6,14 +6,10 @@ import (
 	"fmt"
 	"log/slog"
 	"time"
-
-	"github.com/google/uuid"
-
-	"goodkind.io/tack/core/clock"
 )
 
-// ExternalResultDeadline limits how long RunExternal waits to save the result
-// event after the run function returns.
+// ExternalResultDeadline limits how long RunExternal waits to save the
+// result event after the run function returns.
 const ExternalResultDeadline = 30 * time.Second
 
 // ErrExternalIntentNotSaved reports that RunExternal did not save the intent
@@ -37,13 +33,16 @@ func (e notRecordedError) Unwrap() []error { return []error{ErrEventNotRecorded,
 // RunExternal saves the intent event in outbox before calling run to change
 // another system. The run function records each step through StepRecorder
 // and returns the observed outcome. RunExternal then saves a result event
-// for the attempt with a new event ID. Only partially_completed and incomplete
-// outcomes include committed steps.
+// for the attempt with a new event ID. Only partially_completed and
+// incomplete outcomes include committed steps.
 //
-// When outbox implements IdempotentOutboxWriter, retries with the same intent
-// event ID save the operation intent and each step intent only once. Step
-// intent IDs derive from the parent operation ID and step target.
-// RunExternal returns the run error and joins any error from saving the result.
+// When outbox implements IdempotentOutboxWriter, retries with the same
+// intent event ID save the operation intent and each step intent only once.
+// Step intent IDs derive from the parent operation ID and step target.
+// RunExternal returns the run error and joins any error from saving the
+// result.
+//
+//	intent -> external change -> outcome
 func RunExternal(
 	ctx context.Context,
 	outbox OutboxWriter,
@@ -51,7 +50,7 @@ func RunExternal(
 	run func(context.Context, StepRecorder) (OutcomeDetails, error),
 ) error {
 	if outbox == nil {
-		return intentFailure(ctx, intent, errors.New("audit outbox is nil"))
+		return intentFailure(ctx, intent, errAuditOutboxIsNil)
 	}
 
 	if err := validateExternalIntent(intent); err != nil {
@@ -125,9 +124,7 @@ func validateExternalIntent(intent Event) error {
 	if eventContext.AuditFormatVersion != AuditFormatComplete ||
 		eventContext.OperationClass != OperationExternal ||
 		(eventContext.Phase != PhaseIntent && eventContext.Phase != PhaseAttempt) {
-		return errors.New(
-			"external intent requires format 2, the external class, and the intent phase",
-		)
+		return errExternalIntentRequiresFormat2TheExternalClass
 	}
 
 	return ValidateEvent(intent)
@@ -156,47 +153,4 @@ func writeOnce(ctx context.Context, outbox OutboxWriter, event Event) error {
 	}
 
 	return nil
-}
-
-func externalResult(intent Event, resolved OutcomeDetails) Event {
-	now := clock.Now().UTC()
-	result := intent
-	result.EventID = uuid.Must(uuid.NewV7())
-	result.OccurredAt = now
-	result.Context.Phase = PhaseResult
-	result.Context.CompletedAt = now
-	if result.Context.CompletedAt.Before(result.Context.StartedAt) {
-		result.Context.CompletedAt = result.Context.StartedAt
-	}
-
-	result.Outcome = resolved.Outcome
-	result.Context.CommittedSteps = resolved.CommittedSteps
-	result.Error = nil
-	if resolved.Outcome != OutcomeCompleted {
-		result.Error = &EventError{Code: resolved.FailureCode, Message: resolved.FailureMessage}
-	}
-
-	return result
-}
-
-func intentFailure(ctx context.Context, intent Event, err error) error {
-	return externalFailure(
-		ctx,
-		"record external intent",
-		intent.EventID,
-		errors.Join(ErrExternalIntentNotSaved, err),
-	)
-}
-
-func externalFailure(ctx context.Context, action string, eventID uuid.UUID, err error) error {
-	wrapped := fmt.Errorf("%s %s: %w", action, eventID, err)
-	slog.ErrorContext(
-		ctx,
-		"audit.external.record_failed",
-		slog.String("action", action),
-		slog.String("event_id", eventID.String()),
-		slog.String("err", wrapped.Error()),
-	)
-
-	return notRecordedError{err: wrapped}
 }

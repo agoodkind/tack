@@ -42,10 +42,10 @@ func retryTimedOutRead(ctx context.Context, nodeID uuid.UUID, read func() error)
 
 // resolveResult reads the resolve record of nodeID with retryTimedOutRead.
 func (m *searchMixed) resolveResult(ctx context.Context, nodeID uuid.UUID) (
-	*node.NodeResolve,
+	*node.Resolve,
 	error,
 ) {
-	var resolved *node.NodeResolve
+	var resolved *node.Resolve
 	err := retryTimedOutRead(
 		ctx,
 		nodeID,

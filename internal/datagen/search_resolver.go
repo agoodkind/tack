@@ -76,7 +76,7 @@ func ReferenceResolver(driver *Driver, token, entry string) SearchResolver {
 // it requires exactly one stored node in orgID with the result's type and
 // printed name.
 func storeResolver(stores *fdbadapter.Stores, orgID uuid.UUID, byReference SearchResolver) SearchResolver {
-	var declared map[string]*node.NodeType
+	var declared map[string]*node.Type
 	return func(ctx context.Context, item SearchItem) (uuid.UUID, error) {
 		if declared == nil {
 			types, err := stores.NodeTypes.List(ctx, orgID)
@@ -87,7 +87,7 @@ func storeResolver(stores *fdbadapter.Stores, orgID uuid.UUID, byReference Searc
 					err,
 				)
 			}
-			declared = make(map[string]*node.NodeType, len(types))
+			declared = make(map[string]*node.Type, len(types))
 			for _, nodeType := range types {
 				declared[nodeType.TypeKey] = nodeType
 			}
@@ -109,7 +109,7 @@ func storeResolver(stores *fdbadapter.Stores, orgID uuid.UUID, byReference Searc
 		}
 		views, err := stores.Views.List(
 			ctx,
-			node.NodeListQuery{OrgID: orgID, NodeType: item.NodeType},
+			node.ListQuery{OrgID: orgID, NodeType: item.NodeType},
 		)
 		if err != nil {
 			return uuid.Nil, loggedError(ctx, "qa datagen: list nodes of type "+item.NodeType, err)

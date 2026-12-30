@@ -30,6 +30,7 @@ func TestToolVerbCoversEveryRegisteredTool(t *testing.T) {
 		v, ok := ToolVerb(name)
 		if !ok {
 			t.Errorf("ToolVerb does not define an entry for tool %q", name)
+
 			continue
 		}
 

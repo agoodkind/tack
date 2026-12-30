@@ -1,7 +1,6 @@
 package search
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"time"
@@ -65,12 +64,16 @@ type Rebuild struct {
 	PausedAt                               time.Time
 	Generation                             int64
 	// Initiation identifies the operation that began the replacement.
-	Initiation Initiation `exhaustruct:"optional"`
+	Initiation Initiation //exhaustruct:optional
 }
 
 // Mirror returns the replacement index in the copying, verifying, and
-// switching states. Every search write in those states also writes that
-// index. Mirror returns an empty string in every other state.
+// switching states.
+//
+// Every search write in those states also writes that index. Mirror returns
+// an empty string in every other state.
+//
+//	"replacement-2"
 func (r Rebuild) Mirror() string {
 	switch r.State {
 	case RebuildCopying, RebuildVerifying, RebuildSwitching:
@@ -88,109 +91,44 @@ type BeginRebuild struct {
 	Restored                               bool
 	Reason                                 string
 	// Initiation identifies the operation that requests the replacement.
-	Initiation Initiation `exhaustruct:"optional"`
+	Initiation Initiation //exhaustruct:optional
 }
 
 // Validate rejects a mode other than full or split, an invalid shard
 // topology, and a restored split.
+//
+// The request must specify a supported mode.
+//
+//	"full"
 func (r BeginRebuild) Validate() error {
 	if r.Mode != ReplacementFull && r.Mode != ReplacementSplit {
-		return fmt.Errorf("replacement mode %q is not full or split", r.Mode)
+		return validationError(fmt.Sprintf("replacement mode %q is not full or split", r.Mode))
 	}
 
 	if r.PrimaryShards < 1 || r.RoutingShards < r.PrimaryShards || r.Replicas < 0 {
-		return fmt.Errorf(
-			"replacement topology %d/%d/%d is invalid",
-			r.PrimaryShards,
-			r.RoutingShards,
-			r.Replicas,
+		return validationError(
+			fmt.Sprintf(
+				"replacement topology %d/%d/%d is invalid",
+				r.PrimaryShards,
+				r.RoutingShards,
+				r.Replicas,
+			),
 		)
 	}
 
 	if r.RoutingShards%r.PrimaryShards != 0 {
-		return fmt.Errorf(
-			"replacement routing shards %d must be divisible by primaries %d",
-			r.RoutingShards,
-			r.PrimaryShards,
+		return validationError(
+			fmt.Sprintf(
+				"replacement routing shards %d must be divisible by primaries %d",
+				r.RoutingShards,
+				r.PrimaryShards,
+			),
 		)
 	}
 
 	if r.Restored && r.Mode != ReplacementFull {
-		return errors.New("a restored replacement must rebuild from FoundationDB")
+		return errARestoredReplacementMustRebuildFromFoundationDB
 	}
 
 	return nil
-}
-
-// RebuildDocument is one current page the verification step reads from the
-// target, with the write versions its authority requires.
-type RebuildDocument struct {
-	OrgID, NodeID uuid.UUID
-	Document      IssuedDocument
-	Versions      []string
-}
-
-// RebuildBatch is one bounded verification read. NextCursor marks the
-// position after the last issued document the read examined. The read
-// examines documents of older revisions that cleanup still retires.
-type RebuildBatch struct {
-	Documents  []RebuildDocument
-	NextCursor string
-	Done       bool
-}
-
-// RebuildLifecycle begins, advances, switches, and finishes the replacement.
-type RebuildLifecycle interface {
-	CurrentRebuild(context.Context) (Rebuild, bool, error)
-	BeginRebuild(context.Context, BeginRebuild) (Rebuild, error)
-	AdvanceRebuild(context.Context, Work, Rebuild, Rebuild) error
-	CompleteSwitch(context.Context, Work, Rebuild) error
-	FinishRebuild(context.Context, Work, Rebuild) error
-	WaitRebuild(context.Context, Work) error
-}
-
-// RebuildProgress schedules copies, verifies the target, and retires the
-// sessions of the old index in bounded steps.
-type RebuildProgress interface {
-	CopyNextNodes(context.Context, Work, Rebuild) error
-	CopiesPending(context.Context) (bool, error)
-	VerifyRebuildDocuments(context.Context, Work, Rebuild, int) (RebuildBatch, error)
-	CompleteRebuildVerify(
-		context.Context,
-		Work,
-		Rebuild,
-		RebuildBatch,
-		map[string]DocumentAccess,
-	) (bool, error)
-	RetireIndexSessions(context.Context, string, int) (bool, error)
-}
-
-// RebuildStore persists the replacement in FoundationDB.
-type RebuildStore interface {
-	RebuildLifecycle
-	RebuildProgress
-}
-
-// IndexReplacer performs the physical index operations of a replacement
-// through the official client. SetWriteBlock returns [ErrIndexNotFound]
-// when the index does not exist. WaitGreen waits at most the given duration
-// and returns [ErrIndexNotReady] when the index is not green by then.
-type IndexReplacer interface {
-	CreateReplacement(context.Context, string, int, int, int) error
-	SplitIndex(context.Context, string, string, int, int) error
-	SetWriteBlock(context.Context, string, bool) error
-	PublicAliasTarget(context.Context) (string, error)
-	SwitchPublicAlias(context.Context, string, string) error
-	WaitGreen(context.Context, string, time.Duration) error
-	DeleteIndex(context.Context, string) error
-}
-
-// RetentionStats reports the retired pages and primary bytes of one index.
-type RetentionStats struct {
-	RetiredPages, PrimaryBytes int64
-}
-
-// RetentionReader reads the retention statistics of one physical index.
-type RetentionReader interface {
-	IndexRetention(context.Context, string) (RetentionStats, error)
 }

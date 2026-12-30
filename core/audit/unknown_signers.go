@@ -24,7 +24,7 @@ func noteUnknownSigner(
 	unknown map[string]*UnknownSigner,
 	signingKey string,
 	signingHost string,
-	at time.Time,
+	timestamp time.Time,
 ) {
 	entry, seen := unknown[signingKey]
 	if !seen {
@@ -32,20 +32,20 @@ func noteUnknownSigner(
 			SigningKey:   signingKey,
 			SigningHosts: []string{signingHost},
 			Rows:         1,
-			First:        at,
-			Last:         at,
+			First:        timestamp,
+			Last:         timestamp,
 		}
 
 		return
 	}
 
 	entry.Rows++
-	if at.Before(entry.First) {
-		entry.First = at
+	if timestamp.Before(entry.First) {
+		entry.First = timestamp
 	}
 
-	if at.After(entry.Last) {
-		entry.Last = at
+	if timestamp.After(entry.Last) {
+		entry.Last = timestamp
 	}
 
 	if !slices.Contains(entry.SigningHosts, signingHost) {

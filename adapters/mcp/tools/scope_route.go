@@ -27,8 +27,8 @@ type scopeRoute struct {
 // ScopeRouteForType builds the scope route for a node type from its
 // CanLiveUnder declaration. Parents missing from the type index and parents
 // that are the entry point contribute no leaf, matching ScopeChainForType.
-func (r *Resolver) ScopeRouteForType(nt *node.NodeType) scopeRoute {
-	parents := make([]*node.NodeType, 0, len(nt.CanLiveUnder))
+func (r *Resolver) ScopeRouteForType(nt *node.Type) scopeRoute {
+	parents := make([]*node.Type, 0, len(nt.CanLiveUnder))
 	seen := map[string]struct{}{}
 
 	for _, parentKey := range nt.CanLiveUnder {

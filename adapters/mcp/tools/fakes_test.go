@@ -15,19 +15,19 @@ import (
 // cross-reference resolution without standing up FDB. Only Get is used by the
 // renderer; List reads parent relationships for reference formatting.
 type fakeReader struct {
-	views   map[uuid.UUID]*node.NodeView
+	views   map[uuid.UUID]*node.View
 	parents map[uuid.UUID]uuid.UUID
 }
 
-func (r *fakeReader) Get(_ context.Context, id uuid.UUID) (*node.NodeView, error) {
+func (r *fakeReader) Get(_ context.Context, id uuid.UUID) (*node.View, error) {
 	return r.views[id], nil
 }
 
 func (r *fakeReader) GetBatch(
 	_ context.Context,
 	nodeIDs []uuid.UUID,
-) (map[uuid.UUID]*node.NodeView, error) {
-	views := make(map[uuid.UUID]*node.NodeView, len(nodeIDs))
+) (map[uuid.UUID]*node.View, error) {
+	views := make(map[uuid.UUID]*node.View, len(nodeIDs))
 	for _, id := range nodeIDs {
 		if view := r.views[id]; view != nil {
 			views[id] = view
@@ -37,22 +37,22 @@ func (r *fakeReader) GetBatch(
 	return views, nil
 }
 
-func (r *fakeReader) Resolve(context.Context, uuid.UUID) (*node.NodeResolve, error) {
+func (r *fakeReader) Resolve(context.Context, uuid.UUID) (*node.Resolve, error) {
 	panic("fakeReader.Resolve called")
 }
 
-func (r *fakeReader) List(_ context.Context, query node.NodeListQuery) ([]*node.NodeView, error) {
+func (r *fakeReader) List(_ context.Context, query node.ListQuery) ([]*node.View, error) {
 	return parentViews(r.views, r.parents, query), nil
 }
 
 func (r *fakeReader) Stream(
 	context.Context,
-	node.NodeListQuery,
-) (<-chan node.NodeStreamResult, error) {
+	node.ListQuery,
+) (<-chan node.StreamResult, error) {
 	panic("fakeReader.Stream called")
 }
 
-func (r *fakeReader) ListPage(context.Context, node.NodeListQuery) (node.Page, error) {
+func (r *fakeReader) ListPage(context.Context, node.ListQuery) (node.Page, error) {
 	panic("fakeReader.ListPage called")
 }
 

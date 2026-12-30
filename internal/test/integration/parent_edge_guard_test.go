@@ -82,9 +82,9 @@ func TestParentEdgeGuardAllowsRootTypeWithoutParent(t *testing.T) {
 
 // storeGuardRootType permits creation under a project before the test removes
 // that parent declaration.
-func storeGuardRootType(t *testing.T, env *integration.TestEnv) *node.NodeType {
+func storeGuardRootType(t *testing.T, env *integration.TestEnv) *node.Type {
 	t.Helper()
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:           uuid.Must(uuid.NewV7()),
 		OrgID:        env.OrgID,
 		Name:         "guardroot",

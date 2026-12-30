@@ -18,7 +18,7 @@ func backfillOrgDefaultChildren(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	types []*node.NodeType,
+	types []*node.Type,
 ) []error {
 	typeIndex := node.BuildTypeIndex(types)
 	var failures []error

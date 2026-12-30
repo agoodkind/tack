@@ -1,4 +1,5 @@
-// Package search defines durable indexing work and its production boundaries.
+// Package search defines durable indexing work and its production
+// boundaries.
 package search
 
 import (
@@ -6,11 +7,11 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/core/domain/node"
 )
 
 var (
-	// ErrWorkChanged means the claimed generation no longer matches source state.
+	// ErrWorkChanged means the claimed generation no longer matches source
+	// state.
 	ErrWorkChanged = errors.New("search work changed")
 	// ErrObsoleteWrite means a page write or access update is below the stored
 	// search_generation, or a content write targets a retired page. The search
@@ -20,7 +21,8 @@ var (
 	// ErrConcurrentWrite means another write changed a page after the search
 	// adapter read it, on every one of its bounded write attempts.
 	ErrConcurrentWrite = errors.New("another write changed the search page after it was read")
-	// ErrNoServingIndex means FoundationDB records no serving physical index yet.
+	// ErrNoServingIndex means FoundationDB records no serving physical index
+	// yet.
 	ErrNoServingIndex = errors.New("no serving search index is recorded")
 )
 
@@ -46,6 +48,10 @@ const (
 
 // ScheduledWorkClasses returns every class a search worker rotates through,
 // in the order that breaks weight ties.
+//
+// The first entry selects live work.
+//
+//	["live","access","cleanup","rescan","rollout","rebuild","copy"]
 func ScheduledWorkClasses() []WorkClass {
 	return []WorkClass{
 		WorkClassLive,
@@ -100,8 +106,12 @@ type Work struct {
 }
 
 // Excludable reports whether a failure of work can exclude its node from
-// search. Live, access, and copy work of an existing node can. Cleanup work,
-// work of a deleted node, and organization or index work cannot.
+// search.
+//
+// Live, access, and copy work of an existing node can. Cleanup work, work of
+// a deleted node, and organization or index work cannot.
+//
+//	false
 func (w Work) Excludable() bool {
 	if w.Deleted {
 		return false
@@ -126,62 +136,4 @@ type ExclusionPage struct {
 	Exclusions []Exclusion
 	NextCursor string
 	Done       bool
-}
-
-// IssuedDocument identifies one registered page document.
-type IssuedDocument struct {
-	DocumentID string
-	Revision   int64
-	Ordinal    uint64
-	Projection string
-}
-
-// DocumentBatch is one bounded read of issued documents.
-type DocumentBatch struct {
-	Documents []IssuedDocument
-	Done      bool
-}
-
-// AccessIntent updates only the indexed generation and opaque access values.
-type AccessIntent struct {
-	Work      Work
-	Documents []IssuedDocument
-	Access    node.SearchAccess
-}
-
-// RetirementIntent replaces obsolete documents with text-free retired records.
-type RetirementIntent struct {
-	Work      Work
-	Documents []IssuedDocument
-}
-
-// AccessPlan is the next step of one access work item after FoundationDB
-// recorded its compiled access. Finished means no step remains.
-type AccessPlan struct {
-	Work     Work
-	Finished bool
-}
-
-// AccessCheckpoint records the accepted prefix of one access-only batch.
-type AccessCheckpoint struct {
-	Access    node.SearchAccess
-	Accepted  []IssuedDocument
-	PagesDone bool
-}
-
-// ScanResult is one bounded FoundationDB scan page.
-type ScanResult struct {
-	Nodes      []uuid.UUID
-	NextCursor string
-	Done       bool
-}
-
-// ContentRequest selects one revision-bound projected page.
-type ContentRequest struct {
-	NodeID           uuid.UUID
-	Cursor           string
-	ProjectionConfig string
-	AccessVersions   []string
-	MaxBytes         int
-	SearchGeneration int64
 }

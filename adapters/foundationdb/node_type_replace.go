@@ -22,66 +22,12 @@ const nodeTypePageSize = 100
 func (s *NodeTypeStore) ScanTypes(
 	ctx context.Context,
 	cursor string,
-) (types []*node.NodeType, next string, err error) {
-	defer telemetry.FDBOp(ctx, "store.node_type.scan")(&err)
-	keyRange, err := fdb.PrefixRange(withPrefix(tuple.Tuple{keyNodeTypeDef}.Pack()))
-	if err != nil {
-		return nil, "", nodeOperationFailure(ctx, "create the node type range", err)
-	}
+) ([]*node.Type, string, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node_type.scan")(&operationErr)
+	types, next, operationErr := s.scanTypes(ctx, cursor)
 
-	begin := fdb.FirstGreaterOrEqual(keyRange.Begin)
-	if cursor != "" {
-		key, decodeErr := base64.RawURLEncoding.DecodeString(cursor)
-		if decodeErr != nil {
-			return nil, "", nodeOperationFailure(ctx, "decode the node type cursor", decodeErr)
-		}
-
-		begin = fdb.FirstGreaterThan(fdb.Key(key))
-	}
-
-	var items []fdb.KeyValue
-	err = runNodeReadTransaction(
-		ctx,
-		s.db,
-		"scan node types",
-		func(tr fdb.Transaction) error {
-			var readErr error
-			selector := fdb.SelectorRange{Begin: begin, End: fdb.FirstGreaterOrEqual(keyRange.End)}
-			items, readErr = tr.GetRange(
-				selector,
-				fdb.RangeOptions{Limit: nodeTypePageSize + 1},
-			).GetSliceWithError()
-			if readErr != nil {
-				return searchReadFailure(ctx, "read node types", readErr)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, "", err
-	}
-
-	hasMore := len(items) > nodeTypePageSize
-	if hasMore {
-		items = items[:nodeTypePageSize]
-	}
-
-	types = make([]*node.NodeType, 0, len(items))
-	for _, item := range items {
-		var nodeType node.NodeType
-		if err := json.Unmarshal(item.Value, &nodeType); err != nil {
-			return nil, "", nodeOperationFailure(ctx, "decode a scanned node type", err)
-		}
-
-		types = append(types, &nodeType)
-	}
-
-	if hasMore {
-		next = base64.RawURLEncoding.EncodeToString(items[len(items)-1].Key)
-	}
-
-	return types, next, nil
+	return types, next, operationErr
 }
 
 // Replace decodes and re-encodes the stored node type before comparing it
@@ -94,8 +40,8 @@ func (s *NodeTypeStore) ScanTypes(
 // does not write and returns false.
 func (s *NodeTypeStore) Replace(
 	ctx context.Context,
-	before *node.NodeType,
-	after *node.NodeType,
+	before *node.Type,
+	after *node.Type,
 ) (replaced bool, err error) {
 	defer telemetry.FDBOp(ctx, "store.node_type.replace")(&err)
 	expected, err := json.Marshal(before)
@@ -184,7 +130,7 @@ func storedNodeTypeEquals(ctx context.Context, stored, expected []byte) (bool, e
 		return false, nil
 	}
 
-	var decoded node.NodeType
+	var decoded node.Type
 	if err := json.Unmarshal(stored, &decoded); err != nil {
 		return false, searchReadFailure(ctx, "decode stored node type", err)
 	}
@@ -202,4 +148,70 @@ func storedNodeTypeEquals(ctx context.Context, stored, expected []byte) (bool, e
 	}
 
 	return bytes.Equal(normalized, expected), nil
+}
+
+func (s *NodeTypeStore) scanTypes(
+	ctx context.Context,
+	cursor string,
+) ([]*node.Type, string, error) {
+	var types []*node.Type
+	var next string
+	keyRange, err := fdb.PrefixRange(withPrefix(tuple.Tuple{keyNodeTypeDef}.Pack()))
+	if err != nil {
+		return nil, "", nodeOperationFailure(ctx, "create the node type range", err)
+	}
+
+	begin := fdb.FirstGreaterOrEqual(keyRange.Begin)
+	if cursor != "" {
+		key, decodeErr := base64.RawURLEncoding.DecodeString(cursor)
+		if decodeErr != nil {
+			return nil, "", nodeOperationFailure(ctx, "decode the node type cursor", decodeErr)
+		}
+
+		begin = fdb.FirstGreaterThan(fdb.Key(key))
+	}
+
+	var items []fdb.KeyValue
+	err = runNodeReadTransaction(
+		ctx,
+		s.db,
+		"scan node types",
+		func(tr fdb.Transaction) error {
+			var readErr error
+			selector := fdb.SelectorRange{Begin: begin, End: fdb.FirstGreaterOrEqual(keyRange.End)}
+			items, readErr = tr.GetRange(
+				selector,
+				fdb.RangeOptions{Limit: nodeTypePageSize + 1},
+			).GetSliceWithError()
+			if readErr != nil {
+				return searchReadFailure(ctx, "read node types", readErr)
+			}
+
+			return nil
+		},
+	)
+	if err != nil {
+		return nil, "", err
+	}
+
+	hasMore := len(items) > nodeTypePageSize
+	if hasMore {
+		items = items[:nodeTypePageSize]
+	}
+
+	types = make([]*node.Type, 0, len(items))
+	for _, item := range items {
+		var nodeType node.Type
+		if err := json.Unmarshal(item.Value, &nodeType); err != nil {
+			return nil, "", nodeOperationFailure(ctx, "decode a scanned node type", err)
+		}
+
+		types = append(types, &nodeType)
+	}
+
+	if hasMore {
+		next = base64.RawURLEncoding.EncodeToString(items[len(items)-1].Key)
+	}
+
+	return types, next, nil
 }

@@ -16,13 +16,13 @@ func (s *NodeService) resolveDefaultScopedPropertyReference(
 	ctx context.Context,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
-	targetType *node.NodeType,
+	targetType *node.Type,
 	propName string,
 	ref string,
 ) (uuid.UUID, error) {
 	views, err := s.reader.List(
 		ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            orgID,
 			NodeType:         targetType.TypeKey,
 			ByProperty:       nil,
@@ -61,7 +61,7 @@ func (s *NodeService) resolveDefaultScopedPropertyReference(
 	return uniqueDefaultReferenceMatch(matches, targetType.TypeKey, ref)
 }
 
-func matchesDefaultReferenceProperty(view *node.NodeView, propName, input string) bool {
+func matchesDefaultReferenceProperty(view *node.View, propName, input string) bool {
 	if view == nil {
 		return false
 	}

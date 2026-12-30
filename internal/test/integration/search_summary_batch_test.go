@@ -224,7 +224,7 @@ func putSummaryKinds(t *testing.T, stores *fdbadapter.Stores) summaryHierarchyKi
 		leaf:      opaqueSearchKey("l"),
 	}
 
-	types := []*node.NodeType{
+	types := []*node.Type{
 		{TypeKey: kinds.entry, Features: node.Features{node.FeatureIsEntryPoint}},
 		{TypeKey: kinds.container, CanLiveUnder: []string{kinds.entry}},
 		{TypeKey: kinds.leaf, CanLiveUnder: []string{kinds.container}},
@@ -260,7 +260,7 @@ func putSummaryNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     kinds.orgID,
 		NodeType:  typeKey,

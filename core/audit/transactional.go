@@ -26,22 +26,16 @@ type BatchAppendOutbox struct {
 //
 // Each request batch includes one event per organization.
 //
-// Example:
-//
-//	outbox := NewBatchAppendOutbox(stores.OpsOutbox)
-//	if err := outbox.WriteOutboxBatch(ctx, events); err != nil {
-//		return err
-//	}
+//	[event for organization A, event for organization B]
 func NewBatchAppendOutbox(appender OutboxBatchAppender) BatchAppendOutbox {
 	return BatchAppendOutbox{appender: appender}
 }
 
 // WriteOutbox commits one operator event before returning.
 //
-// WriteOutbox requires the complete encoded event to fit in one outbox record.
-// It does not split larger events into parts.
+// WriteOutbox requires the complete encoded event to fit in one outbox
+// record. It does not split larger events into parts.
 //
-// For example, at the record size boundary:
 //   - An encoded event of EventPartMaxBytes bytes passes the size check.
 //   - One additional byte returns ErrEventNotRecorded without calling appender.
 func (outbox BatchAppendOutbox) WriteOutbox(ctx context.Context, event Event) error {
@@ -52,11 +46,7 @@ func (outbox BatchAppendOutbox) WriteOutbox(ctx context.Context, event Event) er
 //
 // If any event exceeds the outbox record size, it rejects the whole batch.
 //
-// Example:
-//
-//	if err := outbox.WriteOutboxBatch(ctx, events); err != nil {
-//		return err
-//	}
+//	Effect: An oversized event prevents every write in the batch.
 func (outbox BatchAppendOutbox) WriteOutboxBatch(ctx context.Context, events []Event) error {
 	records := make([]json.RawMessage, 0, len(events))
 	for _, event := range events {

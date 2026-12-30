@@ -17,7 +17,7 @@ func stampAuditOrg(ctx context.Context, orgID uuid.UUID) {
 	audit.SetScopeFields(ctx, audit.Scope{OrgID: orgID})
 }
 
-func stampAuditEntryPoint(ctx context.Context, view *node.NodeView) {
+func stampAuditEntryPoint(ctx context.Context, view *node.View) {
 	if view == nil {
 		return
 	}
@@ -31,7 +31,7 @@ func stampAuditEntryPoint(ctx context.Context, view *node.NodeView) {
 	)
 }
 
-func stampAuditNodeView(ctx context.Context, view *node.NodeView) {
+func stampAuditNodeView(ctx context.Context, view *node.View) {
 	if view == nil {
 		return
 	}
@@ -39,7 +39,7 @@ func stampAuditNodeView(ctx context.Context, view *node.NodeView) {
 	stampAuditOrg(ctx, view.OrgID)
 }
 
-func stampAuditNodeResolve(ctx context.Context, resolve *node.NodeResolve) {
+func stampAuditNodeResolve(ctx context.Context, resolve *node.Resolve) {
 	if resolve == nil {
 		return
 	}
@@ -55,7 +55,7 @@ func requireEntryPointArg(
 	ctx context.Context,
 	args argMap,
 	b NodeTypeBinding,
-) (*node.NodeView, string, error) {
+) (*node.View, string, error) {
 	if b.Resolver == nil {
 		return nil, "", nil
 	}
@@ -73,8 +73,8 @@ func requireEntryPointArg(
 func stampAuditNodeInEntryPoint(
 	ctx context.Context,
 	resolver *Resolver,
-	entryPoint *node.NodeView,
-	view *node.NodeView,
+	entryPoint *node.View,
+	view *node.View,
 ) error {
 	if view == nil {
 		return nil

@@ -19,14 +19,14 @@ func TestResolveTypedNodeIDScopedStateReference(t *testing.T) {
 	workspaceID := uuid.New()
 	projectID := uuid.New()
 	stateID := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -35,19 +35,19 @@ func TestResolveTypedNodeIDScopedStateReference(t *testing.T) {
 			"identifier": mustRaw(t, "CLYDE"),
 		},
 	}
-	state := &node.NodeView{
+	state := &node.View{
 		ID:       stateID,
 		OrgID:    orgID,
 		NodeType: "state",
 		Name:     "In Progress",
 	}
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID: workspace,
 			projectID:   project,
 			stateID:     state,
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents:    map[uuid.UUID]uuid.UUID{projectID: workspaceID, stateID: projectID},
 	}
 	repo := &fakeNodeRepo{
@@ -68,7 +68,7 @@ func TestResolveTypedNodeIDScopedStateReference(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex: map[string]*node.NodeType{
+		typeIndex: map[string]*node.Type{
 			"project": {
 				TypeKey:      "project",
 				Slug:         "project",
@@ -80,7 +80,7 @@ func TestResolveTypedNodeIDScopedStateReference(t *testing.T) {
 			},
 		},
 	}
-	stateType := &node.NodeType{
+	stateType := &node.Type{
 		TypeKey:      "state",
 		Slug:         "state",
 		CanLiveUnder: []string{"project"},
@@ -125,8 +125,8 @@ type stateListTimeout struct {
 
 func (r stateListTimeout) List(
 	ctx context.Context,
-	q node.NodeListQuery,
-) ([]*node.NodeView, error) {
+	q node.ListQuery,
+) ([]*node.View, error) {
 	if q.NodeType == "state" && q.ByTargetRelation != nil {
 		return nil, context.DeadlineExceeded
 	}

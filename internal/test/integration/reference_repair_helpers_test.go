@@ -16,7 +16,7 @@ func mustCreateLegacyRepairReference(
 	name string,
 	projectID uuid.UUID,
 	sequence int,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	now := clock.Now().UTC()
 	props := map[string]json.RawMessage{
@@ -32,7 +32,7 @@ func mustCreateLegacyRepairReference(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,
@@ -73,7 +73,7 @@ func writeNodeWithRawGeneratedValue(
 	name string,
 	projectID uuid.UUID,
 	rawSequence string,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	now := clock.Now().UTC()
 	props := map[string]json.RawMessage{
@@ -89,7 +89,7 @@ func writeNodeWithRawGeneratedValue(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,

@@ -77,8 +77,8 @@ func (c *OrgScopeCompiler) typeByKey(
 	ctx context.Context,
 	orgID uuid.UUID,
 	typeKey string,
-	kinds map[string]*node.NodeType,
-) (*node.NodeType, error) {
+	kinds map[string]*node.Type,
+) (*node.Type, error) {
 	if kind, exists := kinds[typeKey]; exists {
 		return kind, nil
 	}
@@ -102,8 +102,7 @@ func (c *OrgScopeCompiler) typeByKey(
 }
 
 func hierarchyFailure(ctx context.Context, nodeID uuid.UUID, operation string, err error) error {
-	var logged loggedAccessError
-	if errors.As(err, &logged) {
+	if _, ok := errors.AsType[loggedAccessError](err); ok {
 		return WithContext(operation, err)
 	}
 

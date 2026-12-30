@@ -21,7 +21,7 @@ const (
 // references like "CLYDE::In Progress" without widening lookups across all types.
 func (r *Resolver) ResolveTypedNodeID(
 	ctx context.Context,
-	nt *node.NodeType,
+	nt *node.Type,
 	input string,
 ) (uuid.UUID, error) {
 	if id, err := uuid.Parse(input); err == nil {

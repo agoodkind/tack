@@ -15,14 +15,14 @@ func TestResolveTypedNodeIDProjectReference(t *testing.T) {
 	orgID := uuid.New()
 	workspaceID := uuid.New()
 	projectID := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -32,8 +32,8 @@ func TestResolveTypedNodeIDProjectReference(t *testing.T) {
 		},
 	}
 	reader := &resolverReader{
-		views:      map[uuid.UUID]*node.NodeView{workspaceID: workspace, projectID: project},
-		workspaces: []*node.NodeView{workspace},
+		views:      map[uuid.UUID]*node.View{workspaceID: workspace, projectID: project},
+		workspaces: []*node.View{workspace},
 		parents:    map[uuid.UUID]uuid.UUID{projectID: workspaceID},
 	}
 	repo := &fakeNodeRepo{
@@ -56,7 +56,7 @@ func TestResolveTypedNodeIDProjectReference(t *testing.T) {
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		CanLiveUnder: []string{"workspace"},

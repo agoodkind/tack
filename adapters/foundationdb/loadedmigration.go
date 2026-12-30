@@ -11,7 +11,7 @@ import (
 
 type parentMigration struct {
 	current      *node.Node
-	view         *node.NodeView
+	view         *node.View
 	source       []byte
 	relationship *node.Relationship
 }

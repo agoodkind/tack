@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+
+	"github.com/google/uuid"
 )
 
 // MarshalEvent encodes an event as JSON.
@@ -37,10 +39,15 @@ func MarshalEvent(ev Event) ([]byte, error) {
 //
 //	000000000000000000000000000000000001
 func PartitionKey(ev Event) []byte {
-	shard := int(ShardOf(ev.Actor.ID, ev.EventID))
-	out := make([]byte, 0, 18)
-	out = append(out, ev.Context.OrgID[:]...)
-	out = append(out, byte((shard>>8)&0xFF), byte(shard&0xFF))
+	return brokerKey(ev.Context.OrgID, ShardOf(ev.Actor.ID, ev.EventID))
+}
 
-	return out
+func brokerKey(orgID uuid.UUID, shard int16) []byte {
+	const shardBytes = 2
+	const byteBits = 8
+	const byteMask = 0xff
+	key := make([]byte, 0, len(orgID)+shardBytes)
+	key = append(key, orgID[:]...)
+
+	return append(key, byte((shard>>byteBits)&byteMask), byte(shard&byteMask))
 }

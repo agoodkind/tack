@@ -34,7 +34,7 @@ func storedNodeTypeTarget(
 		return nodeTypeTarget(typeID, ""), nil
 	}
 
-	var stored node.NodeType
+	var stored node.Type
 	if err := json.Unmarshal(previous, &stored); err != nil {
 		return audit.Target{}, searchReadFailure(ctx, "decode node type "+typeID.String(), err)
 	}

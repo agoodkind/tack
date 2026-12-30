@@ -2,19 +2,16 @@ package audit
 
 import (
 	"context"
-	"fmt"
-	"log/slog"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/core/clock"
 )
 
 type scopeKey struct{}
 
 type entityKey struct{}
 
-// Scope records resolved request scope. Resolvers update the context's shared
-// pointer before the MCP wrapper reads it after the handler returns.
+// Scope records resolved request scope. Resolvers update the context's
+// shared pointer before the MCP wrapper reads it after the handler returns.
 type Scope struct {
 	OrgID       uuid.UUID
 	WorkspaceID uuid.UUID
@@ -22,8 +19,12 @@ type Scope struct {
 	ParentID    uuid.UUID
 }
 
-// WithScopeBuilder stores a fresh mutable Scope in ctx for resolvers to fill
-// with SetScopeFields and the wrapper to read after the handler.
+// WithScopeBuilder stores a fresh mutable Scope in ctx for resolvers to
+// fill with SetScopeFields and the wrapper to read after the handler.
+//
+// Resolvers can update the initial empty scope.
+//
+//	Scope{}
 func WithScopeBuilder(ctx context.Context) context.Context {
 	return context.WithValue(
 		ctx,
@@ -37,33 +38,41 @@ func WithScopeBuilder(ctx context.Context) context.Context {
 	)
 }
 
-// SetScopeFields applies nonzero fields to the shared Scope. It preserves
-// existing values for zero inputs and does not change ctx without a Scope.
-func SetScopeFields(ctx context.Context, s Scope) {
+// SetScopeFields applies nonzero fields to the shared Scope.
+//
+// It preserves existing values for zero inputs and does not change ctx
+// without a Scope.
+//
+//	Scope{}
+func SetScopeFields(ctx context.Context, scope Scope) {
 	cur, _ := ctx.Value(scopeKey{}).(*Scope)
 	if cur == nil {
 		return
 	}
 
-	if s.OrgID != uuid.Nil {
-		cur.OrgID = s.OrgID
+	if scope.OrgID != uuid.Nil {
+		cur.OrgID = scope.OrgID
 	}
 
-	if s.WorkspaceID != uuid.Nil {
-		cur.WorkspaceID = s.WorkspaceID
+	if scope.WorkspaceID != uuid.Nil {
+		cur.WorkspaceID = scope.WorkspaceID
 	}
 
-	if s.ScopeID != uuid.Nil {
-		cur.ScopeID = s.ScopeID
+	if scope.ScopeID != uuid.Nil {
+		cur.ScopeID = scope.ScopeID
 	}
 
-	if s.ParentID != uuid.Nil {
-		cur.ParentID = s.ParentID
+	if scope.ParentID != uuid.Nil {
+		cur.ParentID = scope.ParentID
 	}
 }
 
 // ScopeFromContext copies the stored Scope or returns its zero value when
 // absent.
+//
+// A missing scope yields the zero value.
+//
+//	Scope{}
 func ScopeFromContext(ctx context.Context) Scope {
 	cur, _ := ctx.Value(scopeKey{}).(*Scope)
 	if cur == nil {
@@ -80,6 +89,10 @@ func ScopeFromContext(ctx context.Context) Scope {
 
 // WithEntityBuilder stores a fresh mutable Entity for the handler to update
 // before the wrapper reads the resolved target.
+//
+// The handler starts with an empty entity.
+//
+//	Entity{}
 func WithEntityBuilder(ctx context.Context) context.Context {
 	return context.WithValue(
 		ctx,
@@ -94,8 +107,12 @@ func WithEntityBuilder(ctx context.Context) context.Context {
 	)
 }
 
-// SetAuditEntity applies nonzero fields to the shared Entity. It preserves
-// existing values for zero inputs and does not change ctx without an Entity.
+// SetAuditEntity applies nonzero fields to the shared Entity.
+//
+// It preserves existing values for zero inputs and does not change ctx
+// without an Entity.
+//
+//	Entity{}
 func SetAuditEntity(ctx context.Context, entity Entity) {
 	current, _ := ctx.Value(entityKey{}).(*Entity)
 	if current == nil {
@@ -125,6 +142,10 @@ func SetAuditEntity(ctx context.Context, entity Entity) {
 
 // EntityFromContext copies the stored Entity or returns its zero value when
 // absent.
+//
+// A missing entity yields the zero value.
+//
+//	Entity{}
 func EntityFromContext(ctx context.Context) Entity {
 	current, _ := ctx.Value(entityKey{}).(*Entity)
 	if current == nil {
@@ -138,59 +159,4 @@ func EntityFromContext(ctx context.Context) Entity {
 	}
 
 	return *current
-}
-
-// CanonicalRecorder assigns missing EventID and OccurredAt before a backend
-// serializes or partitions the event. Partitioning depends on EventID and the
-// chain hash includes OccurredAt; both values must remain stable on redelivery.
-type CanonicalRecorder struct{ Inner Recorder }
-
-// Record assigns canonical event fields before recording the event.
-func (s CanonicalRecorder) Record(ctx context.Context, ev Event) error {
-	if ev.EventID == uuid.Nil {
-		ev.EventID = uuid.Must(uuid.NewV7())
-	}
-
-	if ev.OccurredAt.IsZero() {
-		ev.OccurredAt = clock.Now().UTC()
-	}
-
-	err := s.Inner.Record(ctx, ev)
-	if err != nil {
-		slog.ErrorContext(
-			ctx,
-			"audit.record_failed",
-			slog.String("verb", ev.Verb),
-			slog.String("event_id", ev.EventID.String()),
-			slog.String("err", err.Error()),
-		)
-
-		return fmt.Errorf("record audit event %s: %w", ev.Verb, err)
-	}
-
-	return nil
-}
-
-// Close closes the wrapped Recorder when it supports closing.
-func (s CanonicalRecorder) Close() error {
-	switch recorder := s.Inner.(type) {
-	case interface{ Close() error }:
-		err := recorder.Close()
-		if err != nil {
-			slog.Error("audit.recorder_close_failed", slog.String("err", err.Error()))
-			return fmt.Errorf("close audit recorder: %w", err)
-		}
-
-		return nil
-	case interface{ Close() }:
-		recorder.Close()
-	}
-
-	return nil
-}
-
-func canonicalizeCorrelation(ev *Event) {
-	if ev.Context.RequestID == "" {
-		ev.Context.RequestID = ev.Actor.RequestID
-	}
 }

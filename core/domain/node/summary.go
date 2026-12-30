@@ -16,7 +16,8 @@ const (
 	SummaryDeleted SummaryStatus = "deleted"
 )
 
-// Summary supplies a node's ID, node type, and bounded name for search pages.
+// Summary supplies a node's ID, node type, and bounded name for search
+// pages.
 type Summary struct {
 	ID       uuid.UUID
 	NodeType string
@@ -34,6 +35,10 @@ type SummaryResult struct {
 
 // TruncateUTF8 returns the longest prefix of text within maxBytes that ends
 // on a rune boundary.
+//
+// A two-byte budget for A followed by a three-byte character keeps only A.
+//
+//	"A"
 func TruncateUTF8(text string, maxBytes int) string {
 	if len(text) <= maxBytes {
 		return text

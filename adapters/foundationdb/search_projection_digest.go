@@ -70,7 +70,7 @@ func definitionContribution(ctx context.Context, definition *node.PropertyDef) (
 
 // typeContribution hashes kind's inputs for property applicability.
 // It returns nil for a nil node type.
-func typeContribution(ctx context.Context, kind *node.NodeType) ([]byte, error) {
+func typeContribution(ctx context.Context, kind *node.Type) ([]byte, error) {
 	if kind == nil {
 		return nil, nil
 	}

@@ -14,7 +14,7 @@ type countingBatchReader struct {
 	getBatchCalls int
 }
 
-func (r *countingBatchReader) Get(ctx context.Context, id uuid.UUID) (*node.NodeView, error) {
+func (r *countingBatchReader) Get(ctx context.Context, id uuid.UUID) (*node.View, error) {
 	r.getCalls++
 
 	return r.fakeReader.Get(ctx, id)
@@ -23,7 +23,7 @@ func (r *countingBatchReader) Get(ctx context.Context, id uuid.UUID) (*node.Node
 func (r *countingBatchReader) GetBatch(
 	ctx context.Context,
 	nodeIDs []uuid.UUID,
-) (map[uuid.UUID]*node.NodeView, error) {
+) (map[uuid.UUID]*node.View, error) {
 	r.getBatchCalls++
 
 	return r.fakeReader.GetBatch(ctx, nodeIDs)
@@ -32,12 +32,12 @@ func (r *countingBatchReader) GetBatch(
 func TestSearchResultViewsUsesSingleBatchCall(t *testing.T) {
 	t.Parallel()
 	orgID := uuid.Must(uuid.NewV7())
-	stored := make(map[uuid.UUID]*node.NodeView, 25)
+	stored := make(map[uuid.UUID]*node.View, 25)
 	results := make([]node.Summary, 0, 25)
 
 	for i := range 25 {
 		id := uuid.Must(uuid.NewV7())
-		stored[id] = &node.NodeView{
+		stored[id] = &node.View{
 			ID:       id,
 			OrgID:    orgID,
 			NodeType: "issue",

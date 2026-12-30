@@ -60,7 +60,7 @@ func checkParentMigrationView(
 	transaction fdb.Transaction,
 	item fdb.KeyValue,
 ) error {
-	var view node.NodeView
+	var view node.View
 	if err := json.Unmarshal(item.Value, &view); err != nil {
 		return nodeOperationFailure(ctx, "decode a read view for parent migration", err)
 	}

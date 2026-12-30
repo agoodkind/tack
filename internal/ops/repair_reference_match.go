@@ -10,18 +10,18 @@ import (
 )
 
 type referenceMatchContext struct {
-	reader        node.NodeReader
-	typeIndex     map[string]*node.NodeType
+	reader        node.Reader
+	typeIndex     map[string]*node.Type
 	orgID         uuid.UUID
 	scopeID       uuid.UUID
-	targetType    *node.NodeType
+	targetType    *node.Type
 	rankProperty  string
 	matchProperty string
 }
 
 func collectReferenceCandidates(
 	ctx context.Context,
-	view *node.NodeView,
+	view *node.View,
 	profile RepairReferenceProfile,
 	def *node.PropertyDef,
 	matchContext referenceMatchContext,
@@ -88,7 +88,7 @@ func (c referenceMatchContext) candidate(
 func (c referenceMatchContext) resolveReference(
 	ctx context.Context,
 	ref string,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	trimmedRef := strings.TrimSpace(ref)
 	if trimmedRef == "" {
 		return nil, loggedRepairError(ctx, "reference is empty", domain.ErrInvalidArgument)
@@ -111,8 +111,8 @@ func (c referenceMatchContext) resolveReference(
 }
 
 func viewMatchesProfileReference(
-	view *node.NodeView,
-	targetType *node.NodeType,
+	view *node.View,
+	targetType *node.Type,
 	matchProperty string,
 	input string,
 ) bool {
@@ -126,7 +126,7 @@ func viewMatchesProfileReference(
 	return viewMatchesReference(view, targetType, input)
 }
 
-func viewMatchesReference(view *node.NodeView, targetType *node.NodeType, input string) bool {
+func viewMatchesReference(view *node.View, targetType *node.Type, input string) bool {
 	if view == nil || targetType == nil {
 		return false
 	}

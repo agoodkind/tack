@@ -24,13 +24,17 @@ var ErrReservedParentRelation = fmt.Errorf(
 var ErrNoHierarchyParent = errors.New("node requires exactly one hierarchy parent")
 
 // HierarchyParent returns the hierarchy parent of nodeID, of type kind, from
-// its child_of edges. One distinct target is the parent, regardless of its
-// type. If the node does not have a child_of edge and kind does not list
-// CanLiveUnder types, HierarchyParent returns [uuid.Nil] for a hierarchy
-// root. Every other case returns an error that wraps ErrNoHierarchyParent.
+// its child_of edges.
+//
+// One distinct target is the parent, regardless of its type. If the node
+// does not have a child_of edge and kind does not list CanLiveUnder types,
+// HierarchyParent returns [uuid.Nil] for a hierarchy root. Every other case
+// returns an error that wraps ErrNoHierarchyParent.
+//
+//	child -> parent
 func HierarchyParent(
 	nodeID uuid.UUID,
-	kind *NodeType,
+	kind *Type,
 	childOfTargets []uuid.UUID,
 ) (uuid.UUID, error) {
 	parentID := uuid.Nil
@@ -70,11 +74,14 @@ func (e hierarchyParentError) Error() string { return e.message + ": " + ErrNoHi
 func (e hierarchyParentError) Unwrap() error { return ErrNoHierarchyParent }
 
 // LivesUnder reports whether the child's CanLiveUnder list or the parent's
-// CanContain list declares the child and parent type pair. Subtree deletion
-// uses this rule to decide whether a direct child moves to the deleted
-// node's parent or is deleted with the node. LivesUnder does not determine
-// the hierarchy parent of a stored node.
-func LivesUnder(child, parent *NodeType) bool {
+// CanContain list declares the child and parent type pair.
+//
+// Subtree deletion uses this rule to decide whether a direct child moves to
+// the deleted node's parent or is deleted with the node. LivesUnder does not
+// determine the hierarchy parent of a stored node.
+//
+//	CanLiveUnder: ["project"]
+func LivesUnder(child, parent *Type) bool {
 	if child == nil || parent == nil {
 		return false
 	}

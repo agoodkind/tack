@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-// errRelayStopped signals that AfterProduce stopped the current batch after a
-// broker acknowledgment.
+// errRelayStopped signals that AfterProduce stopped the current batch after
+// a broker acknowledgment.
 var errRelayStopped = errors.New("relay stopped after broker acknowledgment")
 
 func (r *Relay) tiDBLoop(ctx context.Context) {

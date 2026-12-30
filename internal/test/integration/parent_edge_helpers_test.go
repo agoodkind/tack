@@ -90,7 +90,7 @@ func (f parentEdgeFixture) storeNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     kind.orgID,
 		NodeType:  kind.typeKey,

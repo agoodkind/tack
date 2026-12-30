@@ -20,8 +20,8 @@ func storeLegacyRelationListPeer(
 	queryOrgID uuid.UUID,
 	anchorID uuid.UUID,
 	peerID uuid.UUID,
-	resolved node.NodeResolve,
-	view node.NodeView,
+	resolved node.Resolve,
+	view node.View,
 ) {
 	t.Helper()
 	resolveBytes, err := json.Marshal(resolved)
@@ -102,7 +102,7 @@ func relationListFixtureKey(values tuple.Tuple) fdb.Key {
 	return fdb.Key(append(append([]byte{}, fdbadapter.TestPrefixRange()...), values.Pack()...))
 }
 
-func requireRelationPeerIDs(t *testing.T, views []*node.NodeView, want []uuid.UUID) {
+func requireRelationPeerIDs(t *testing.T, views []*node.View, want []uuid.UUID) {
 	t.Helper()
 
 	actual := make([]uuid.UUID, 0, len(views))
@@ -124,12 +124,12 @@ func requireRelationPeerIDs(t *testing.T, views []*node.NodeView, want []uuid.UU
 func requireRelationPeerPages(
 	t *testing.T,
 	reader *fdbadapter.ViewStore,
-	query node.NodeListQuery,
+	query node.ListQuery,
 	want []uuid.UUID,
 ) {
 	t.Helper()
 	query.Limit = 1
-	var views []*node.NodeView
+	var views []*node.View
 
 	for range len(want) + 1 {
 		page, err := reader.ListPage(t.Context(), query)

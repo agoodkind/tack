@@ -1,5 +1,5 @@
-// Package version exposes build metadata injected at compile time via ldflags
-// and a self-computed binary hash at startup.
+// Package version exposes build metadata injected at compile time via
+// ldflags and a self-computed binary hash at startup.
 package version
 
 import (
@@ -16,6 +16,8 @@ import (
 //	-X goodkind.io/tack/internal/version.buildTime=$(BUILD_TIME)
 //	-X goodkind.io/tack/internal/version.tag=$(VERSION)
 //	-X goodkind.io/tack/internal/version.dirty=$(DIRTY)
+const unknown = "unknown"
+
 var (
 	commit    string
 	buildTime string
@@ -28,13 +30,40 @@ var (
 	buildHashOnce sync.Once
 )
 
-func Commit() string    { return def(commit, "dev") }
-func BuildTime() string { return def(buildTime, "unknown") }
-func Tag() string       { return def(tag, "dev") }
-func Dirty() bool       { return dirty == "true" }
+// Commit returns the revision identifier.
+//
+// An unstamped build uses the development label.
+//
+//	"dev"
+func Commit() string { return def(commit, "dev") }
 
-// BuildHash returns the first 12 hex chars of the SHA-256 of the running binary.
+// BuildTime returns the build timestamp.
+//
+// An unstamped build lacks a timestamp.
+//
+//	unknown
+func BuildTime() string { return def(buildTime, unknown) }
+
+// Tag returns the version label.
+//
+// An unstamped build uses the development label.
+//
+//	"dev"
+func Tag() string { return def(tag, "dev") }
+
+// Dirty reports whether the build marked the source tree dirty.
+//
+// An unstamped build reports a clean tree.
+//
+//	false
+func Dirty() bool { return dirty == "true" }
+
+// BuildHash returns the first 12 hex chars of the SHA-256 of the running
+// binary.
+//
 // Computed once on first call.
+//
+//	unknown
 func BuildHash() string {
 	buildHashOnce.Do(func() {
 		buildHash = computeBuildHash()
@@ -46,18 +75,18 @@ func BuildHash() string {
 func computeBuildHash() string {
 	exe, err := os.Executable()
 	if err != nil {
-		return "unknown"
+		return unknown
 	}
 
-	f, err := os.Open(exe)
+	file, err := os.Open(exe)
 	if err != nil {
-		return "unknown"
+		return unknown
 	}
 
-	defer func() { _ = f.Close() }()
+	defer func() { _ = file.Close() }()
 	h := sha256.New()
-	if _, err := io.Copy(h, f); err != nil {
-		return "unknown"
+	if _, err := io.Copy(h, file); err != nil {
+		return unknown
 	}
 
 	return hex.EncodeToString(h.Sum(nil))[:12]

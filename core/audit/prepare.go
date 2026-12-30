@@ -32,42 +32,43 @@ type PreparedEvent struct {
 //
 //	{"verb":"node.read"}
 func UnmarshalRecord(ctx context.Context, rec DeliveryRecord) (PreparedEvent, error) {
-	var ev Event
-	if err := json.Unmarshal(rec.Value, &ev); err != nil {
+	var event Event
+	if err := json.Unmarshal(rec.Value, &event); err != nil {
 		slog.WarnContext(ctx, "audit.consumer.malformed_json", slog.String("err", err.Error()))
 
 		return PreparedEvent{}, fmt.Errorf("%w: %w", ErrMalformedPayload, err)
 	}
 
-	return PrepareEvent(ctx, ev)
+	return PrepareEvent(ctx, event)
 }
 
 // PrepareEvent computes the shard and JSON fields for ledger insertion.
 //
-// It normalizes correlation fields and rejects missing identifiers or times.
+// It normalizes correlation fields and rejects missing identifiers or
+// times.
 //
 // Example input without an event ID:
 //
 //	Event{Verb: "node.read"}
-func PrepareEvent(ctx context.Context, ev Event) (PreparedEvent, error) {
-	if ev.OccurredAt.IsZero() {
+func PrepareEvent(ctx context.Context, event Event) (PreparedEvent, error) {
+	if event.OccurredAt.IsZero() {
 		slog.WarnContext(ctx, "audit.consumer.malformed_no_occurred_at")
 
 		return PreparedEvent{}, fmt.Errorf("%w: occurred_at missing", ErrMalformedPayload)
 	}
 
-	canonicalizeCorrelation(&ev)
+	canonicalizeCorrelation(&event)
 
-	if ev.EventID == uuid.Nil {
+	if event.EventID == uuid.Nil {
 		slog.WarnContext(ctx, "audit.consumer.malformed_no_event_id")
 
 		return PreparedEvent{}, fmt.Errorf("%w: event_id missing", ErrMalformedPayload)
 	}
 
-	eventID := ev.EventID
-	shard := ShardOf(ev.Actor.ID, eventID)
+	eventID := event.EventID
+	shard := ShardOf(event.Actor.ID, eventID)
 
-	contextJSON, err := json.Marshal(ev.Context)
+	contextJSON, err := json.Marshal(event.Context)
 	if err != nil {
 		slog.ErrorContext(
 			ctx,
@@ -79,8 +80,8 @@ func PrepareEvent(ctx context.Context, ev Event) (PreparedEvent, error) {
 	}
 
 	deltaJSON := []byte("null")
-	if ev.Delta != nil {
-		deltaJSON, err = json.Marshal(ev.Delta)
+	if event.Delta != nil {
+		deltaJSON, err = json.Marshal(event.Delta)
 		if err != nil {
 			slog.ErrorContext(
 				ctx,
@@ -93,7 +94,7 @@ func PrepareEvent(ctx context.Context, ev Event) (PreparedEvent, error) {
 	}
 
 	return PreparedEvent{
-		Event:       ev,
+		Event:       event,
 		EventID:     eventID,
 		Shard:       shard,
 		ContextJSON: contextJSON,

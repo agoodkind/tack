@@ -14,7 +14,7 @@ import (
 func RegisterPrompts(
 	s *mcpserver.MCPServer,
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) {
 	s.AddPrompt(

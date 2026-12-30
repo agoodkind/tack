@@ -15,7 +15,7 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// ViewStore implements node.NodeReader using the node_view materialized records.
+// ViewStore implements node.Reader using the node_view materialized records.
 // All reads go through node_view keys; the service layer does not read the
 // primary node_instance records directly.
 type ViewStore struct {
@@ -28,7 +28,7 @@ func NewViewStore(db fdb.Database) *ViewStore {
 
 // Get resolves the node by ID via the global resolve record, then fetches its
 // materialized view. No org context required from the caller.
-func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.NodeView, err error) {
+func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.View, err error) {
 	defer telemetry.FDBOp(ctx, "store.view.get")(&err)
 	val, err := s.db.ReadTransact(func(tr fdb.ReadTransaction) (any, error) {
 		resolveBytes, err := tr.Get(fdb.Key(nodeResolveKey(nodeID))).Get()
@@ -36,7 +36,7 @@ func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.NodeV
 			return nil, err
 		}
 
-		var resolve node.NodeResolve
+		var resolve node.Resolve
 		if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
 			return nil, fmt.Errorf("unmarshal resolve: %w", err)
 		}
@@ -52,7 +52,7 @@ func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.NodeV
 		return nil, nil
 	}
 
-	var v node.NodeView
+	var v node.View
 	if err := json.Unmarshal(b, &v); err != nil {
 		return nil, fmt.Errorf("unmarshal view: %w", err)
 	}
@@ -64,17 +64,17 @@ func (s *ViewStore) Get(ctx context.Context, nodeID uuid.UUID) (view *node.NodeV
 func (s *ViewStore) Resolve(
 	ctx context.Context,
 	nodeID uuid.UUID,
-) (r *node.NodeResolve, err error) {
+) (r *node.Resolve, err error) {
 	defer telemetry.FDBOp(ctx, "store.view.resolve")(&err)
 	key := fdb.Key(nodeResolveKey(nodeID))
-	var result *node.NodeResolve
+	var result *node.Resolve
 	_, err = s.db.ReadTransact(func(tr fdb.ReadTransaction) (any, error) {
 		b := tr.Get(key).MustGet()
 		if len(b) == 0 {
 			return nil, domain.ErrNotFound
 		}
 
-		var r node.NodeResolve
+		var r node.Resolve
 		if err := json.Unmarshal(b, &r); err != nil {
 			return nil, fmt.Errorf("unmarshal resolve: %w", err)
 		}
@@ -94,32 +94,22 @@ func (s *ViewStore) Resolve(
 // PropFilters and time bounds in-memory.
 func (s *ViewStore) List(
 	ctx context.Context,
-	q node.NodeListQuery,
-) (out []*node.NodeView, err error) {
-	defer telemetry.FDBOp(ctx, "store.view.list")(&err)
-	err = s.forEachViewBatch(
-		ctx,
-		q,
-		func(v *node.NodeView) bool {
-			out = append(out, v)
+	q node.ListQuery,
+) ([]*node.View, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.view.list")(&operationErr)
+	out, operationErr := s.list(ctx, q)
 
-			return q.Limit <= 0 || len(out) < q.Limit
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	return out, nil
+	return out, operationErr
 }
 
 // Stream reads matching views across bounded page transactions and sends each
 // matching view on the returned channel as pages load.
 func (s *ViewStore) Stream(
 	ctx context.Context,
-	q node.NodeListQuery,
-) (<-chan node.NodeStreamResult, error) {
-	ch := make(chan node.NodeStreamResult, 64)
+	q node.ListQuery,
+) (<-chan node.StreamResult, error) {
+	ch := make(chan node.StreamResult, 64)
 	go func() {
 		defer func() {
 			if r := recover(); r != nil {
@@ -146,11 +136,11 @@ func (s *ViewStore) Stream(
 		err := s.forEachViewBatch(
 			ctx,
 			q,
-			func(v *node.NodeView) bool {
+			func(v *node.View) bool {
 				select {
 				case <-ctx.Done():
 					return false
-				case ch <- node.NodeStreamResult{View: v, Err: nil}:
+				case ch <- node.StreamResult{View: v, Err: nil}:
 					sent++
 
 					return q.Limit <= 0 || sent < q.Limit
@@ -158,10 +148,31 @@ func (s *ViewStore) Stream(
 			},
 		)
 		if err != nil {
-			ch <- node.NodeStreamResult{View: nil, Err: err}
+			ch <- node.StreamResult{View: nil, Err: err}
 			return
 		}
 	}()
 
 	return ch, nil
+}
+
+func (s *ViewStore) list(
+	ctx context.Context,
+	query node.ListQuery,
+) ([]*node.View, error) {
+	var out []*node.View
+	err := s.forEachViewBatch(
+		ctx,
+		query,
+		func(v *node.View) bool {
+			out = append(out, v)
+
+			return query.Limit <= 0 || len(out) < query.Limit
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }

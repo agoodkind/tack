@@ -38,7 +38,7 @@ func TestRelationshipListExcludesForeignPeers(t *testing.T) {
 		"view-id",
 	} {
 		peerID := uuid.Must(uuid.NewV7())
-		resolved := node.NodeResolve{OrgID: orgID, NodeType: "work"}
+		resolved := node.Resolve{OrgID: orgID, NodeType: "work"}
 		if candidate == "foreign" {
 			resolved.OrgID = foreignOrgID
 		}
@@ -48,7 +48,7 @@ func TestRelationshipListExcludesForeignPeers(t *testing.T) {
 		}
 
 		now := time.Now().UTC()
-		view := node.NodeView{
+		view := node.View{
 			ID:        peerID,
 			OrgID:     resolved.OrgID,
 			NodeType:  resolved.NodeType,
@@ -86,7 +86,7 @@ func TestRelationshipListExcludesForeignPeers(t *testing.T) {
 					t.Run(
 						"type="+nodeType,
 						func(t *testing.T) {
-							query := node.NodeListQuery{
+							query := node.ListQuery{
 								OrgID:            orgID,
 								NodeType:         nodeType,
 								Limit:            0,

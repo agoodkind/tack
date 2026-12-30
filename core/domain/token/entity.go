@@ -1,3 +1,4 @@
+// Package token defines API access tokens.
 package token
 
 import (
@@ -6,6 +7,7 @@ import (
 	"github.com/google/uuid"
 )
 
+// Token represents an API token for a user.
 type Token struct {
 	ID        uuid.UUID  `json:"id"`
 	UserID    uuid.UUID  `json:"user_id"`

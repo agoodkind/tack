@@ -40,7 +40,7 @@ type Row struct {
 	IdempotencyKey string          `json:"IdempotencyKey"`
 	// ManifestParts contains the parts of a read event with manifest evidence.
 	// JSON omits an empty slice, preserving bundle bytes for rows without parts.
-	ManifestParts []ManifestPart `json:"ManifestParts,omitempty" exhaustruct:"optional"`
+	ManifestParts []ManifestPart `json:"ManifestParts,omitempty"` //exhaustruct:optional
 }
 
 // rowPayloadTarget defines the destination types for stored JSON columns.
@@ -49,9 +49,9 @@ type rowPayloadTarget interface {
 }
 
 // unmarshalRowPayload rejects JSON keys that the destination type does not
-// declare. The verifier re-marshals typed values to check hashes. Dropping an
-// unknown key would hide an injected field from that check. Writers use these
-// same types and do not produce unknown keys.
+// declare. The verifier re-marshals typed values to check hashes. Dropping
+// an unknown key would hide an injected field from that check. Writers use
+// these same types and do not produce unknown keys.
 func unmarshalRowPayload[T rowPayloadTarget](
 	eventID uuid.UUID,
 	column string,

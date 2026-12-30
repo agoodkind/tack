@@ -12,7 +12,7 @@ import (
 
 func (c *RepairConsole) plannedParentRelationshipChanges(
 	ctx context.Context,
-	view *node.NodeView,
+	view *node.View,
 	targetID uuid.UUID,
 ) (node.RelationshipChanges, error) {
 	changes := node.RelationshipChanges{Add: nil, Remove: nil}

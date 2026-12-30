@@ -126,7 +126,7 @@ func putSearchTextInOrg(
 		}
 	}
 
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      orgID,
 		Name:       fixture.TypeKey,
@@ -171,7 +171,7 @@ func writeSearchNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        fixture.NodeID,
 		OrgID:     fixture.OrgID,
 		NodeType:  fixture.TypeKey,

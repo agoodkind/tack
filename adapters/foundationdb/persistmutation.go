@@ -36,7 +36,7 @@ func checkMutationSchema(
 		transaction,
 		plan.OrgID,
 		plan.NodeType,
-		make(map[string]*node.NodeType),
+		make(map[string]*node.Type),
 	)
 	if err != nil {
 		return empty, err
@@ -63,7 +63,7 @@ func checkMutationSchema(
 
 	return node.Schema{
 		OrgID:       plan.OrgID,
-		Types:       map[string]*node.NodeType{kind.TypeKey: kind},
+		Types:       map[string]*node.Type{kind.TypeKey: kind},
 		Definitions: definitions,
 	}, nil
 }

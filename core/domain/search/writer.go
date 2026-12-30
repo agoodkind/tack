@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/base64"
 	"encoding/binary"
-	"errors"
 	"fmt"
 	"slices"
 	"unicode/utf8"
@@ -16,7 +15,12 @@ import (
 // MaxPageBytes is the Tack-enforced UTF-8 byte bound of one page_text value.
 const MaxPageBytes = 4096
 
-// DocumentID returns a stable identifier for one revision-bound search page.
+// DocumentID returns a stable identifier for one revision-bound search
+// page.
+//
+// Each ordinal identifies a separate page in the revision.
+//
+//	Effect: Pages zero and one receive distinct IDs.
 func DocumentID(orgID, nodeID uuid.UUID, revision, projection string, ordinal uint64) string {
 	var identity bytes.Buffer
 	writeIdentityPart(&identity, orgID[:])
@@ -39,21 +43,31 @@ func writeIdentityPart(destination *bytes.Buffer, value []byte) {
 
 // ValidatePageText rejects an active page without page_text or with text
 // above the byte bound, before any engine request.
+//
+// Empty text fails the active page check.
+//
+//	""
 func ValidatePageText(text string) error {
 	if text == "" {
-		return errors.New("an active search page requires page_text")
+		return errAnActiveSearchPageRequiresPageText
 	}
 
 	if len(text) > MaxPageBytes || !utf8.ValidString(text) {
-		return fmt.Errorf("search page_text must be valid UTF-8 at or below %d bytes", MaxPageBytes)
+		return validationError(
+			fmt.Sprintf("search page_text must be valid UTF-8 at or below %d bytes", MaxPageBytes),
+		)
 	}
 
 	return nil
 }
 
-// ValidatePage checks document invariants before a write intent is registered.
+// ValidatePage checks document invariants before a write intent is
+// registered.
+//
 // Live work and replacement copy work write pages. Every other class returns
 // ErrWorkChanged.
+//
+//	ErrWorkChanged
 func ValidatePage(work Work, page node.ContentPage) error {
 	writesPages := work.Class == WorkClassLive || work.Class == WorkClassCopy
 	if !writesPages || work.Target == "" || work.Generation <= 0 {
@@ -70,7 +84,7 @@ func ValidatePage(work Work, page node.ContentPage) error {
 
 	if page.OverlapBytes < 0 || page.OverlapBytes > MaxPageBytes/4 ||
 		page.OverlapBytes >= len(page.Text) {
-		return errors.New("search page overlap exceeds the reserved byte bound or does not advance")
+		return errSearchPageOverlapExceedsTheReservedByteBound
 	}
 
 	if page.Access.Generation != work.Generation {
@@ -80,22 +94,27 @@ func ValidatePage(work Work, page node.ContentPage) error {
 	return ValidateAccess(page.Access)
 }
 
-// ValidateAccess rejects empty, unsorted, or duplicate opaque access values.
+// ValidateAccess rejects empty, unsorted, or duplicate opaque access
+// values.
+//
+// Duplicate keys fail validation.
+//
+//	["a","a"]
 func ValidateAccess(access node.SearchAccess) error {
 	if len(access.Versions) == 0 || len(access.Keys) == 0 {
-		return errors.New("search access versions and keys must not be empty")
+		return errSearchAccessVersionsAndKeysMustNotBeEmpty
 	}
 
 	if !slices.IsSorted(access.Versions) || !slices.IsSorted(access.Keys) {
-		return errors.New("search access values must be sorted")
+		return errSearchAccessValuesMustBeSorted
 	}
 
 	if hasDuplicate(access.Versions) || hasDuplicate(access.Keys) {
-		return errors.New("search access values must be unique")
+		return errSearchAccessValuesMustBeUnique
 	}
 
 	if slices.Contains(access.Versions, "") || slices.Contains(access.Keys, "") {
-		return errors.New("search access values must not be empty")
+		return errSearchAccessValuesMustNotBeEmpty
 	}
 
 	return nil

@@ -30,8 +30,8 @@ var builtinReferenceKeys = []string{"scope_id"}
 // writeChanges stores the requested fields and the node before and after a write.
 // Before is nil for a create.
 type writeChanges struct {
-	Before        *node.NodeView
-	After         *node.NodeView
+	Before        *node.View
+	After         *node.View
 	Name          *string
 	Props         map[string]json.RawMessage
 	ReferenceKeys map[string]struct{}
@@ -123,7 +123,7 @@ func describeFieldChange(rc *renderCtx, changes writeChanges, key string) markdo
 
 // storedValue reads the name or property value from view and reports its presence.
 // It treats a nil view, a missing property, empty JSON, and JSON null as absent.
-func (changes writeChanges) storedValue(view *node.NodeView, key string) (json.RawMessage, bool) {
+func (changes writeChanges) storedValue(view *node.View, key string) (json.RawMessage, bool) {
 	if view == nil {
 		return nil, false
 	}

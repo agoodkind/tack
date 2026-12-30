@@ -41,8 +41,8 @@ func stringProp(props map[string]json.RawMessage, key string) string {
 	return value
 }
 
-func viewFromRepairedNode(currentNode *node.Node) *node.NodeView {
-	return &node.NodeView{
+func viewFromRepairedNode(currentNode *node.Node) *node.View {
+	return &node.View{
 		ID:        currentNode.ID,
 		OrgID:     currentNode.OrgID,
 		NodeType:  currentNode.NodeType,

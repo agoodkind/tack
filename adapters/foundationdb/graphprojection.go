@@ -29,8 +29,8 @@ func planRelationshipChanges(plan node.MutationPlan) node.RelationshipChanges {
 }
 
 // mutationView returns the view record for result.
-func mutationView(result *node.Node) *node.NodeView {
-	return &node.NodeView{
+func mutationView(result *node.Node) *node.View {
+	return &node.View{
 		ID:        result.ID,
 		OrgID:     result.OrgID,
 		NodeType:  result.NodeType,

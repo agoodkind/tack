@@ -16,7 +16,7 @@ import (
 func (s *NodeService) readUpdateNode(
 	ctx context.Context,
 	nodeID uuid.UUID,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	existing, err := s.reader.Get(ctx, nodeID)
 	if err != nil {
 		slog.ErrorContext(
@@ -37,7 +37,7 @@ func (s *NodeService) readUpdateNode(
 }
 
 // committedView reads the view of nodeID after a mutation commits.
-func (s *NodeService) committedView(ctx context.Context, nodeID uuid.UUID) (*node.NodeView, error) {
+func (s *NodeService) committedView(ctx context.Context, nodeID uuid.UUID) (*node.View, error) {
 	view, err := s.reader.Get(ctx, nodeID)
 	if err != nil {
 		slog.ErrorContext(

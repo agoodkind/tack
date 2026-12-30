@@ -87,7 +87,7 @@ func recordReferenceChange(
 		return searchReadFailure(ctx, "read the resolution record of node "+nodeID.String(), err)
 	}
 
-	var resolve node.NodeResolve
+	var resolve node.Resolve
 	if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
 		return nodeOperationFailure(
 			ctx,

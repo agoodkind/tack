@@ -6,27 +6,24 @@ import (
 	"goodkind.io/gklog/trace"
 )
 
-// Op is the defer-friendly storage/resolver timer. Defers to trace.Op so
-// every consumer of gklog gets the same op semantics.
+// Op starts a timer for a storage or resolver operation.
 //
-//	func (s *NodeStore) Get(ctx context.Context, ...) (n *node.Node, err error) {
-//	    defer telemetry.Op(ctx, "store.node.get")(&err)
-//	    // ...
-//	}
+// Defer the returned function with a pointer to the operation error so
+// trace.Op records the outcome. A node lookup can use this operation name.
+//
+//	"store.node.get"
 func Op(ctx context.Context, name string) func(err *error) {
 	return trace.Op(ctx, name)
 }
 
-// FDBOp wraps Op with FDB-specific metric counters. Use only from
-// adapters/foundationdb. Idiomatic call site:
+// FDBOp adds FoundationDB transaction counts to [Op].
 //
-//	func (s *NodeStore) Get(ctx context.Context, ...) (n *node.Node, err error) {
-//	    defer telemetry.FDBOp(ctx, "store.node.get")(&err)
-//	    // ...
-//	}
+// FoundationDB adapters defer the returned function with a pointer to the
+// operation error. Success increments the transaction count. Failure
+// increments the error count.
 //
-// Bumps fdb_tx_total on success and fdb_tx_err_total on failure in addition
-// to emitting the Op event.
+//	tack_fdb_tx_total: 1
+//	tack_fdb_tx_err_total: 0
 func FDBOp(ctx context.Context, name string) func(err *error) {
 	end := trace.Op(ctx, name)
 

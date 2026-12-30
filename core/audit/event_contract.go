@@ -87,9 +87,9 @@ type Target struct {
 	ID           uuid.UUID `json:"id,omitzero"`
 	SourceID     uuid.UUID `json:"source_id,omitzero"`
 	TargetID     uuid.UUID `json:"target_id,omitzero"`
-	// OwnerID identifies the person who owns the protected values of this
-	// target when that person differs from ID. JSON encoding omits a zero value.
-	OwnerID uuid.UUID `json:"owner_id,omitzero" exhaustruct:"optional"`
+	// OwnerID identifies the person who owns the protected values of this target
+	// when that person differs from ID. JSON encoding omits a zero value.
+	OwnerID uuid.UUID `json:"owner_id,omitzero"` //exhaustruct:optional
 }
 
 // ReadEvidence records a finished read's result count, payload format, and
@@ -133,7 +133,7 @@ type Change struct {
 	Changed []string        `json:"changed,omitempty"`
 	// Protected supplies the subject IDs and JSON values for protected
 	// references in Before and After.
-	Protected []ProtectedValue `json:"protected,omitempty" exhaustruct:"optional"`
+	Protected []ProtectedValue `json:"protected,omitempty"` //exhaustruct:optional
 }
 
 func isTerminalOutcome(outcome Outcome) bool {

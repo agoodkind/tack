@@ -19,7 +19,7 @@ import (
 func (s *NodeStore) CreateAtomic(
 	ctx context.Context,
 	current *node.Node,
-	view *node.NodeView,
+	view *node.View,
 	relationships []*node.Relationship,
 	indexedProps []string,
 	referenceKeys []node.ReferenceKey,

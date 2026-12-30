@@ -16,14 +16,14 @@ func (r *fakeNodeRepo) Get(context.Context, uuid.UUID, uuid.UUID) (*node.Node, e
 	panic("fakeNodeRepo.Get called")
 }
 
-func (r *fakeNodeRepo) Set(context.Context, *node.Node, *node.NodeView) error {
+func (r *fakeNodeRepo) Set(context.Context, *node.Node, *node.View) error {
 	panic("fakeNodeRepo.Set called")
 }
 
 func (r *fakeNodeRepo) UpdateAtomic(
 	context.Context,
 	*node.Node,
-	*node.NodeView,
+	*node.View,
 	map[string]json.RawMessage,
 	[]string,
 	[]node.ReferenceKey,
@@ -39,7 +39,7 @@ func (r *fakeNodeRepo) Delete(context.Context, uuid.UUID, uuid.UUID) error {
 func (r *fakeNodeRepo) CreateAtomic(
 	context.Context,
 	*node.Node,
-	*node.NodeView,
+	*node.View,
 	[]*node.Relationship,
 	[]string,
 	[]node.ReferenceKey,

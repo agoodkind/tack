@@ -22,8 +22,8 @@ import (
 func (h *Handler) collectMetadata(
 	ctx context.Context,
 	orgIDs []uuid.UUID,
-) ([]*node.NodeType, []*node.PropertyDef, error) {
-	var nodeTypes []*node.NodeType
+) ([]*node.Type, []*node.PropertyDef, error) {
+	var nodeTypes []*node.Type
 	seen := make(map[string]struct{})
 	var propertyDefs []*node.PropertyDef
 	seenPropertyDefs := make(map[string]struct{})
@@ -86,7 +86,7 @@ func metadataUnavailable(w http.ResponseWriter, span trace.Span, err error) {
 }
 
 func (h *Handler) buildServer(
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) (*mcpserver.MCPServer, *tools.Resolver) {
 	s := mcpserver.NewMCPServer("tack", "0.2.0")

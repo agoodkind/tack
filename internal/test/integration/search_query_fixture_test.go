@@ -219,7 +219,7 @@ func entryPoint(t *testing.T, fixture queryFixture, workspace datagen.WorkspaceI
 
 		views, err := fixture.Stores.Views.List(
 			WithTestOperation(t, t.Context()),
-			node.NodeListQuery{OrgID: workspace.OrgID, NodeType: kind.TypeKey},
+			node.ListQuery{OrgID: workspace.OrgID, NodeType: kind.TypeKey},
 		)
 		if err != nil {
 			t.Fatalf("list entry points: %v", err)

@@ -220,7 +220,7 @@ func writeUndeclaredSearchNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        fixture.NodeID,
 		OrgID:     fixture.OrgID,
 		NodeType:  fixture.TypeKey,

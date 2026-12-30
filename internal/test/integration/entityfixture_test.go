@@ -9,7 +9,7 @@ import (
 	"goodkind.io/tack/core/service"
 )
 
-func mustCreate(t *testing.T, env *TestEnv, in service.CreateInput) *node.NodeView {
+func mustCreate(t *testing.T, env *TestEnv, in service.CreateInput) *node.View {
 	t.Helper()
 	res, err := env.NodeSvc.Create(env.Ctx, in)
 	if err != nil {
@@ -34,7 +34,7 @@ func mustCreateScope(
 	parentID uuid.UUID,
 	scopeID uuid.UUID,
 	actor uuid.UUID,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	props := map[string]json.RawMessage{
 		"slug": jsonStr(lower(name)),
@@ -63,7 +63,7 @@ func jsonStr(s string) json.RawMessage {
 	return b
 }
 
-func stringPropOf(v *node.NodeView, key string) string {
+func stringPropOf(v *node.View, key string) string {
 	if v == nil {
 		return ""
 	}
@@ -79,7 +79,7 @@ func stringPropOf(v *node.NodeView, key string) string {
 	return s
 }
 
-func numberPropOf(t *testing.T, v *node.NodeView, key string) int64 {
+func numberPropOf(t *testing.T, v *node.View, key string) int64 {
 	t.Helper()
 	if v == nil {
 		return 0
@@ -98,7 +98,7 @@ func numberPropOf(t *testing.T, v *node.NodeView, key string) int64 {
 	return n
 }
 
-func uuidPropOf(t *testing.T, v *node.NodeView, key string) uuid.UUID {
+func uuidPropOf(t *testing.T, v *node.View, key string) uuid.UUID {
 	t.Helper()
 	if v == nil {
 		return uuid.Nil
@@ -127,11 +127,11 @@ func mustFindProjectState(
 	env *TestEnv,
 	projectID uuid.UUID,
 	name string,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	nodes, err := env.Stores.Views.List(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			NodeType:         "state",
 			ByTargetRelation: &node.RelationScan{NodeID: projectID, RelationType: node.RelChildOf},

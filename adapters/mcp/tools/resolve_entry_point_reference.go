@@ -10,7 +10,7 @@ import (
 // livesUnderEntryPoint reports whether the first parent type that nt declares
 // in CanLiveUnder is the entry point type. ScopeChainForType returns an empty
 // chain for such a type.
-func (r *Resolver) livesUnderEntryPoint(nt *node.NodeType) bool {
+func (r *Resolver) livesUnderEntryPoint(nt *node.Type) bool {
 	if len(nt.CanLiveUnder) == 0 {
 		return false
 	}
@@ -26,7 +26,7 @@ func (r *Resolver) livesUnderEntryPoint(nt *node.NodeType) bool {
 // reference property among the children of that entry point.
 func (r *Resolver) resolveEntryPointScopedReference(
 	ctx context.Context,
-	nt *node.NodeType,
+	nt *node.Type,
 	propName string,
 	scopeIdent string,
 	localRef string,

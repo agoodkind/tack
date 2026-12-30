@@ -90,7 +90,7 @@ func (b *repairFixtureBuilder) setLegacyProps(
 
 func (b *repairFixtureBuilder) legacyFixtureRecords(ctx context.Context, nodeID uuid.UUID) (
 	*node.Node,
-	*node.NodeView,
+	*node.View,
 ) {
 	if b.err != nil {
 		return nil, nil

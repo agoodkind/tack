@@ -49,7 +49,7 @@ func enumerateReferenceCounters(
 
 		views, listErr := env.Stores.Views.List(
 			ctx,
-			node.NodeListQuery{
+			node.ListQuery{
 				OrgID:            orgID,
 				NodeType:         nodeType.TypeKey,
 				ByProperty:       nil,
@@ -106,10 +106,10 @@ func recordHighestGenerated(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	typeIndex map[string]*node.NodeType,
-	nodeType *node.NodeType,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
 	template node.ReferenceTemplate,
-	view *node.NodeView,
+	view *node.View,
 	highest map[string]int64,
 	scopeCache map[uuid.UUID]map[string]string,
 ) error {

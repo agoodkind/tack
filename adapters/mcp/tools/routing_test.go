@@ -16,8 +16,8 @@ import (
 // sequence types under one project.
 type multiParentFixture struct {
 	binding        NodeTypeBinding
-	commentType    *node.NodeType
-	issueType      *node.NodeType
+	commentType    *node.Type
+	issueType      *node.Type
 	issueCommentID uuid.UUID
 	epicCommentID  uuid.UUID
 	epicID         uuid.UUID
@@ -36,14 +36,14 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 
 	workspaceType, projectType, issueType, epicType, commentType := multiParentTypes()
 
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
 		Name:     "Main",
 		Props:    map[string]json.RawMessage{"slug": mustRaw(t, "main")},
 	}
-	project := &node.NodeView{
+	project := &node.View{
 		ID:       projectID,
 		OrgID:    orgID,
 		NodeType: "project",
@@ -52,7 +52,7 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 			"identifier": mustRaw(t, "Q"),
 		},
 	}
-	issue := &node.NodeView{
+	issue := &node.View{
 		ID:       issueID,
 		OrgID:    orgID,
 		NodeType: "issue",
@@ -62,7 +62,7 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 			"scope_id": mustRaw(t, projectID.String()),
 		},
 	}
-	epic := &node.NodeView{
+	epic := &node.View{
 		ID:       epicID,
 		OrgID:    orgID,
 		NodeType: "epic",
@@ -72,13 +72,13 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 			"scope_id": mustRaw(t, projectID.String()),
 		},
 	}
-	issueComment := &node.NodeView{
+	issueComment := &node.View{
 		ID:       issueCommentID,
 		OrgID:    orgID,
 		NodeType: "comment",
 		Name:     "On the issue",
 	}
-	epicComment := &node.NodeView{
+	epicComment := &node.View{
 		ID:       epicCommentID,
 		OrgID:    orgID,
 		NodeType: "comment",
@@ -86,7 +86,7 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 	}
 
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID:    workspace,
 			projectID:      project,
 			issueID:        issue,
@@ -94,7 +94,7 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 			issueCommentID: issueComment,
 			epicCommentID:  epicComment,
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents: map[uuid.UUID]uuid.UUID{
 			projectID:      workspaceID,
 			issueID:        projectID,
@@ -122,7 +122,7 @@ func newMultiParentFixture(t *testing.T) *multiParentFixture {
 			"reference:Q-2": epicID,
 		},
 	}
-	nodeTypes := []*node.NodeType{workspaceType, projectType, issueType, epicType, commentType}
+	nodeTypes := []*node.Type{workspaceType, projectType, issueType, epicType, commentType}
 	resolver := NewResolver(repo, reader, &fakeMembers{orgIDs: []uuid.UUID{orgID}}, nodeTypes)
 	binding := NodeTypeBinding{
 		NodeSvc:      nil,

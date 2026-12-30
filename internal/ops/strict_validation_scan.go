@@ -119,7 +119,7 @@ type storeSchemaSource struct {
 }
 
 func (s storeSchemaSource) Schema(ctx context.Context, orgID uuid.UUID) (node.Schema, error) {
-	schema := node.Schema{OrgID: orgID, Types: map[string]*node.NodeType{}, Definitions: nil}
+	schema := node.Schema{OrgID: orgID, Types: map[string]*node.Type{}, Definitions: nil}
 	types, err := s.nodeTypes.List(ctx, orgID)
 	if err != nil {
 		slog.ErrorContext(

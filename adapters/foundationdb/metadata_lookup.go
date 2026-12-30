@@ -25,7 +25,7 @@ func (s *NodeTypeStore) TypeByKey(
 	ctx context.Context,
 	orgID uuid.UUID,
 	typeKey string,
-) (out *node.NodeType, err error) {
+) (out *node.Type, err error) {
 	defer telemetry.FDBOp(ctx, "store.node_type.by_key")(&err)
 	var encoded []byte
 	err = runNodeReadTransaction(
@@ -54,7 +54,7 @@ func (s *NodeTypeStore) TypeByKey(
 		return nil, err
 	}
 
-	var kind node.NodeType
+	var kind node.Type
 	if err := json.Unmarshal(encoded, &kind); err != nil {
 		return nil, nodeOperationFailure(ctx, "decode node type "+typeKey, err)
 	}

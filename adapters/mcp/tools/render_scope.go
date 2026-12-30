@@ -8,7 +8,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func (rc *renderCtx) referenceIdentifierFor(view *node.NodeView) string {
+func (rc *renderCtx) referenceIdentifierFor(view *node.View) string {
 	nodeType := rc.typeIndex[view.NodeType]
 	if nodeType == nil {
 		return ""
@@ -48,7 +48,7 @@ func (rc *renderCtx) referenceIdentifierFor(view *node.NodeView) string {
 	}
 }
 
-func (rc *renderCtx) scopeIdentifierFor(view *node.NodeView) string {
+func (rc *renderCtx) scopeIdentifierFor(view *node.View) string {
 	if rc == nil || view == nil {
 		return ""
 	}
@@ -71,7 +71,7 @@ func (rc *renderCtx) scopeIdentifierFor(view *node.NodeView) string {
 	return ""
 }
 
-func referencePropertyValue(view *node.NodeView, propName string) string {
+func referencePropertyValue(view *node.View, propName string) string {
 	if view == nil || propName == "" {
 		return ""
 	}

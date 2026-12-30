@@ -96,7 +96,7 @@ func writeRepairedScope(
 	repaired := *read
 	repaired.Props = maps.Clone(read.Props)
 	repaired.Props["scope_id"] = quoted(scopeID.String())
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        repaired.ID,
 		OrgID:     repaired.OrgID,
 		NodeType:  repaired.NodeType,

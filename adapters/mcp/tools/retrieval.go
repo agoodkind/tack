@@ -13,7 +13,7 @@ type getInput struct {
 	NodeID string `json:"node_id"`
 }
 
-func getHandler(nodeType *node.NodeType, binding NodeTypeBinding) mcpserver.ToolHandlerFunc {
+func getHandler(nodeType *node.Type, binding NodeTypeBinding) mcpserver.ToolHandlerFunc {
 	return func(ctx context.Context, req mcpmcp.CallToolRequest) (*mcpmcp.CallToolResult, error) {
 		var input getInput
 		if err := req.BindArguments(&input); err != nil {

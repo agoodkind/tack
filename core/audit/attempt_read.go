@@ -25,7 +25,8 @@ func NewAdmissionOutbox(outbox BatchOutboxWriter) AdmissionOutbox {
 	return AdmissionOutbox{outbox: outbox}
 }
 
-// WriteOutboxBatch records all admissions before the caller runs the request.
+// WriteOutboxBatch records all admissions before the caller runs the
+// request.
 //
 // Each event retains the action, actor identity, target identity, and time.
 //
@@ -62,8 +63,8 @@ func (writer AdmissionOutbox) WriteOutboxBatch(ctx context.Context, events []Eve
 
 // MetadataOnlyAdmission returns an access event with identity and timing.
 //
-// MetadataOnlyAdmission removes request details, record values, personal data,
-// and result data without changing the input event.
+// MetadataOnlyAdmission removes request details, record values, personal
+// data, and result data without changing the input event.
 //
 //   - An actor with an ID and email retains the ID but loses the email.
 //   - An error with a code and message retains the code but loses the message.

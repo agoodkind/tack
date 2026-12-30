@@ -21,7 +21,7 @@ func TestResolveScopeReportsAmbiguousReferenceWithCandidates(t *testing.T) {
 	workspaceID := uuid.New()
 	first := uuid.New()
 	second := uuid.New()
-	workspace := &node.NodeView{
+	workspace := &node.View{
 		ID:       workspaceID,
 		OrgID:    orgID,
 		NodeType: "workspace",
@@ -32,7 +32,7 @@ func TestResolveScopeReportsAmbiguousReferenceWithCandidates(t *testing.T) {
 		"identifier": mustRaw(t, "Q0101"),
 	}
 	reader := &resolverReader{
-		views: map[uuid.UUID]*node.NodeView{
+		views: map[uuid.UUID]*node.View{
 			workspaceID: workspace,
 			first: {
 				ID:       first,
@@ -49,7 +49,7 @@ func TestResolveScopeReportsAmbiguousReferenceWithCandidates(t *testing.T) {
 				Props:    parentProps,
 			},
 		},
-		workspaces: []*node.NodeView{workspace},
+		workspaces: []*node.View{workspace},
 		parents:    map[uuid.UUID]uuid.UUID{first: workspaceID, second: workspaceID},
 	}
 	repo := &fakeNodeRepo{
@@ -60,7 +60,7 @@ func TestResolveScopeReportsAmbiguousReferenceWithCandidates(t *testing.T) {
 			},
 		},
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		CanLiveUnder: []string{"workspace"},
@@ -75,7 +75,7 @@ func TestResolveScopeReportsAmbiguousReferenceWithCandidates(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex:         map[string]*node.NodeType{"project": projectType},
+		typeIndex:         map[string]*node.Type{"project": projectType},
 	}
 	ctx := auth.WithUser(context.Background(), uuid.New())
 

@@ -110,7 +110,7 @@ func putIdleClaimNode(t *testing.T, stores *fdbadapter.Stores, orgID uuid.UUID) 
 		t.Fatalf("store property definition: %v", err)
 	}
 
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      orgID,
 		Name:       fixture.TypeKey,
@@ -152,7 +152,7 @@ func writeIdleClaimNode(t *testing.T, stores *fdbadapter.Stores, fixture idleCla
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        fixture.NodeID,
 		OrgID:     fixture.OrgID,
 		NodeType:  fixture.TypeKey,

@@ -50,7 +50,7 @@ func (s *NodeService) readSchema(ctx context.Context, orgID uuid.UUID) (node.Sch
 
 func loggedPropertyCheckError(
 	ctx context.Context,
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	operation string,
 	err error,
 ) error {

@@ -20,7 +20,8 @@ var serviceSecretNames = []string{
 }
 
 // secretEnvironment resolves explicit secret references without changing the
-// process environment. Only the configuration parser receives resolved values.
+// process environment. Only the configuration parser receives resolved
+// values.
 func secretEnvironment(names []string) (map[string]string, error) {
 	environment := make(map[string]string)
 
@@ -36,11 +37,13 @@ func secretEnvironment(names []string) (map[string]string, error) {
 		}
 
 		if environment[name] != "" {
-			return nil, fmt.Errorf("configure %s or %s_FILE, not both", name, name)
+			return nil, validationError(
+				fmt.Sprintf("configure %s or %s_FILE, not both", name, name),
+			)
 		}
 
 		if path == "" {
-			return nil, fmt.Errorf("%s_FILE requires a file path", name)
+			return nil, validationError(name + "_FILE requires a file path")
 		}
 
 		contents, err := os.ReadFile(path)
@@ -53,7 +56,7 @@ func secretEnvironment(names []string) (map[string]string, error) {
 
 		value := strings.TrimRight(string(contents), "\r\n")
 		if strings.TrimSpace(value) == "" {
-			return nil, fmt.Errorf("%s_FILE contains an empty secret", name)
+			return nil, validationError(name + "_FILE contains an empty secret")
 		}
 
 		environment[name] = value

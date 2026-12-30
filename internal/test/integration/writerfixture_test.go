@@ -41,8 +41,8 @@ func storeWriterParentEdge(record *node.Node) []*node.Relationship {
 	}
 }
 
-func storeWriterView(record *node.Node) *node.NodeView {
-	return &node.NodeView{
+func storeWriterView(record *node.Node) *node.View {
+	return &node.View{
 		ID:        record.ID,
 		OrgID:     record.OrgID,
 		NodeType:  record.NodeType,

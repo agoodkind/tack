@@ -9,7 +9,7 @@ import (
 )
 
 func TestListToolDescribesProjectScopedQueue(t *testing.T) {
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey: "project",
 		Slug:    "project",
 		Reference: node.ReferenceConfig{
@@ -17,7 +17,7 @@ func TestListToolDescribesProjectScopedQueue(t *testing.T) {
 			Property: "identifier",
 		},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey: "issue",
 		Slug:    "issue",
 		Reference: node.ReferenceConfig{
@@ -27,7 +27,7 @@ func TestListToolDescribesProjectScopedQueue(t *testing.T) {
 	}
 	resolver := &Resolver{
 		entryPointSlug: "workspace",
-		typeIndex:      map[string]*node.NodeType{"project": projectType, "issue": issueType},
+		typeIndex:      map[string]*node.Type{"project": projectType, "issue": issueType},
 	}
 	tool := listTool(
 		issueType,

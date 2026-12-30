@@ -216,7 +216,7 @@ func createStrictOtherOrg(t *testing.T, env *integration.TestEnv) uuid.UUID {
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        orgID,
 		OrgID:     orgID,
 		NodeType:  "org",

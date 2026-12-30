@@ -126,7 +126,7 @@ func requireNodeTypeChange(
 
 // storedNodeType returns the test organization's stored node type for
 // typeKey.
-func storedNodeType(t *testing.T, env *integration.TestEnv, typeKey string) *node.NodeType {
+func storedNodeType(t *testing.T, env *integration.TestEnv, typeKey string) *node.Type {
 	t.Helper()
 	types, err := env.Stores.NodeTypes.List(env.Ctx, env.OrgID)
 	if err != nil {

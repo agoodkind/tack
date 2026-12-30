@@ -24,7 +24,7 @@ func (c *OrgScopeCompiler) entryPoint(
 			ctx,
 			resourceID,
 			"resolve entry point",
-			fmt.Errorf("search policy dependencies are unavailable"),
+			errSearchPolicyDependenciesAreUnavailable,
 		)
 	}
 
@@ -49,12 +49,16 @@ type compilerHierarchy struct {
 
 // Ancestors reads each node's view, its node type, and, below an entry
 // point, its child_of targets in bounded pages.
+//
+// A parent chain can include several levels.
+//
+//	issue -> project -> workspace
 func (h compilerHierarchy) Ancestors(
 	ctx context.Context,
 	nodes []OrgNode,
 ) (map[OrgNode]AncestorState, error) {
 	states := make(map[OrgNode]AncestorState, len(nodes))
-	kinds := map[string]*node.NodeType{}
+	kinds := map[string]*node.Type{}
 
 	for _, key := range nodes {
 		view, err := h.compiler.reader.Get(ctx, key.NodeID)
@@ -75,6 +79,7 @@ func (h compilerHierarchy) Ancestors(
 				Type:     nil,
 				ChildOfs: nil,
 			}
+
 			continue
 		}
 
@@ -86,6 +91,7 @@ func (h compilerHierarchy) Ancestors(
 				Type:     nil,
 				ChildOfs: nil,
 			}
+
 			continue
 		}
 

@@ -162,13 +162,7 @@ func refuseHierarchyChild(
 		}
 	}
 
-	sources, err := readHierarchyNodes(
-		ctx,
-		tr,
-		plan.OrgID,
-		sourceIDs,
-		make(map[string]*node.NodeType),
-	)
+	sources, err := readHierarchyNodes(ctx, tr, plan.OrgID, sourceIDs, make(map[string]*node.Type))
 	if err != nil {
 		return err
 	}

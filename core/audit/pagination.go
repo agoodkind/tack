@@ -3,7 +3,6 @@ package audit
 import (
 	"context"
 	"encoding/base64"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strconv"
@@ -30,6 +29,10 @@ type Page struct {
 
 // MarshalQueryCursor encodes the (event_time, seq) resume position in the
 // shared paging cursor format.
+//
+// The time and sequence identify the position together.
+//
+//	event_time, seq
 func MarshalQueryCursor(eventTime time.Time, seq int64) string {
 	raw := eventTime.UTC().Format(time.RFC3339Nano) + queryCursorSeparator + strconv.FormatInt(
 		seq,
@@ -39,8 +42,13 @@ func MarshalQueryCursor(eventTime time.Time, seq int64) string {
 	return base64.RawURLEncoding.EncodeToString([]byte(raw))
 }
 
-// UnmarshalQueryCursor decodes MarshalQueryCursor output and logs the specific
-// encoding, shape, time, or sequence error before returning a rejection.
+// UnmarshalQueryCursor decodes MarshalQueryCursor output and logs the
+// specific encoding, shape, time, or sequence error before returning a
+// rejection.
+//
+// The caller resumes from the decoded pair.
+//
+//	event_time, seq
 func UnmarshalQueryCursor(ctx context.Context, cursor string) (time.Time, int64, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {
@@ -58,7 +66,7 @@ func UnmarshalQueryCursor(ctx context.Context, cursor string) (time.Time, int64,
 	if !ok {
 		slog.WarnContext(ctx, "audit.query_cursor.invalid", slog.String("part", "shape"))
 
-		return time.Time{}, 0, errors.New("cursor is not a next_cursor from a previous page")
+		return time.Time{}, 0, errCursorIsNotANextCursorFromAPreviousPage
 	}
 
 	beforeTime, err := time.Parse(time.RFC3339Nano, timePart)

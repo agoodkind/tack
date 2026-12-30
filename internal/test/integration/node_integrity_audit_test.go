@@ -133,7 +133,7 @@ func auditedIssueArguments(harness *integration.MCPHarness) datagen.ToolArgument
 // /props/<key> pointer for every property of the created node view. It also
 // requires that list to include /props/description. It checks that After
 // contains the created name and description.
-func requireCreateDelta(t *testing.T, row audit.Row, created *node.NodeView) {
+func requireCreateDelta(t *testing.T, row audit.Row, created *node.View) {
 	t.Helper()
 	if row.Delta == nil || len(row.Delta.Before) != 0 {
 		t.Fatalf("create delta = %+v, want a delta without Before", row.Delta)

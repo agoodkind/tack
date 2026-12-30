@@ -23,7 +23,8 @@ var (
 	errRevisionRequest     = errors.New("format 3 cannot store request details")
 )
 
-// RevisionEvent builds an audit event with SHA-256 digests of a record change.
+// RevisionEvent builds an audit event with SHA-256 digests of a record
+// change.
 //
 // RevisionEvent hashes the exact JSON that the writer supplies. It records
 // actor and target IDs, operation IDs, and timestamps without record values.

@@ -41,7 +41,7 @@ func writeLargestSearchNode(
 ) {
 	t.Helper()
 	now := clock.Now().UTC()
-	records := func(included string) (*node.Node, *node.NodeView, int) {
+	records := func(included string) (*node.Node, *node.View, int) {
 		props := map[string]json.RawMessage{
 			fixture.IncludedKey: mustJSON(included),
 			fixture.ExcludedKey: mustJSON(readerExcludedValue),
@@ -55,7 +55,7 @@ func writeLargestSearchNode(
 			CreatedAt: now,
 			UpdatedAt: now,
 		}
-		view := &node.NodeView{
+		view := &node.View{
 			ID:        fixture.NodeID,
 			OrgID:     fixture.OrgID,
 			NodeType:  fixture.TypeKey,

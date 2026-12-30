@@ -15,13 +15,17 @@ const bearerTokenBytes = 32
 // recognisable in a scanner's output.
 const bearerTokenPrefix = "tack_"
 
-// NewBearerToken returns a fresh random bearer value. Only its SHA-256 hash is
-// ever stored, so the caller must hand the value to the person it is issued
-// to and then forget it.
+// NewBearerToken returns a fresh random bearer value.
+//
+// Only its SHA-256 hash is ever stored, so the caller must hand the value to
+// the person it is issued to and then forget it.
+//
+//	tack_<43 base64 characters>
 func NewBearerToken() (string, error) {
 	raw := make([]byte, bearerTokenBytes)
 	if _, err := rand.Read(raw); err != nil {
 		slog.Error("auth.bearer_token_generate_failed", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("generate bearer token: %w", err)
 	}
 

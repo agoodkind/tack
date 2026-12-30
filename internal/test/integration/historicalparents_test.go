@@ -142,7 +142,7 @@ func requireMigratedParent(t *testing.T, env *integration.TestEnv, nodeID, paren
 
 	parents, err := env.Stores.Views.List(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			BySourceRelation: &node.RelationScan{NodeID: nodeID, RelationType: node.RelChildOf},
 		},

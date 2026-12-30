@@ -41,7 +41,7 @@ func TestNodeIntegrityStrictEveryWriterAdvancesTheFence(t *testing.T) {
 	label := createSchemaNode(t, env, workspace.ID, workspace.ID, "label", nil)
 	epic := createSchemaNode(t, env, project.ID, project.ID, "epic", nil)
 
-	var issue *node.NodeView
+	var issue *node.View
 	requireFenceAdvances(
 		t,
 		env,
@@ -131,7 +131,7 @@ func TestNodeIntegrityStrictEveryWriterAdvancesTheFence(t *testing.T) {
 	)
 	states, err := env.Stores.Views.List(
 		env.Ctx,
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:            env.OrgID,
 			NodeType:         "state",
 			ByTargetRelation: &node.RelationScan{NodeID: project.ID, RelationType: node.RelChildOf},

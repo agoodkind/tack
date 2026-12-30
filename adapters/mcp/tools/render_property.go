@@ -48,7 +48,7 @@ func renderPropertyDefs(defs []*node.PropertyDef) string {
 	return executeMarkdownTemplate("collection.md.tmpl", data)
 }
 
-func renderProperties(rc *renderCtx, view *node.NodeView) string {
+func renderProperties(rc *renderCtx, view *node.View) string {
 	ident := identifierFor(view, rc)
 	if ident == "" {
 		ident = view.ID.String()

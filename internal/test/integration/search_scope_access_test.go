@@ -15,7 +15,7 @@ func TestSearchScopeAccessUsesEntryPoint(t *testing.T) {
 	ctx := WithTestOperation(t, t.Context())
 
 	orgID := uuid.Must(uuid.NewV7())
-	for _, definition := range []*node.NodeType{
+	for _, definition := range []*node.Type{
 		{
 			ID:       uuid.Must(uuid.NewV7()),
 			OrgID:    orgID,
@@ -124,7 +124,7 @@ func createScopeAccessNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     orgID,
 		NodeType:  typeKey,

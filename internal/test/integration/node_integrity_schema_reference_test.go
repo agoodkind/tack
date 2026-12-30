@@ -148,13 +148,13 @@ func schemaArguments(harness *integration.MCPHarness) datagen.ToolArguments {
 func schemaStateID(
 	t *testing.T,
 	stores *fdbadapter.Stores,
-	issue *node.NodeView,
+	issue *node.View,
 	name string,
 ) uuid.UUID {
 	t.Helper()
 	states, err := stores.Views.List(
 		t.Context(),
-		node.NodeListQuery{
+		node.ListQuery{
 			OrgID:    issue.OrgID,
 			NodeType: "state",
 			ByTargetRelation: &node.RelationScan{
@@ -178,7 +178,7 @@ func schemaStateID(
 	return uuid.Nil
 }
 
-func storedStoreView(t *testing.T, stores *fdbadapter.Stores, nodeID uuid.UUID) *node.NodeView {
+func storedStoreView(t *testing.T, stores *fdbadapter.Stores, nodeID uuid.UUID) *node.View {
 	t.Helper()
 	view, err := stores.Views.Get(t.Context(), nodeID)
 	if err != nil || view == nil {

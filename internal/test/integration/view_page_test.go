@@ -20,7 +20,7 @@ func TestListPageReturnsEveryIssueOnce(t *testing.T) {
 	}
 
 	projectRaw, _ := json.Marshal(projectID.String())
-	query := node.NodeListQuery{
+	query := node.ListQuery{
 		OrgID:      env.OrgID,
 		NodeType:   "issue",
 		ByProperty: &node.PropertyMatch{PropName: "scope_id", Value: projectRaw},

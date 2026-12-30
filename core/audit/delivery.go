@@ -32,8 +32,8 @@ type NotarizerLifecycle interface {
 	Close() error
 }
 
-// ConsumerOffset is one committed row of audit.consumer_offsets. Offset is the
-// offset of the next record the consumer will project.
+// ConsumerOffset is one committed row of audit.consumer_offsets. Offset is
+// the offset of the next record the consumer will project.
 type ConsumerOffset struct {
 	Group     string
 	Topic     string

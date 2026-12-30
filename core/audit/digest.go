@@ -29,51 +29,51 @@ type RowHashInput struct {
 // Example:
 //
 //	RowHashInput{Version: 3, Seq: 1}
-func HashRowForEvent(in RowHashInput) ([]byte, error) {
+func HashRowForEvent(input RowHashInput) ([]byte, error) {
 	// Version 3 hashes the microsecond precision stored by TIMESTAMPTZ.
 	// Versions 1 and 2 hashed producer nanoseconds that the database did not
 	// store. Verification tries every lost remainder for those rows (TACK-445).
-	eventTime := in.Event.OccurredAt.UTC().Format(time.RFC3339Nano)
-	if in.Version == AuditHashVersion3 {
-		eventTime = in.Event.OccurredAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
+	eventTime := input.Event.OccurredAt.UTC().Format(time.RFC3339Nano)
+	if input.Version == AuditHashVersion3 {
+		eventTime = input.Event.OccurredAt.UTC().Truncate(time.Microsecond).Format(time.RFC3339Nano)
 	}
 
 	payload := rowHashPayloadV1{
-		OrgID:       in.Event.Context.OrgID,
-		Shard:       in.Shard,
-		Seq:         in.Seq,
-		EventID:     in.EventID,
+		OrgID:       input.Event.Context.OrgID,
+		Shard:       input.Shard,
+		Seq:         input.Seq,
+		EventID:     input.EventID,
 		EventTime:   eventTime,
-		ActorID:     in.Event.Actor.ID,
-		ActorKind:   in.Event.Actor.Type,
-		Action:      in.Event.Verb,
-		EntityKind:  in.Event.Entity.Type,
-		EntityID:    in.Event.Entity.ID,
-		PIIRef:      in.PIIRef,
-		Context:     json.RawMessage(in.ContextJSON),
-		Delta:       json.RawMessage(in.DeltaJSON),
-		Idempotency: in.Event.IdempotencyKey,
+		ActorID:     input.Event.Actor.ID,
+		ActorKind:   input.Event.Actor.Type,
+		Action:      input.Event.Verb,
+		EntityKind:  input.Event.Entity.Type,
+		EntityID:    input.Event.Entity.ID,
+		PIIRef:      input.PIIRef,
+		Context:     json.RawMessage(input.ContextJSON),
+		Delta:       json.RawMessage(input.DeltaJSON),
+		Idempotency: input.Event.IdempotencyKey,
 	}
 	payloadV2 := rowHashPayloadV2{
 		rowHashPayloadV1: payload,
-		Outcome:          in.Event.Outcome,
-		Error:            in.Event.Error,
-		Extra:            in.Event.Extra,
+		Outcome:          input.Event.Outcome,
+		Error:            input.Event.Error,
+		Extra:            input.Event.Extra,
 	}
-	switch in.Version {
+	switch input.Version {
 	case auditHashVersion1:
-		return hashRow(in.LastHash, payload)
+		return hashRow(input.LastHash, payload)
 	case auditHashVersion2:
-		return hashRow(in.LastHash, payloadV2)
+		return hashRow(input.LastHash, payloadV2)
 	case AuditHashVersion3:
 		// Hash the version to prevent relabeling a version 3 row as version 2.
 		// Their other fields and whole-microsecond timestamps can match.
 		return hashRow(
-			in.LastHash,
-			rowHashPayloadV3{rowHashPayloadV2: payloadV2, HashVersion: in.Version},
+			input.LastHash,
+			rowHashPayloadV3{rowHashPayloadV2: payloadV2, HashVersion: input.Version},
 		)
 	default:
-		return nil, fmt.Errorf("unsupported audit hash version %d", in.Version)
+		return nil, validationError(fmt.Sprintf("unsupported audit hash version %d", input.Version))
 	}
 }
 
@@ -106,6 +106,7 @@ type rowHashPayloadV1 struct {
 
 type rowHashPayloadV2 struct {
 	rowHashPayloadV1
+
 	Outcome Outcome         `json:"outcome"`
 	Error   *EventError     `json:"error"`
 	Extra   json.RawMessage `json:"extra"`
@@ -113,5 +114,6 @@ type rowHashPayloadV2 struct {
 
 type rowHashPayloadV3 struct {
 	rowHashPayloadV2
+
 	HashVersion int16 `json:"hash_version"`
 }

@@ -61,7 +61,7 @@ func putSeedlessHierarchyNode(
 		)
 	}
 
-	view := node.NodeView(*value)
+	view := node.View(*value)
 	if err := env.Stores.Nodes.CreateAtomic(
 		integration.WithTestOperation(t, t.Context()),
 		value,

@@ -3,20 +3,20 @@ package tools
 import "goodkind.io/tack/core/domain/node"
 
 func multiParentTypes() (
-	*node.NodeType,
-	*node.NodeType,
-	*node.NodeType,
-	*node.NodeType,
-	*node.NodeType,
+	*node.Type,
+	*node.Type,
+	*node.Type,
+	*node.Type,
+	*node.Type,
 ) {
-	workspaceType := &node.NodeType{
+	workspaceType := &node.Type{
 		TypeKey:   "workspace",
 		Slug:      "workspace",
 		Name:      "Workspace",
 		Features:  node.Features{node.FeatureIsEntryPoint, node.FeatureIsScope},
 		Reference: node.ReferenceConfig{Strategy: node.ReferenceDirectProperty, Property: "slug"},
 	}
-	projectType := &node.NodeType{
+	projectType := &node.Type{
 		TypeKey:      "project",
 		Slug:         "project",
 		Name:         "Project",
@@ -27,7 +27,7 @@ func multiParentTypes() (
 			Property: "identifier",
 		},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:      "issue",
 		Slug:         "issue",
 		Name:         "Issue",
@@ -38,7 +38,7 @@ func multiParentTypes() (
 		},
 		ReferenceTemplates: []node.ReferenceTemplate{sequenceTemplate()},
 	}
-	epicType := &node.NodeType{
+	epicType := &node.Type{
 		TypeKey:      "epic",
 		Slug:         "epic",
 		Name:         "Epic",
@@ -49,7 +49,7 @@ func multiParentTypes() (
 		},
 		ReferenceTemplates: []node.ReferenceTemplate{sequenceTemplate()},
 	}
-	commentType := &node.NodeType{
+	commentType := &node.Type{
 		TypeKey:      "comment",
 		Slug:         "comment",
 		PluralSlug:   "comments",

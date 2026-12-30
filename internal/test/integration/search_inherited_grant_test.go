@@ -118,7 +118,7 @@ func putChildRolloutKind(
 		t.Fatalf("cannot store property definition: %v", err)
 	}
 
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		ID:             uuid.Must(uuid.NewV7()),
 		OrgID:          orgID,
 		Name:           kind.typeKey,

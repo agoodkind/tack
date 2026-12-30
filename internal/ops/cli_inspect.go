@@ -21,8 +21,8 @@ type inspectReadResult struct {
 	Command   string                           `json:"command"`
 	NodeID    uuid.UUID                        `json:"node_id"`
 	Selection *repairSelectedNode              `json:"selection"`
-	Resolve   *node.NodeResolve                `json:"resolve"`
-	View      *node.NodeView                   `json:"view"`
+	Resolve   *node.Resolve                    `json:"resolve"`
+	View      *node.View                       `json:"view"`
 	Primary   *node.Node                       `json:"primary"`
 	Records   *fdbadapter.NodeInspectionReport `json:"records,omitempty"`
 }
@@ -30,10 +30,10 @@ type inspectReadResult struct {
 // inspectListResult is the JSON payload shared by inspect find and inspect query.
 type inspectListResult struct {
 	clispec.ResultMarker
-	Command string             `json:"command"`
-	Query   node.NodeListQuery `json:"query"`
-	Count   int                `json:"count"`
-	Views   []*node.NodeView   `json:"views"`
+	Command string         `json:"command"`
+	Query   node.ListQuery `json:"query"`
+	Count   int            `json:"count"`
+	Views   []*node.View   `json:"views"`
 }
 
 type inspectReadInput struct {
@@ -170,7 +170,7 @@ func inspectFindOp(f *cli.Factory) clispec.Operation[inspectFindInput] {
 				return fmt.Errorf("inspect find: --org must be a UUID: %w", err)
 			}
 
-			query := node.NodeListQuery{
+			query := node.ListQuery{
 				OrgID:            orgID,
 				NodeType:         in.NodeType,
 				ByProperty:       nil,
@@ -291,7 +291,7 @@ func inspectQueryOp(f *cli.Factory) clispec.Operation[inspectQueryInput] {
 				return fmt.Errorf("inspect query: --org must be a UUID: %w", err)
 			}
 
-			query := node.NodeListQuery{
+			query := node.ListQuery{
 				OrgID:            orgID,
 				NodeType:         in.NodeType,
 				ByProperty:       nil,

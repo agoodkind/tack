@@ -11,7 +11,7 @@ import (
 func seededReferenceKey(
 	t *testing.T,
 	env *TestEnv,
-	current *node.NodeView,
+	current *node.View,
 	scopeReference string,
 ) node.ReferenceKey {
 	t.Helper()
@@ -60,8 +60,8 @@ func referenceTestNode(orgID uuid.UUID) *node.Node {
 	}
 }
 
-func referenceTestView(current *node.Node) *node.NodeView {
-	return &node.NodeView{
+func referenceTestView(current *node.Node) *node.View {
+	return &node.View{
 		ID:        current.ID,
 		OrgID:     current.OrgID,
 		NodeType:  current.NodeType,

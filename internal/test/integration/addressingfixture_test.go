@@ -11,7 +11,7 @@ import (
 )
 
 // scopeIssues lists the issues with the scope_id of issue.
-func scopeIssues(t *testing.T, stores *fdbadapter.Stores, issue *node.NodeView) []*node.Node {
+func scopeIssues(t *testing.T, stores *fdbadapter.Stores, issue *node.View) []*node.Node {
 	t.Helper()
 	issues, err := stores.Nodes.ListByProperty(
 		t.Context(),
@@ -62,7 +62,7 @@ func parentMoveArguments(
 
 // storedResolve reads the NodeResolve record of nodeID and fails the test when
 // the read fails or the record does not exist.
-func storedResolve(t *testing.T, stores *fdbadapter.Stores, nodeID uuid.UUID) node.NodeResolve {
+func storedResolve(t *testing.T, stores *fdbadapter.Stores, nodeID uuid.UUID) node.Resolve {
 	t.Helper()
 	resolved, err := stores.Views.Resolve(t.Context(), nodeID)
 	if err != nil || resolved == nil {

@@ -12,7 +12,7 @@ import (
 func (c referenceMatchContext) resolveUUID(
 	ctx context.Context,
 	nodeID uuid.UUID,
-) (*node.NodeView, error) {
+) (*node.View, error) {
 	view, err := c.reader.Get(ctx, nodeID)
 	if err != nil {
 		return nil, loggedRepairError(ctx, fmt.Sprintf("get reference node %s", nodeID), err)

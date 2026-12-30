@@ -171,7 +171,7 @@ func newSearchFixtureWithManifest(
 		}
 	}
 	var reference node.ReferenceConfig
-	kind := &node.NodeType{
+	kind := &node.Type{
 		ID:                 uuid.Must(uuid.NewV7()),
 		OrgID:              workspace.OrgID,
 		Name:               fixture.typeKey,

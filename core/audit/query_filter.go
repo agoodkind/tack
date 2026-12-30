@@ -1,7 +1,6 @@
 package audit
 
 import (
-	"errors"
 	"fmt"
 	"time"
 
@@ -22,12 +21,12 @@ type QueryFilter struct {
 	Limit     int
 	// BeforeTime and BeforeSeq select rows strictly before this (event_time,
 	// seq) position in descending order. Zero BeforeTime disables the cursor.
-	BeforeTime time.Time `exhaustruct:"optional"`
-	BeforeSeq  int64     `exhaustruct:"optional"`
+	BeforeTime time.Time //exhaustruct:optional
+	BeforeSeq  int64     //exhaustruct:optional
 	// NilOrg explicitly selects historical rows under the nil org. A nil OrgID
 	// without this flag fails validation. Combining it with a non-nil OrgID also
 	// fails; the flag must not disable org isolation.
-	NilOrg bool `exhaustruct:"optional"`
+	NilOrg bool //exhaustruct:optional
 }
 
 // Validate checks the organization and time bounds of a ledger query.
@@ -39,15 +38,15 @@ type QueryFilter struct {
 //	"audit query: org_id required"
 func (f QueryFilter) Validate() error {
 	if f.NilOrg && f.OrgID != uuid.Nil {
-		return fmt.Errorf("audit query: nil_org set beside org %s", f.OrgID)
+		return validationError(fmt.Sprintf("audit query: nil_org set beside org %s", f.OrgID))
 	}
 
 	if f.OrgID == uuid.Nil && !f.NilOrg {
-		return errors.New("audit query: org_id required")
+		return errAuditQueryOrgIDRequired
 	}
 
 	if f.Oldest.IsZero() || f.Latest.IsZero() {
-		return errors.New("audit query: oldest and latest required")
+		return errAuditQueryOldestAndLatestRequired
 	}
 
 	return nil

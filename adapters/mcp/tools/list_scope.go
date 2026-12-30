@@ -5,7 +5,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func listScopeProperty(nt *node.NodeType, route scopeRoute) string {
+func listScopeProperty(nt *node.Type, route scopeRoute) string {
 	if nt.Features.Has(node.FeatureHasSequenceID) && route.hasLevels() {
 		return "scope_id"
 	}
@@ -13,7 +13,7 @@ func listScopeProperty(nt *node.NodeType, route scopeRoute) string {
 	return ""
 }
 
-func listMatch(nt *node.NodeType, route scopeRoute, target routeTarget) (string, uuid.UUID) {
+func listMatch(nt *node.Type, route scopeRoute, target routeTarget) (string, uuid.UUID) {
 	if target.hasAlternativeParent() {
 		return "", target.Parent.ID
 	}
@@ -21,7 +21,7 @@ func listMatch(nt *node.NodeType, route scopeRoute, target routeTarget) (string,
 	return listScopeProperty(nt, route), target.Scope.ID
 }
 
-func applyListScope(query *node.NodeListQuery, property string, nodeID uuid.UUID) {
+func applyListScope(query *node.ListQuery, property string, nodeID uuid.UUID) {
 	if property == "" {
 		query.ByTargetRelation = &node.RelationScan{NodeID: nodeID, RelationType: node.RelChildOf}
 

@@ -8,7 +8,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func registerWorkspaceList(s *mcpserver.MCPServer, reader node.NodeReader, resolver *Resolver) {
+func registerWorkspaceList(s *mcpserver.MCPServer, reader node.Reader, resolver *Resolver) {
 	registerTool(
 		s,
 		mcpmcp.Tool{

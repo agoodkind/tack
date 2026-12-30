@@ -26,7 +26,7 @@ type CachedTokenValidator struct {
 	// members caches the org set when inner supports ValidateWithOrgs.
 	// The following membership lookup can use this set without another
 	// ledger read (criterion 12).
-	members *CachedMembers `exhaustruct:"optional"`
+	members *CachedMembers //exhaustruct:optional
 }
 
 // TokenOrgsValidator reads a token and its user's org memberships in one
@@ -35,13 +35,11 @@ type TokenOrgsValidator interface {
 	ValidateWithOrgs(ctx context.Context, raw string) (*token.Token, []uuid.UUID, error)
 }
 
-// PrimeMembers enables membership caching when inner supports ValidateWithOrgs.
-func (c *CachedTokenValidator) PrimeMembers(members *CachedMembers) {
-	c.members = members
-}
-
-// NewCachedTokenValidator wraps inner. A lifetime of zero or less disables
-// caching.
+// NewCachedTokenValidator wraps inner.
+//
+// A lifetime of zero or less disables caching.
+//
+//	30s
 func NewCachedTokenValidator(
 	inner TokenValidator,
 	lifetime time.Duration,
@@ -58,7 +56,21 @@ func NewCachedTokenValidator(
 	}
 }
 
+// PrimeMembers enables membership caching when inner supports
+// ValidateWithOrgs.
+//
+// A successful lookup can populate the cache for a later membership check.
+//
+//	[orgA, orgB]
+func (c *CachedTokenValidator) PrimeMembers(members *CachedMembers) {
+	c.members = members
+}
+
 // Validate returns a cached record when valid and queries inner otherwise.
+//
+// A valid cache entry avoids a second repository call.
+//
+//	Repository calls: 1
 func (c *CachedTokenValidator) Validate(ctx context.Context, raw string) (*token.Token, error) {
 	now := clock.Now()
 	key := tokenCacheKey(raw)
@@ -66,6 +78,7 @@ func (c *CachedTokenValidator) Validate(ctx context.Context, raw string) (*token
 		if cached, ok := c.cache.get(key, now); ok {
 			if cached.ExpiresAt != nil && !cached.ExpiresAt.After(now) {
 				c.cache.remove(key)
+
 				return nil, domain.ErrUnauthenticated
 			}
 
@@ -88,8 +101,8 @@ func (c *CachedTokenValidator) Validate(ctx context.Context, raw string) (*token
 	return record, nil
 }
 
-// lookup queries inner for the token. It also reads the user's org set
-// when inner supports ValidateWithOrgs and members enables membership caching.
+// lookup queries inner for the token. It also reads the user's org set when
+// inner supports ValidateWithOrgs and members enables membership caching.
 func (c *CachedTokenValidator) lookup(
 	ctx context.Context,
 	raw string,
@@ -104,6 +117,7 @@ func (c *CachedTokenValidator) lookup(
 
 		if err != nil {
 			slog.ErrorContext(ctx, "auth.token_validate_failed", slog.String("err", err.Error()))
+
 			return nil, fmt.Errorf("validate token: %w", err)
 		}
 
@@ -117,6 +131,7 @@ func (c *CachedTokenValidator) lookup(
 
 	if err != nil {
 		slog.ErrorContext(ctx, "auth.token_validate_failed", slog.String("err", err.Error()))
+
 		return nil, fmt.Errorf("validate token with orgs: %w", err)
 	}
 
@@ -129,5 +144,6 @@ func (c *CachedTokenValidator) lookup(
 // identify tokens by this hash rather than storing the bearer.
 func tokenCacheKey(raw string) string {
 	sum := sha256.Sum256([]byte(raw))
+
 	return hex.EncodeToString(sum[:])
 }

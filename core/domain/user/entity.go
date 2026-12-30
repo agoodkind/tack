@@ -1,3 +1,4 @@
+// Package user defines authenticated accounts.
 package user
 
 import (
@@ -6,6 +7,7 @@ import (
 	"github.com/google/uuid"
 )
 
+// User represents an account that can join organizations.
 type User struct {
 	ID          uuid.UUID `json:"id"`
 	Email       string    `json:"email"`

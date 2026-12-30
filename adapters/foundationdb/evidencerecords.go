@@ -34,7 +34,7 @@ func readRepairNode(
 		return record, nil
 	}
 
-	var resolve node.NodeResolve
+	var resolve node.Resolve
 	if err := json.Unmarshal(resolveBytes, &resolve); err != nil {
 		return record, nodeOperationFailure(ctx, "decode resolution of node "+nodeID.String(), err)
 	}

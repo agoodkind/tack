@@ -10,13 +10,10 @@ const (
 // UserTarget returns a resource audit target for userID.
 //
 // The target uses userID as its ID and appends its string form to
-// userTargetPrefix for the URI. The other target fields are empty or
-// zero UUIDs.
+// userTargetPrefix for the URI. The other target fields are empty or zero
+// UUIDs.
 //
-// Example:
-//
-//	target := UserTarget(userID)
-//	fmt.Println(target.Kind, target.URI) // "resource tack:user/<userID>"
+//	resource tack:user/<userID>
 func UserTarget(userID uuid.UUID) Target {
 	return Target{
 		Kind:         TargetKindResource,
@@ -34,13 +31,10 @@ func UserTarget(userID uuid.UUID) Target {
 
 // TokenTarget returns a resource audit target for tokenID.
 //
-// The target uses tokenID as its ID and label as its name. Its URI
-// appends the string form of tokenID to [APIAccessURIPrefix].
+// The target uses tokenID as its ID and label as its name. Its URI appends
+// the string form of tokenID to [APIAccessURIPrefix].
 //
-// Example:
-//
-//	target := TokenTarget(tokenID, "ci")
-//	fmt.Println(target.Name, target.URI) // "ci tack:api_token/<tokenID>"
+//	ci tack:api_token/<tokenID>
 func TokenTarget(tokenID uuid.UUID, label string) Target {
 	return Target{
 		Kind:         TargetKindResource,
@@ -58,14 +52,11 @@ func TokenTarget(tokenID uuid.UUID, label string) Target {
 
 // MemberTarget returns a relationship audit target from orgID to userID.
 //
-// The target uses memberID as the membership row ID. Failure events can
-// use [uuid.Nil] for memberID when the row does not exist. The target
-// uses memberRelation as its relationship type.
+// The target uses memberID as the membership row ID. Failure events can use
+// [uuid.Nil] for memberID when the row does not exist. The target uses
+// memberRelation as its relationship type.
 //
-// Example:
-//
-//	target := MemberTarget(memberID, orgID, userID)
-//	fmt.Println(target.Kind, target.RelationType) // "relationship org_member"
+//	relationship org_member
 func MemberTarget(memberID, orgID, userID uuid.UUID) Target {
 	return Target{
 		Kind:         TargetKindRelationship,

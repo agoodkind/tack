@@ -1,5 +1,5 @@
 // Package node defines the generic node model: node values, list views,
-// resolve records, node types, and the NodeReader read path.
+// resolve records, node types, and the Reader read path.
 package node
 
 import (
@@ -12,12 +12,20 @@ import (
 )
 
 // EncodeCursor returns the opaque cursor that resumes a paged list after
-// lastID. Callers must treat the value as opaque.
+// lastID.
+//
+// Callers must treat the value as opaque.
+//
+//	"AAAAAAAAAAAAAAAAAAAAAA"
 func EncodeCursor(lastID uuid.UUID) string {
 	return base64.RawURLEncoding.EncodeToString(lastID[:])
 }
 
 // DecodeCursor returns the node ID a cursor resumes after.
+//
+// A cursor of 22 uppercase A characters decodes to the zero UUID.
+//
+//	"00000000-0000-0000-0000-000000000000"
 func DecodeCursor(cursor string) (uuid.UUID, error) {
 	raw, err := base64.RawURLEncoding.DecodeString(cursor)
 	if err != nil {

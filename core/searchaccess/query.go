@@ -17,7 +17,11 @@ import (
 var ErrAccessDenied = errors.New("search access is denied")
 
 // EntryAuthority returns the permission authority of one entry point from
-// FoundationDB. Every registered version shares the organization authority.
+// FoundationDB.
+//
+// Every registered version shares the organization authority.
+//
+//	01950000-0000-7000-8000-000000000001
 func (s *PolicySet) EntryAuthority(ctx context.Context, entryPointID uuid.UUID) (uuid.UUID, error) {
 	compiler, err := s.compiler(ctx, StableVersion, entryPointID)
 	if err != nil {
@@ -36,9 +40,13 @@ func (s *PolicySet) EntryAuthority(ctx context.Context, entryPointID uuid.UUID) 
 }
 
 // Query returns the requested version and sorted opaque caller keys for one
-// query. A new session requests the authority's active version, and a
-// continuation requests the version its session stored. The keys use the
-// same [EncodeKey] contract as indexed pages.
+// query.
+//
+// A new session requests the authority's active version, and a continuation
+// requests the version its session stored. The keys use the same [EncodeKey]
+// contract as indexed pages.
+//
+//	["a","b"]
 func (s *PolicySet) Query(ctx context.Context, request AccessRequest) (search.AccessFilter, error) {
 	compiler, err := s.compiler(ctx, request.Version, request.EntryPointID)
 	if err != nil {
@@ -83,9 +91,14 @@ type ResourceAccess struct {
 }
 
 // BatchResourceKeys compiles the current opaque keys of every resource under
-// every registered policy version. It resolves every entry point once through
-// reader with the [EntryPoints] rule that indexing uses. A failed read
-// returns an error for the whole batch.
+// every registered policy version.
+//
+// It resolves every entry point once through reader with the [EntryPoints]
+// rule that indexing uses. A failed read returns an error for the whole
+// batch.
+//
+//	resource A -> key 1
+//	resource B -> key 1
 func (s *PolicySet) BatchResourceKeys(
 	ctx context.Context,
 	reader HierarchyReader,
@@ -102,6 +115,7 @@ func (s *PolicySet) BatchResourceKeys(
 	for _, resource := range resources {
 		if defect := defects[resource]; defect != nil {
 			accesses[resource] = ResourceAccess{Keys: nil, Defect: defect}
+
 			continue
 		}
 

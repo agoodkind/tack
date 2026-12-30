@@ -54,7 +54,7 @@ func requireReportComment(
 	env *integration.TestEnv,
 	entry ops.NodeIntegrityEntry,
 	report string,
-) *node.NodeView {
+) *node.View {
 	t.Helper()
 	comments := commentsUnder(t, env, entry.NodeID)
 	if len(comments) != 1 {

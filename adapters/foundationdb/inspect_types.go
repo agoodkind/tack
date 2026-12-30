@@ -17,7 +17,7 @@ type InspectStore struct {
 // NodeInspectionReport is the raw, family-oriented snapshot for one node UUID.
 type NodeInspectionReport struct {
 	NodeID                  uuid.UUID                       `json:"node_id"`
-	Resolve                 *node.NodeResolve               `json:"resolve,omitempty"`
+	Resolve                 *node.Resolve                   `json:"resolve,omitempty"`
 	NodeInstances           []InspectNodeInstance           `json:"node_instances,omitempty"`
 	NodeViews               []InspectNodeView               `json:"node_views,omitempty"`
 	PropertyIndexRows       []InspectPropertyIndexRow       `json:"property_index_rows,omitempty"`
@@ -35,10 +35,10 @@ type InspectNodeInstance struct {
 
 // InspectNodeView is one node_view row that matched the inspected UUID.
 type InspectNodeView struct {
-	OrgID    uuid.UUID      `json:"org_id"`
-	NodeType string         `json:"node_type"`
-	NodeID   uuid.UUID      `json:"node_id"`
-	Value    *node.NodeView `json:"value,omitempty"`
+	OrgID    uuid.UUID  `json:"org_id"`
+	NodeType string     `json:"node_type"`
+	NodeID   uuid.UUID  `json:"node_id"`
+	Value    *node.View `json:"value,omitempty"`
 }
 
 // InspectPropertyIndexRow is one node_by_property row that matched the UUID.

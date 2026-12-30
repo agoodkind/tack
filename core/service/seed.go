@@ -38,18 +38,27 @@ type Seeder struct {
 	nodeTypes    node.TypeRepository
 }
 
+// NewSeeder connects the default definitions to the organization stores.
+//
+// The seeder writes property definitions before node types.
+//
+//	property definitions -> node types
 func NewSeeder(propertyDefs node.PropertyDefRepository, nodeTypes node.TypeRepository) *Seeder {
 	return &Seeder{propertyDefs: propertyDefs, nodeTypes: nodeTypes}
 }
 
 // SeedOrg writes the default NodeTypes and PropertyDefs for an org.
+//
 // Run SeedOrg on org creation and after changes to either set of defaults.
+//
+//	Effect: A later seed updates the existing records.
 func (s *Seeder) SeedOrg(ctx context.Context, orgID uuid.UUID) error {
 	log := telemetry.L(ctx)
 
 	nodeTypes, propertyDefs, err := defaultOrgDefinitions(orgID)
 	if err != nil {
 		log.ErrorContext(ctx, "seed.property_def_undeclared", slog.String("err", err.Error()))
+
 		return fmt.Errorf("seed org %s: %w", orgID, err)
 	}
 
@@ -66,16 +75,16 @@ func (s *Seeder) SeedOrg(ctx context.Context, orgID uuid.UUID) error {
 		}
 	}
 
-	for _, nt := range nodeTypes {
-		if err := s.nodeTypes.Set(ctx, nt); err != nil {
+	for _, nodeType := range nodeTypes {
+		if err := s.nodeTypes.Set(ctx, nodeType); err != nil {
 			log.ErrorContext(
 				ctx,
 				"seed.node_type_failed",
-				slog.String("type_key", nt.TypeKey),
+				slog.String("type_key", nodeType.TypeKey),
 				slog.String("err", err.Error()),
 			)
 
-			return fmt.Errorf("seed node type %q: %w", nt.TypeKey, err)
+			return fmt.Errorf("seed node type %q: %w", nodeType.TypeKey, err)
 		}
 	}
 
@@ -85,7 +94,7 @@ func (s *Seeder) SeedOrg(ctx context.Context, orgID uuid.UUID) error {
 // defaultOrgDefinitions returns the sample records Seeder writes for an org.
 // It is unexported because the sample data changes freely, and no other
 // package may pin its contents (TACK-512).
-func defaultOrgDefinitions(orgID uuid.UUID) ([]*node.NodeType, []*node.PropertyDef, error) {
+func defaultOrgDefinitions(orgID uuid.UUID) ([]*node.Type, []*node.PropertyDef, error) {
 	propertyDefs, err := defaultPropertyDefs(orgID)
 	if err != nil {
 		return nil, nil, err

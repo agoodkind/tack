@@ -156,7 +156,7 @@ func indexMetadataRecord(
 		return definitionContribution(ctx, &definition)
 	}
 
-	var kind node.NodeType
+	var kind node.Type
 	if err := json.Unmarshal(encoded, &kind); err != nil {
 		return nil, searchReadFailure(ctx, "decode node type", err)
 	}

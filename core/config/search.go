@@ -17,7 +17,12 @@ type SearchTopology struct {
 	Replicas      int `env:"OPENSEARCH_REPLICAS,required"`
 }
 
-// LoadSearchTopology reads the topology used by search provision and verify.
+// LoadSearchTopology reads the topology used by search provision and
+// verify.
+//
+// A topology includes both primary and routing shard counts.
+//
+//	SearchTopology{Primaries: 1, RoutingShards: 4, Replicas: 1}
 func LoadSearchTopology(ctx context.Context) (SearchTopology, error) {
 	var topology SearchTopology
 	if err := env.Parse(&topology); err != nil {
@@ -32,11 +37,13 @@ func LoadSearchTopology(ctx context.Context) (SearchTopology, error) {
 	}
 
 	if topology.Primaries <= 0 || topology.RoutingShards <= 0 || topology.Replicas < 0 {
-		wrapped := fmt.Errorf(
-			"invalid search topology: primaries=%d routing_shards=%d replicas=%d",
-			topology.Primaries,
-			topology.RoutingShards,
-			topology.Replicas,
+		wrapped := validationError(
+			fmt.Sprintf(
+				"invalid search topology: primaries=%d routing_shards=%d replicas=%d",
+				topology.Primaries,
+				topology.RoutingShards,
+				topology.Replicas,
+			),
 		)
 		telemetry.L(ctx).ErrorContext(
 			ctx,
@@ -48,10 +55,12 @@ func LoadSearchTopology(ctx context.Context) (SearchTopology, error) {
 	}
 
 	if topology.RoutingShards%topology.Primaries != 0 {
-		wrapped := fmt.Errorf(
-			"search routing shards %d must be divisible by primaries %d",
-			topology.RoutingShards,
-			topology.Primaries,
+		wrapped := validationError(
+			fmt.Sprintf(
+				"search routing shards %d must be divisible by primaries %d",
+				topology.RoutingShards,
+				topology.Primaries,
+			),
 		)
 		telemetry.L(ctx).ErrorContext(
 			ctx,
@@ -65,7 +74,12 @@ func LoadSearchTopology(ctx context.Context) (SearchTopology, error) {
 	return topology, nil
 }
 
-// LoadSearchCA reads the trusted certificate bundle from its configured path.
+// LoadSearchCA reads the trusted certificate bundle from its configured
+// path.
+//
+// The result preserves the file contents, including the certificate header.
+//
+//	-----BEGIN CERTIFICATE-----
 func LoadSearchCA(ctx context.Context, path string) (string, error) {
 	certificate, err := os.ReadFile(path)
 	if err != nil {

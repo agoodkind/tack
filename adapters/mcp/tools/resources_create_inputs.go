@@ -17,7 +17,7 @@ type createInputParam struct {
 	Example string
 }
 
-func createInputRows(resolver *Resolver, nodeTypes []*node.NodeType) []createInputTemplateRow {
+func createInputRows(resolver *Resolver, nodeTypes []*node.Type) []createInputTemplateRow {
 	var rows []createInputTemplateRow
 
 	for _, nodeType := range nodeTypes {

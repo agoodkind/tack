@@ -22,7 +22,7 @@ func readStrictSchema(
 	record *node.Node,
 ) (*node.Schema, node.ResultGraph, error) {
 	graph := node.ResultGraph{OrgID: record.OrgID, ChildOf: nil, Targets: nil}
-	kinds := make(map[string]*node.NodeType)
+	kinds := make(map[string]*node.Type)
 	kind, err := cachedNodeTypeByKey(ctx, tr, record.OrgID, record.NodeType, kinds)
 	if err != nil || kind == nil {
 		return nil, graph, err
@@ -40,7 +40,7 @@ func readStrictSchema(
 
 	schema := &node.Schema{
 		OrgID:       record.OrgID,
-		Types:       map[string]*node.NodeType{kind.TypeKey: kind},
+		Types:       map[string]*node.Type{kind.TypeKey: kind},
 		Definitions: definitions,
 	}
 	graph, err = readStrictGraph(ctx, tr, definitions, record)
@@ -157,7 +157,7 @@ func readResultTarget(
 		return absent, nil
 	}
 
-	var resolve node.NodeResolve
+	var resolve node.Resolve
 	if err := json.Unmarshal(encoded, &resolve); err != nil {
 		return absent, searchReadFailure(
 			ctx,

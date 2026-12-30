@@ -54,7 +54,7 @@ func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 	earlierName := opaqueName("a")
 	typeKey := opaqueName("n")
 	childName := "Refused state"
-	parentType := &node.NodeType{
+	parentType := &node.Type{
 		ID:         uuid.Must(uuid.NewV7()),
 		OrgID:      env.OrgID,
 		Name:       typeKey,
@@ -85,7 +85,7 @@ func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        parent.ID,
 		OrgID:     env.OrgID,
 		NodeType:  typeKey,

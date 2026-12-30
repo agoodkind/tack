@@ -15,8 +15,8 @@ const (
 
 // ModelDeployment is the deployment state of the model that the serving
 // index maps. ActiveTasks counts the DEPLOY_MODEL tasks of the model in
-// CREATED or RUNNING.
-// A task counts as active only within the deploy-task wait bound after its latest update.
+// CREATED or RUNNING. A task counts as active only within the deploy-task
+// wait bound after its latest update.
 type ModelDeployment struct {
 	ModelID     string
 	State       string
@@ -26,8 +26,13 @@ type ModelDeployment struct {
 
 // Stuck reports whether ML Commons left the model PARTIALLY_DEPLOYED or
 // DEPLOY_FAILED with no deploy task in CREATED or RUNNING.
+//
+// A fully deployed model does not need repair.
+//
+//	false
 func (d ModelDeployment) Stuck() bool {
 	failed := d.State == ModelStatePartiallyDeployed || d.State == ModelStateDeployFailed
+
 	return failed && d.ActiveTasks == 0
 }
 
@@ -75,8 +80,8 @@ type ModelRepairEngine interface {
 // ModelRepairStore persists the one repair record. ClaimModelRepair counts
 // one attempt. ReleaseModelRepair restores the record that a claim replaced
 // when no other claim followed it. UncountModelRepair removes the attempt of
-// an interrupted claim and keeps its claim time. It reports false and changes
-// nothing when the stored record differs from the claim's record.
+// an interrupted claim and keeps its claim time. It reports false and
+// changes nothing when the stored record differs from the claim's record.
 // ResetModelRepair deletes the record and returns it.
 type ModelRepairStore interface {
 	ClaimModelRepair(ctx context.Context, request ModelRepairRequest) (ModelRepairClaim, error)

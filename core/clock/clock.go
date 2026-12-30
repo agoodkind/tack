@@ -20,10 +20,18 @@ type Clock interface {
 type Wall struct{}
 
 // Now returns the current wall time.
+//
+// Wall reads the system clock even when tests replace the active clock.
+//
+//	2026-03-01T12:00:00Z
 func (Wall) Now() time.Time { return time.Now() }
 
-// Since returns the duration elapsed since t, computed against the
-// current wall time.
+// Since returns the duration elapsed since t, computed against the current
+// wall time.
+//
+// A timestamp two seconds in the past gives a positive duration.
+//
+//	2s
 func (Wall) Since(t time.Time) time.Duration { return time.Since(t) }
 
 // current is the process-wide clock backing the package-level [Now]
@@ -31,7 +39,15 @@ func (Wall) Since(t time.Time) time.Duration { return time.Since(t) }
 var current Clock = Wall{}
 
 // Now returns the current wall time from the active clock.
+//
+// A fixed clock returns its configured instant.
+//
+//	2026-03-01T12:00:00Z
 func Now() time.Time { return current.Now() }
 
 // Since returns the duration elapsed since t against the active clock.
+//
+// A clock three seconds ahead of the start gives this duration.
+//
+//	3s
 func Since(t time.Time) time.Duration { return current.Since(t) }

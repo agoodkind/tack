@@ -27,7 +27,7 @@ func (s *NodeDeleteStore) moveChild(
 	transaction fdb.Transaction,
 	job *node.SubtreeDeleteJob,
 	child hierarchyNode,
-	kinds map[string]*node.NodeType,
+	kinds map[string]*node.Type,
 	changes *mutationAudit,
 ) (bool, error) {
 	if job.RootParentID == uuid.Nil {

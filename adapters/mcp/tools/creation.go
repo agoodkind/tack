@@ -11,7 +11,7 @@ import (
 )
 
 func createHandler(
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	route scopeRoute,
 	binding NodeTypeBinding,
 ) mcpserver.ToolHandlerFunc {

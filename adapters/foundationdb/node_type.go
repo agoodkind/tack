@@ -31,7 +31,7 @@ func NewNodeTypeStore(db fdb.Database, source clock.Clock) *NodeTypeStore {
 // work is enabled and the type key, features, or hierarchy declaration
 // changed, Set also requests an access rescan. If the stored record changes, the
 // transaction also writes its change event.
-func (s *NodeTypeStore) Set(ctx context.Context, nt *node.NodeType) (err error) {
+func (s *NodeTypeStore) Set(ctx context.Context, nt *node.Type) (err error) {
 	defer telemetry.FDBOp(ctx, "store.node_type.set")(&err)
 	b, err := json.Marshal(nt)
 	if err != nil {
@@ -93,125 +93,60 @@ func (s *NodeTypeStore) Get(
 	ctx context.Context,
 	orgID uuid.UUID,
 	typeID uuid.UUID,
-) (out *node.NodeType, err error) {
-	defer telemetry.FDBOp(ctx, "store.node_type.get")(&err)
-	var encoded []byte
-	err = runNodeReadTransaction(
+) (*node.Type, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node_type.get")(&operationErr)
+	out, operationErr := getMetadata[node.Type](
 		ctx,
 		s.db,
-		"get node type "+typeID.String(),
-		func(tr fdb.Transaction) error {
-			var readErr error
-			encoded, readErr = tr.Get(fdb.Key(nodeTypeDefKey(orgID, typeID))).Get()
-			if readErr != nil {
-				return searchReadFailure(ctx, "read node type "+typeID.String(), readErr)
-			}
-
-			return nil
-		},
+		nodeTypeDefKey(orgID, typeID),
+		"node type "+typeID.String(),
 	)
-	if err != nil || len(encoded) == 0 {
-		return nil, err
-	}
 
-	var nt node.NodeType
-	if err := json.Unmarshal(encoded, &nt); err != nil {
-		return nil, nodeOperationFailure(ctx, "unmarshal node type "+typeID.String(), err)
-	}
-
-	return &nt, nil
+	return out, operationErr
 }
 
 func (s *NodeTypeStore) List(
 	ctx context.Context,
 	orgID uuid.UUID,
-) (types []*node.NodeType, err error) {
-	defer telemetry.FDBOp(ctx, "store.node_type.list")(&err)
-	pr, err := fdb.PrefixRange(nodeTypeDefPrefix(orgID))
-	if err != nil {
-		return nil, nodeOperationFailure(ctx, "create the node type range", err)
-	}
+) ([]*node.Type, error) {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node_type.list")(&operationErr)
+	types, operationErr := listMetadata[node.Type](ctx, s.db, nodeTypeDefPrefix(orgID), "node type")
 
-	var kvs []fdb.KeyValue
-	err = runNodeReadTransaction(
-		ctx,
-		s.db,
-		"list node types",
-		func(tr fdb.Transaction) error {
-			var readErr error
-			kvs, readErr = tr.GetRange(pr, fdb.RangeOptions{}).GetSliceWithError()
-			if readErr != nil {
-				return searchReadFailure(ctx, "read node types", readErr)
-			}
-
-			return nil
-		},
-	)
-	if err != nil {
-		return nil, err
-	}
-
-	types = make([]*node.NodeType, 0, len(kvs))
-	for _, kv := range kvs {
-		var nt node.NodeType
-		if err := json.Unmarshal(kv.Value, &nt); err != nil {
-			return nil, nodeOperationFailure(ctx, "unmarshal node type", err)
-		}
-
-		types = append(types, &nt)
-	}
-
-	return types, nil
+	return types, operationErr
 }
 
 // Delete removes one node type record and its type-key index entry. If the record exists,
 // the same transaction writes a change event for the deletion.
-func (s *NodeTypeStore) Delete(ctx context.Context, orgID, typeID uuid.UUID) (err error) {
-	defer telemetry.FDBOp(ctx, "store.node_type.delete")(&err)
-	changes, err := beginMutationAudit(ctx, orgID)
-	if err != nil {
-		return err
-	}
+func (s *NodeTypeStore) Delete(ctx context.Context, orgID, typeID uuid.UUID) error {
+	var operationErr error
+	defer telemetry.FDBOp(ctx, "store.node_type.delete")(&operationErr)
+	operationErr = s.delete(ctx, orgID, typeID)
 
-	err = runNodeMutation(
+	return operationErr
+}
+
+func (s *NodeTypeStore) delete(ctx context.Context, orgID, typeID uuid.UUID) error {
+	return deleteMetadata(
 		ctx,
 		s.db,
-		"delete node type "+typeID.String(),
-		func(tr fdb.Transaction) error {
-			changes.startAttempt()
-			key := nodeTypeDefKey(orgID, typeID)
-			previous, readErr := tr.Get(fdb.Key(key)).Get()
-			if readErr != nil {
-				return searchReadFailure(ctx, "read node type "+typeID.String(), readErr)
-			}
-
-			if err := updateNodeTypeIndex(
+		orgID,
+		typeID,
+		"node type",
+		nodeTypeDefKey(orgID, typeID),
+		func(transaction fdb.Transaction, previous []byte) error {
+			return updateNodeTypeIndex(
 				ctx,
-				tr,
+				transaction,
 				s.clock.Now(),
 				s.searchWork,
 				orgID,
 				typeID,
 				previous,
 				nil,
-			); err != nil {
-				return err
-			}
-
-			tr.Clear(fdb.Key(key))
-			target, err := storedNodeTypeTarget(ctx, typeID, previous)
-			if err != nil {
-				return err
-			}
-
-			return recordMetadataChange(ctx, tr, changes, target, previous, nil)
+			)
 		},
+		storedNodeTypeTarget,
 	)
-	if err != nil {
-		return err
-	}
-
-	changes.finish(ctx)
-
-	return nil
 }

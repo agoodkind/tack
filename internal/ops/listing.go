@@ -14,7 +14,7 @@ func scopeRepairViews(
 	env *Env,
 	orgID uuid.UUID,
 	typeKey string,
-) ([]*node.NodeView, error) {
+) ([]*node.View, error) {
 	views, err := env.Stores.Views.List(ctx, scopeRepairQuery(orgID, typeKey))
 	if err != nil {
 		wrapped := fmt.Errorf(

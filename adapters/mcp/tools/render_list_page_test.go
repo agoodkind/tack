@@ -13,13 +13,13 @@ import (
 
 var renderedCursorPattern = regexp.MustCompile("Next cursor: `([^`]+)`")
 
-func longNameViews(count int, nameBytes int) []*node.NodeView {
-	views := make([]*node.NodeView, 0, count)
+func longNameViews(count int, nameBytes int) []*node.View {
+	views := make([]*node.View, 0, count)
 	for i := 0; i < count; i++ {
 		prefix := fmt.Sprintf("long comment %03d ", i)
 		views = append(
 			views,
-			&node.NodeView{
+			&node.View{
 				ID:       uuid.Must(uuid.NewV7()),
 				NodeType: "comment",
 				Name:     prefix + strings.Repeat("x", nameBytes-len(prefix)),

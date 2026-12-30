@@ -31,7 +31,7 @@ func updateScopeID(
 func (s *NodeService) referenceKeysFor(
 	ctx context.Context,
 	orgID uuid.UUID,
-	nodeType *node.NodeType,
+	nodeType *node.Type,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
 ) ([]node.ReferenceKey, error) {

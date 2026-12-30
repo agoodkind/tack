@@ -13,8 +13,8 @@ import (
 
 func TestNormalizeCreatePropsRejectsUnknownProperty(t *testing.T) {
 	orgID := uuid.New()
-	issueType := &node.NodeType{TypeKey: "issue", Slug: "issue"}
-	resolver := &Resolver{typeIndex: map[string]*node.NodeType{"issue": issueType}}
+	issueType := &node.Type{TypeKey: "issue", Slug: "issue"}
+	resolver := &Resolver{typeIndex: map[string]*node.Type{"issue": issueType}}
 	_, _, _, err := normalizeCreateProps(
 		context.Background(),
 		NodeTypeBinding{
@@ -35,13 +35,13 @@ func TestNormalizeCreatePropsRejectsUnknownProperty(t *testing.T) {
 
 func TestNormalizeCreatePropsRejectsAliasAndCanonicalTogether(t *testing.T) {
 	orgID := uuid.New()
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:  "issue",
 		Slug:     "issue",
 		Features: node.Features{node.FeatureHasWorkflowStates},
 	}
 	resolver := &Resolver{
-		typeIndex: map[string]*node.NodeType{
+		typeIndex: map[string]*node.Type{
 			"issue": issueType,
 			"state": {
 				TypeKey: "state",

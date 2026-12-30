@@ -21,7 +21,7 @@ func mustRawString(value string) json.RawMessage {
 func normalizeCreateProps(
 	ctx context.Context,
 	b NodeTypeBinding,
-	nt *node.NodeType,
+	nt *node.Type,
 	orgID uuid.UUID,
 	scopeID uuid.UUID,
 	props map[string]json.RawMessage,
@@ -43,7 +43,7 @@ func normalizeCreateProps(
 			ctx context.Context,
 			orgID uuid.UUID,
 			scopeID uuid.UUID,
-			targetType *node.NodeType,
+			targetType *node.Type,
 			ref string,
 		) (uuid.UUID, error) {
 			return resolveReferenceProp(ctx, b.Resolver, orgID, scopeID, targetType, ref)
@@ -65,8 +65,8 @@ func normalizeCreateProps(
 func normalizeUpdateProps(
 	ctx context.Context,
 	b NodeTypeBinding,
-	nt *node.NodeType,
-	existing *node.NodeView,
+	nt *node.Type,
+	existing *node.View,
 	props map[string]json.RawMessage,
 ) (map[string]json.RawMessage, []*node.PropertyDef, error) {
 	if existing == nil {
@@ -102,7 +102,7 @@ func normalizeUpdateProps(
 			ctx context.Context,
 			orgID uuid.UUID,
 			scopeID uuid.UUID,
-			targetType *node.NodeType,
+			targetType *node.Type,
 			ref string,
 		) (uuid.UUID, error) {
 			return resolveReferenceProp(ctx, b.Resolver, orgID, scopeID, targetType, ref)
@@ -120,7 +120,7 @@ func normalizeUpdateProps(
 }
 
 // loggedNormalizeError logs a refused property command and wraps its cause.
-func loggedNormalizeError(ctx context.Context, nt *node.NodeType, command string, err error) error {
+func loggedNormalizeError(ctx context.Context, nt *node.Type, command string, err error) error {
 	slog.WarnContext(
 		ctx,
 		"node.props_refused",

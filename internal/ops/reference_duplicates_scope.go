@@ -17,8 +17,8 @@ func scopeReferencesForView(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	typeIndex map[string]*node.NodeType,
-	view *node.NodeView,
+	typeIndex map[string]*node.Type,
+	view *node.View,
 	cache map[uuid.UUID]map[string]string,
 ) (map[string]string, error) {
 	startID := rawUUIDProp(view.Props, "scope_id")
@@ -96,8 +96,8 @@ func scopeReferencesForView(
 
 func addAncestorReferences(
 	references map[string]string,
-	ancestorType *node.NodeType,
-	ancestor *node.NodeView,
+	ancestorType *node.Type,
+	ancestor *node.View,
 ) {
 	if ancestorType == nil {
 		return

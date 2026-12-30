@@ -10,7 +10,8 @@ import (
 	"github.com/google/uuid"
 )
 
-// ErrContentChanged reports that a continuation no longer matches its source revision.
+// ErrContentChanged reports that a continuation no longer matches its source
+// revision.
 var ErrContentChanged = errors.New("search content changed")
 
 // SearchAccess contains opaque values used to filter indexed pages.
@@ -20,7 +21,8 @@ type SearchAccess struct {
 	Generation int64    `json:"generation"`
 }
 
-// ContentPage is one bounded page of searchable text from a committed revision.
+// ContentPage is one bounded page of searchable text from a committed
+// revision.
 type ContentPage struct {
 	NodeID            uuid.UUID
 	NodeType          string
@@ -35,7 +37,7 @@ type ContentPage struct {
 	Done              bool
 	// Diagnostics contains the complete diagnostic set for the revision.
 	// Every page of the revision repeats this set.
-	Diagnostics []PropertyDiagnostic `exhaustruct:"optional"`
+	Diagnostics []PropertyDiagnostic //exhaustruct:optional
 }
 
 // invalidValueError reports a value that its text rule cannot render. The

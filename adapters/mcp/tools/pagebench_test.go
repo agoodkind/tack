@@ -17,7 +17,7 @@ func BenchmarkRenderSearchPage25(b *testing.B) {
 	stateID := uuid.Must(uuid.NewV7())
 	now := time.Date(2026, time.December, 29, 12, 0, 0, 0, time.UTC)
 
-	views := map[uuid.UUID]*node.NodeView{
+	views := map[uuid.UUID]*node.View{
 		projectID: {
 			ID:        projectID,
 			OrgID:     orgID,
@@ -43,7 +43,7 @@ func BenchmarkRenderSearchPage25(b *testing.B) {
 	for i := range 25 {
 		id := uuid.Must(uuid.NewV7())
 		name := fmt.Sprintf("Benchmark search issue %d", i)
-		views[id] = &node.NodeView{
+		views[id] = &node.View{
 			ID:       id,
 			OrgID:    orgID,
 			NodeType: "issue",

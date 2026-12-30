@@ -59,7 +59,7 @@ func setupBenchFixture(b *testing.B) *benchFixture {
 			CreatedAt: now,
 			UpdatedAt: now,
 		}
-		view := &node.NodeView{
+		view := &node.View{
 			ID:        id,
 			OrgID:     orgID,
 			NodeType:  "issue",
@@ -143,7 +143,7 @@ func BenchmarkFDBViewListPage25(b *testing.B) {
 	fx := setupBenchFixture(b)
 	ctx := b.Context()
 	scopeRaw, _ := json.Marshal(fx.projectID.String())
-	query := node.NodeListQuery{
+	query := node.ListQuery{
 		OrgID:      fx.orgID,
 		NodeType:   "issue",
 		ByProperty: &node.PropertyMatch{PropName: "scope_id", Value: scopeRaw},

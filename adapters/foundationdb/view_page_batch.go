@@ -25,7 +25,7 @@ type pageBatch struct {
 // retry loop spelled out, over a read transaction.
 func (s *ViewStore) readPageBatch(
 	ctx context.Context,
-	q node.NodeListQuery,
+	q node.ListQuery,
 	keyRange fdb.SelectorRange,
 ) ([]pageEntry, fdb.Key, error) {
 	transaction, transactionErr := s.db.CreateTransaction()
@@ -70,7 +70,7 @@ func (s *ViewStore) readPageBatch(
 func readPageBatchOnce(
 	ctx context.Context,
 	tr fdb.ReadTransaction,
-	q node.NodeListQuery,
+	q node.ListQuery,
 	keyRange fdb.SelectorRange,
 ) (pageBatch, error) {
 	kvs, err := tr.GetRange(keyRange, fdb.RangeOptions{Limit: pageBatchSize}).GetSliceWithError()
@@ -100,7 +100,7 @@ func readPageBatchOnce(
 func decodePageEntry(
 	ctx context.Context,
 	tr fdb.ReadTransaction,
-	q node.NodeListQuery,
+	q node.ListQuery,
 	kv fdb.KeyValue,
 ) (pageEntry, error) {
 	if q.ByProperty == nil && (q.BySourceRelation != nil || q.ByTargetRelation != nil) {
@@ -108,7 +108,7 @@ func decodePageEntry(
 	}
 
 	if q.ByProperty == nil {
-		var view node.NodeView
+		var view node.View
 		if err := json.Unmarshal(kv.Value, &view); err != nil {
 			slog.ErrorContext(
 				ctx,
@@ -142,7 +142,7 @@ func decodePageEntry(
 		return pageEntry{id: nodeID, view: nil, key: kv.Key}, nil
 	}
 
-	var view node.NodeView
+	var view node.View
 	if err := json.Unmarshal(raw, &view); err != nil {
 		slog.ErrorContext(
 			ctx,

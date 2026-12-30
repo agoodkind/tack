@@ -9,7 +9,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func (r *Resolver) referenceSearchRoots(ctx context.Context) ([]*node.NodeView, error) {
+func (r *Resolver) referenceSearchRoots(ctx context.Context) ([]*node.View, error) {
 	userID, ok := auth.UserID(ctx)
 	if !ok {
 		return nil, fmt.Errorf("unauthenticated")
@@ -18,7 +18,7 @@ func (r *Resolver) referenceSearchRoots(ctx context.Context) ([]*node.NodeView, 
 	return r.WorkspacesForUser(ctx, userID)
 }
 
-func (r *Resolver) referenceScopeLevel(nt *node.NodeType) (ScopeLevel, bool) {
+func (r *Resolver) referenceScopeLevel(nt *node.Type) (ScopeLevel, bool) {
 	chain := r.ScopeChainForType(nt)
 	if len(chain) == 0 {
 		return ScopeLevel{TypeKey: "", Slug: "", ParamName: ""}, false
@@ -48,7 +48,7 @@ func (r *Resolver) nodeBelongsToScope(
 	parent, err := readParent(
 		ctx,
 		r.reader,
-		&node.NodeView{
+		&node.View{
 			ID:        candidate.ID,
 			OrgID:     candidate.OrgID,
 			NodeType:  candidate.NodeType,
@@ -106,7 +106,7 @@ func (r *Resolver) parentChainContains(ctx context.Context, startID, wantID uuid
 func viewBelongsToScope(
 	ctx context.Context,
 	resolver *Resolver,
-	view *node.NodeView,
+	view *node.View,
 	scopeID uuid.UUID,
 ) bool {
 	if view == nil || scopeID == uuid.Nil {

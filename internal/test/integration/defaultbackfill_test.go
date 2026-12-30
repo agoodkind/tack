@@ -26,7 +26,7 @@ func TestDefaultChildrenBackfillUsesRelationships(t *testing.T) {
 		actor,
 	)
 	project := mustCreateScope(t, environment, "project", "Fan", workspace.ID, workspace.ID, actor)
-	query := node.NodeListQuery{
+	query := node.ListQuery{
 		OrgID:            environment.OrgID,
 		NodeType:         "state",
 		ByTargetRelation: &node.RelationScan{NodeID: project.ID, RelationType: node.RelChildOf},

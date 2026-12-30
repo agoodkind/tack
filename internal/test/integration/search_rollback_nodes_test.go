@@ -44,7 +44,7 @@ func putRolloutKind(t *testing.T, fixture rolloutFixture, orgID uuid.UUID) rollo
 		t.Fatalf("cannot store property definition: %v", err)
 	}
 
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		ID:             uuid.Must(uuid.NewV7()),
 		OrgID:          orgID,
 		Name:           kind.typeKey,
@@ -93,7 +93,7 @@ func rolloutEntryPoint(
 	for _, typeKey := range rolloutEntryTypes(t, fixture, workspace.OrgID) {
 		views, err := fixture.stores.Views.List(
 			rolloutContext(t),
-			node.NodeListQuery{OrgID: workspace.OrgID, NodeType: typeKey},
+			node.ListQuery{OrgID: workspace.OrgID, NodeType: typeKey},
 		)
 		if err != nil {
 			t.Fatalf("cannot list entry nodes for type %s: %v", typeKey, err)

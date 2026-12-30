@@ -13,7 +13,7 @@ import (
 )
 
 type repairedReferenceKey struct {
-	View *node.NodeView
+	View *node.View
 	Key  node.ReferenceKey
 }
 
@@ -140,7 +140,7 @@ func enumerateReferenceKeys(
 
 		views, listErr := env.Stores.Views.List(
 			ctx,
-			node.NodeListQuery{
+			node.ListQuery{
 				OrgID:            orgID,
 				NodeType:         nodeType.TypeKey,
 				ByProperty:       nil,
@@ -192,9 +192,9 @@ func referenceKeysForRepairedView(
 	ctx context.Context,
 	env *Env,
 	orgID uuid.UUID,
-	typeIndex map[string]*node.NodeType,
-	nodeType *node.NodeType,
-	view *node.NodeView,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
+	view *node.View,
 	scopeCache map[uuid.UUID]map[string]string,
 ) ([]node.ReferenceKey, error) {
 	// Without templates, return nil to preserve existing claims. An empty

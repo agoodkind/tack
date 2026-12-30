@@ -241,7 +241,7 @@ func (f parentEdgeFixture) entry(t *testing.T, workspace datagen.WorkspaceIdenti
 	for _, typeKey := range parentEdgeEntryTypes(t, f.stores, workspace.OrgID) {
 		views, err := f.stores.Views.List(
 			integration.WithTestOperation(t, t.Context()),
-			node.NodeListQuery{OrgID: workspace.OrgID, NodeType: typeKey},
+			node.ListQuery{OrgID: workspace.OrgID, NodeType: typeKey},
 		)
 		if err != nil {
 			t.Fatalf("list entry nodes of type %s: %v", typeKey, err)
@@ -298,7 +298,7 @@ func (f parentEdgeFixture) putKind(
 		definitionIDs = append(definitionIDs, definition.ID)
 	}
 
-	nodeType := &node.NodeType{
+	nodeType := &node.Type{
 		ID:             uuid.Must(uuid.NewV7()),
 		OrgID:          orgID,
 		Name:           kind.typeKey,

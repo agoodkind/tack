@@ -47,7 +47,7 @@ func putUndeclaredNode(
 		CreatedAt: now,
 		UpdatedAt: now,
 	}
-	view := &node.NodeView{
+	view := &node.View{
 		ID:        nodeID,
 		OrgID:     kind.OrgID,
 		NodeType:  kind.TypeKey,

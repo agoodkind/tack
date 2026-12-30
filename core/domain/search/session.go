@@ -20,10 +20,11 @@ var (
 	ErrSessionExpired = errors.New("search session expired")
 	// ErrSessionNotFound means no session exists for the cursor.
 	ErrSessionNotFound = errors.New("search session was not found")
-	// ErrSessionMismatch means the request no longer matches the session binding.
+	// ErrSessionMismatch means the request no longer matches the session
+	// binding.
 	ErrSessionMismatch = errors.New("search request does not match its session")
-	// ErrSessionStepNotStarted matches a cleanup step that made no transaction attempt
-	// because its request context had ended.
+	// ErrSessionStepNotStarted matches a cleanup step that made no transaction
+	// attempt because its request context had ended.
 	ErrSessionStepNotStarted = errors.New("search session step did not start")
 )
 
@@ -43,14 +44,21 @@ type Session struct {
 }
 
 // Expired reports whether either deadline passed at now.
+//
+// The idle deadline expires the session even at exact equality.
+//
+//	true
 func (s Session) Expired(now time.Time) bool {
 	return !now.Before(s.IdleDeadline) || !now.Before(s.AbsoluteDeadline)
 }
 
 // Continuable reports whether the session can serve another page at now.
+//
 // A closing session and an expired session serve no page. The session
 // binding includes the restore epoch. A session opened under an earlier
 // restore epoch fails every continuation with ErrSessionMismatch.
+//
+//	false
 func (s Session) Continuable(now time.Time, restoreEpoch int64) bool {
 	return !s.Closing && s.Query.Generation == restoreEpoch && !s.Expired(now)
 }
@@ -80,13 +88,22 @@ const (
 
 // SessionStore persists sessions, visited nodes, and replay records.
 type SessionStore interface {
-	Create(context.Context, Session) (Session, error)
-	Load(context.Context, uuid.UUID) (Session, error)
-	Replay(context.Context, uuid.UUID, uint64) (PageCommit, bool, error)
-	HasVisited(context.Context, uuid.UUID, []uuid.UUID) (map[uuid.UUID]bool, error)
-	CommitPage(context.Context, uuid.UUID, uint64, PageCommit) (Session, error)
-	BeginCleanup(context.Context, uuid.UUID) error
-	CleanupSlice(context.Context, uuid.UUID, int) (bool, error)
+	Create(ctx context.Context, session Session) (Session, error)
+	Load(ctx context.Context, sessionID uuid.UUID) (Session, error)
+	Replay(ctx context.Context, sessionID uuid.UUID, version uint64) (PageCommit, bool, error)
+	HasVisited(
+		ctx context.Context,
+		sessionID uuid.UUID,
+		nodeIDs []uuid.UUID,
+	) (map[uuid.UUID]bool, error)
+	CommitPage(
+		ctx context.Context,
+		sessionID uuid.UUID,
+		version uint64,
+		page PageCommit,
+	) (Session, error)
+	BeginCleanup(ctx context.Context, sessionID uuid.UUID) error
+	CleanupSlice(ctx context.Context, sessionID uuid.UUID, limit int) (bool, error)
 }
 
 // RankingVersion identifies the scoring formula that encodeRankRequest uses
@@ -97,6 +114,10 @@ type SessionStore interface {
 const RankingVersion = "2"
 
 // SessionBinding returns RankedSessionBinding for RankingVersion.
+//
+// The current ranking version contributes to the digest.
+//
+//	RankingVersion: "2"
 func SessionBinding(
 	principalID uuid.UUID,
 	authorityID uuid.UUID,
@@ -106,9 +127,14 @@ func SessionBinding(
 	return RankedSessionBinding(RankingVersion, principalID, authorityID, entryPointID, query)
 }
 
-// RankedSessionBinding hashes the ranking version, restore epoch, principal,
-// permission authority, entry point, query text, node type, physical index,
-// access version, and access keys using length-prefixed serialization.
+// RankedSessionBinding hashes the ranking version, restore epoch,
+// principal, permission authority, entry point, query text, node type,
+// physical index, access version, and access keys using length-prefixed
+// serialization.
+//
+// Changing the ranking version changes the input to the digest.
+//
+//	Effect: The prior binding no longer matches.
 func RankedSessionBinding(
 	rankingVersion string,
 	principalID uuid.UUID,

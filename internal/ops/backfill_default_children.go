@@ -76,7 +76,7 @@ func dryRunBackfillDefaultChildren(ctx context.Context, env *Env) error {
 func checkedDefaultChildTypes(
 	ctx context.Context,
 	env *Env,
-) (map[uuid.UUID][]*node.NodeType, error) {
+) (map[uuid.UUID][]*node.Type, error) {
 	orgIDs, err := listOrgIDs(ctx, env)
 	if err != nil {
 		return nil, err

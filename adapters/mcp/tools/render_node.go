@@ -11,7 +11,7 @@ import (
 	"goodkind.io/tack/core/service"
 )
 
-func renderNode(rc *renderCtx, view *node.NodeView) string {
+func renderNode(rc *renderCtx, view *node.View) string {
 	if view == nil {
 		return executeMarkdownTemplate("node.md.tmpl", nodeTemplateData{Heading: "Node not found"})
 	}
@@ -36,7 +36,7 @@ func renderNode(rc *renderCtx, view *node.NodeView) string {
 // request.
 func renderDeletedNode(
 	rc *renderCtx,
-	view *node.NodeView,
+	view *node.View,
 	deletedAt time.Time,
 	result service.DeleteResult,
 ) string {
@@ -70,7 +70,7 @@ func renderDeletedNode(
 	)
 }
 
-func nodeFields(rc *renderCtx, view *node.NodeView) []markdownField {
+func nodeFields(rc *renderCtx, view *node.View) []markdownField {
 	fields := make([]markdownField, 0, len(view.Props)+6)
 	fields = appendRefField(fields, rc, "Scope", uuidProp(view, "scope_id"))
 	if parent := rc.parent(view); parent != nil {

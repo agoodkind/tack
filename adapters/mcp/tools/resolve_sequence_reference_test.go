@@ -59,13 +59,13 @@ func sequenceTemplate() node.ReferenceTemplate {
 func TestResolveSequenceNodeIDMissIsNotFound(t *testing.T) {
 	orgID := uuid.New()
 	workspaceID := uuid.New()
-	workspace := &node.NodeView{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
+	workspace := &node.View{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
 	reader := &resolverReader{
-		views:      map[uuid.UUID]*node.NodeView{workspaceID: workspace},
-		workspaces: []*node.NodeView{workspace},
+		views:      map[uuid.UUID]*node.View{workspaceID: workspace},
+		workspaces: []*node.View{workspace},
 	}
 	repo := &sequenceNodeRepo{fakeNodeRepo: &fakeNodeRepo{}, holders: map[string]uuid.UUID{}}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:      "issue",
 		Slug:         "issue",
 		CanLiveUnder: []string{"project"},
@@ -81,7 +81,7 @@ func TestResolveSequenceNodeIDMissIsNotFound(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex:         map[string]*node.NodeType{"issue": issueType},
+		typeIndex:         map[string]*node.Type{"issue": issueType},
 	}
 	ctx := audit.WithScopeBuilder(auth.WithUser(context.Background(), uuid.New()))
 
@@ -102,16 +102,16 @@ func TestResolveSequenceNodeIDResolvesByReferenceKey(t *testing.T) {
 	orgID := uuid.New()
 	workspaceID := uuid.New()
 	holderID := uuid.New()
-	workspace := &node.NodeView{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
+	workspace := &node.View{ID: workspaceID, OrgID: orgID, NodeType: "workspace"}
 	reader := &resolverReader{
-		views:      map[uuid.UUID]*node.NodeView{workspaceID: workspace},
-		workspaces: []*node.NodeView{workspace},
+		views:      map[uuid.UUID]*node.View{workspaceID: workspace},
+		workspaces: []*node.View{workspace},
 	}
 	repo := &sequenceNodeRepo{
 		fakeNodeRepo: &fakeNodeRepo{},
 		holders:      map[string]uuid.UUID{"reference:FAN-13": holderID},
 	}
-	issueType := &node.NodeType{
+	issueType := &node.Type{
 		TypeKey:      "issue",
 		Slug:         "issue",
 		CanLiveUnder: []string{"project"},
@@ -127,7 +127,7 @@ func TestResolveSequenceNodeIDResolvesByReferenceKey(t *testing.T) {
 		members:           &fakeMembers{orgIDs: []uuid.UUID{orgID}},
 		entryPointTypeKey: "workspace",
 		entryPointSlug:    "workspace",
-		typeIndex:         map[string]*node.NodeType{"issue": issueType},
+		typeIndex:         map[string]*node.Type{"issue": issueType},
 	}
 	ctx := audit.WithScopeBuilder(auth.WithUser(context.Background(), uuid.New()))
 

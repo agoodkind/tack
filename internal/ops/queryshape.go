@@ -5,8 +5,8 @@ import (
 	"goodkind.io/tack/core/domain/node"
 )
 
-func scopeRepairQuery(orgID uuid.UUID, typeKey string) node.NodeListQuery {
-	return node.NodeListQuery{
+func scopeRepairQuery(orgID uuid.UUID, typeKey string) node.ListQuery {
+	return node.ListQuery{
 		OrgID:            orgID,
 		NodeType:         typeKey,
 		ByProperty:       nil,

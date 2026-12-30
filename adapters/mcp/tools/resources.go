@@ -21,9 +21,9 @@ const gettingStartedURI = "tack://getting-started"
 // current metadata, including custom types.
 func RegisterResources(
 	s *mcpserver.MCPServer,
-	reader node.NodeReader,
+	reader node.Reader,
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) {
 	s.AddResource(
@@ -41,7 +41,7 @@ func RegisterResources(
 // Tests invoke this handler to verify that resource reads record audit events.
 func gettingStartedHandler(
 	resolver *Resolver,
-	nodeTypes []*node.NodeType,
+	nodeTypes []*node.Type,
 	propertyDefs []*node.PropertyDef,
 ) func(context.Context, mcpmcp.ReadResourceRequest) ([]mcpmcp.ResourceContents, error) {
 	return func(ctx context.Context, _ mcpmcp.ReadResourceRequest) (

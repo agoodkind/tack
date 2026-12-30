@@ -147,7 +147,7 @@ func readOrphanCandidates(
 		page.Next = base64.RawURLEncoding.EncodeToString(items[len(items)-1].Key)
 	}
 
-	kindsByOrg := make(map[uuid.UUID]map[string]*node.NodeType)
+	kindsByOrg := make(map[uuid.UUID]map[string]*node.Type)
 
 	candidates := make([]orphanCandidate, 0, len(items))
 	for _, item := range items {
