@@ -25,11 +25,7 @@ import (
 // Run reads configuration from the environment and command arguments from
 // [os.Args]. It closes telemetry before returning to the executable.
 //
-// The executable handles a failed command with:
-//
-//	if code := servercli.Run(); code != 0 {
-//		os.Exit(code)
-//	}
+//	0
 func Run() int {
 	cfg, err := config.Load()
 	if err != nil {

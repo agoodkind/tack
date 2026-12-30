@@ -11,14 +11,11 @@ import (
 
 // InputReadSpec returns a read definition for a command with typed input.
 //
-// The definition decodes the command input before calling target or
-// safe. It uses the target result as the sole operation target and
-// encodes the value returned by safe as the stored input.
+// The definition decodes the command input before calling target or safe.
+// It uses the target result as the sole operation target and encodes the
+// value returned by safe as the stored input.
 //
-// Example:
-//
-//	spec := InputReadSpec(verb, target, safe)
-//	fmt.Println(spec.Verb, spec.Reads) // "audit.export true"
+//	audit.Spec{Verb: "audit.export", Reads: true}
 func InputReadSpec[Typed Input](
 	verb audit.Verb,
 	target func(Typed) audit.Target,
@@ -43,7 +40,10 @@ func InputReadSpec[Typed Input](
 		Verb:  string(verb),
 		Reads: true,
 		Class: audit.OperationRead,
-		Targets: func(_ context.Context, encoded json.RawMessage) ([]audit.Target, error) {
+		Targets: func(_ context.Context, encoded json.RawMessage) (
+			[]audit.Target,
+			error,
+		) {
 			input, err := decode(encoded)
 			if err != nil {
 				return nil, err
@@ -70,5 +70,9 @@ func InputReadSpec[Typed Input](
 
 			return safeEncoded, nil
 		},
+
+		Mutates:                    false,
+		Atomic:                     false,
+		CreatesAuditInfrastructure: false,
 	}
 }

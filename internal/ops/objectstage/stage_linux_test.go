@@ -188,6 +188,7 @@ func sampleStaging(t *testing.T, path string, stop <-chan struct{}) streamPeaks 
 			_ = file.Close()
 			if statErr != nil {
 				t.Errorf("cachestat %s: %v (the test needs Linux 6.5 or later)", path, statErr)
+
 				return peaks
 			}
 

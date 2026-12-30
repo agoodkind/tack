@@ -16,8 +16,12 @@ import (
 // errEmptyExcludeList reports an exclusion without usable addresses.
 var errEmptyExcludeList = errors.New("no addresses to exclude")
 
-// RunStoreStatus prints the observed cluster status, including process count,
-// redundancy mode, coordinator count, and backup agent count.
+// RunStoreStatus prints the observed cluster status, including process
+// count, redundancy mode, coordinator count, and backup agent count.
+//
+// RunStoreStatus writes these observations to the selected output sink.
+//
+//	nil
 func RunStoreStatus(ctx context.Context, cfg *config.Config, sink clispec.ResultSink) error {
 	output, err := runStoreCLI(ctx, cfg, "status details")
 	if err != nil {
@@ -27,8 +31,12 @@ func RunStoreStatus(ctx context.Context, cfg *config.Config, sink clispec.Result
 	return writeStoreOutput(ctx, sink, output)
 }
 
-// RunStoreSetRedundancy changes the number of copies of each key. On three
-// data guests, double tolerates one guest failure; triple requires all three.
+// RunStoreSetRedundancy changes the number of copies of each key.
+//
+// On three data guests, double tolerates one guest failure; triple requires
+// all three.
+//
+//	"double"
 func RunStoreSetRedundancy(
 	ctx context.Context,
 	cfg *config.Config,
@@ -41,6 +49,7 @@ func RunStoreSetRedundancy(
 
 	if err := validateRedundancyMode(mode); err != nil {
 		slog.ErrorContext(ctx, "ops.store.redundancy_rejected", slog.String("err", err.Error()))
+
 		return fmt.Errorf("ops store set-redundancy: %w", err)
 	}
 
@@ -55,10 +64,13 @@ func RunStoreSetRedundancy(
 	return writeStoreOutput(ctx, sink, output)
 }
 
-// RunStoreSetCoordinators replaces the coordinator list. The cluster updates
-// each connected client's writable cluster file without requiring a restart.
-// A read-only file retains the old list; its client loses cluster access when
-// the last old coordinator stops.
+// RunStoreSetCoordinators replaces the coordinator list.
+//
+// The cluster updates each connected client's writable cluster file without
+// requiring a restart. A read-only file retains the old list; its client
+// loses cluster access when the last old coordinator stops.
+//
+//	"10.0.0.1:4500"
 func RunStoreSetCoordinators(
 	ctx context.Context,
 	cfg *config.Config,
@@ -68,6 +80,7 @@ func RunStoreSetCoordinators(
 	addresses, err := parseCoordinatorAddresses(list)
 	if err != nil {
 		slog.ErrorContext(ctx, "ops.store.coordinators_rejected", slog.String("err", err.Error()))
+
 		return fmt.Errorf("ops store set-coordinators: %w", err)
 	}
 
@@ -83,8 +96,12 @@ func RunStoreSetCoordinators(
 }
 
 // RunStoreExclude excludes processes and waits until the cluster replicates
-// their keys on other addresses. Stop those processes only after it returns
-// successfully to preserve every copy during store relocation.
+// their keys on other addresses.
+//
+// Stop those processes only after it returns successfully to preserve every
+// copy during store relocation.
+//
+//	"10.0.0.2:4500"
 func RunStoreExclude(
 	ctx context.Context,
 	cfg *config.Config,
@@ -94,6 +111,7 @@ func RunStoreExclude(
 	addresses, err := parseExcludeAddresses(list)
 	if err != nil {
 		slog.ErrorContext(ctx, "ops.store.exclude_rejected", slog.String("err", err.Error()))
+
 		return fmt.Errorf("ops store exclude: %w", err)
 	}
 
@@ -113,6 +131,7 @@ func RunStoreExclude(
 func writeStoreOutput(ctx context.Context, sink clispec.ResultSink, output string) error {
 	if err := sink.WriteText(ctx, output); err != nil {
 		slog.ErrorContext(ctx, "ops.store.write_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("write the store report: %w", err)
 	}
 

@@ -12,12 +12,9 @@ import (
 	"log/slog"
 	"sort"
 
-	"go.opentelemetry.io/otel/attribute"
-	"go.opentelemetry.io/otel/trace"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/internal/clispec"
 )
 
@@ -31,7 +28,7 @@ type Operation struct {
 	Run         func(ctx context.Context, env *Env) error
 	// DryRun reports the work that Run would perform without writing state.
 	// The batch command calls DryRun when the operator omits --execute.
-	DryRun func(ctx context.Context, env *Env) error `exhaustruct:"optional"`
+	DryRun func(ctx context.Context, env *Env) error //exhaustruct:optional
 }
 
 // Env provides shared dependencies for an operation. NewEnv opens Stores and
@@ -43,18 +40,11 @@ type Env struct {
 	Log    *slog.Logger
 }
 
-// Close releases the open SQL pool. The FDB bindings do not provide a
-// per-process close.
-func (e *Env) Close() {
-	if e == nil {
-		return
-	}
-
-	closeEnvSQL(e.TiDB)
-}
-
-// NewEnv opens the TiDB SQL pool and FDB stores for op use. Callers must
-// Close the returned env.
+// NewEnv opens the TiDB SQL pool and FDB stores for op use.
+//
+// Callers must Close the returned env.
+//
+//	&Env{}
 func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
 	tidbPool, err := openEnvSQL(ctx, cfg)
 	if err != nil {
@@ -64,6 +54,8 @@ func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
 	stores, err := fdbadapter.NewStores(cfg.FDBClusterFile, cfg.FDBTransactionTimeout)
 	if err != nil {
 		closeEnvSQL(tidbPool)
+		slog.ErrorContext(ctx, "ops.stores_failed", slog.Any("err", err))
+
 		return nil, fmt.Errorf("foundationdb: %w", err)
 	}
 
@@ -79,112 +71,58 @@ func NewEnv(ctx context.Context, cfg *config.Config) (*Env, error) {
 	}, nil
 }
 
-var registry = map[string]Operation{}
-
-// Register installs op and panics on duplicate names during initialization.
-func Register(op Operation) {
-	if op.Name == "" {
-		panic("ops.Register: name required")
+// Close releases the open SQL pool.
+//
+// The FDB bindings do not provide a per-process close.
+//
+//	nil
+func (e *Env) Close() {
+	if e == nil {
+		return
 	}
 
-	if op.Run == nil {
-		panic("ops.Register: " + op.Name + " missing Run")
-	}
+	closeEnvSQL(e.TiDB)
+}
 
-	if _, exists := registry[op.Name]; exists {
-		panic("ops.Register: duplicate name: " + op.Name)
-	}
-
-	registry[op.Name] = op
+var registry = map[string]func(string) Operation{
+	"backfill.default_children":   backfillDefaultChildrenOperation,
+	"reference.duplicates":        referenceDuplicatesOperation,
+	"reindex":                     reindexOperation,
+	"repair.find":                 repairFindOperation,
+	"repair.query":                repairQueryOperation,
+	"repair.read":                 repairReadOperation,
+	"repair.reference_uniqueness": repairReferenceUniquenessOperation,
+	"repair.sequence_scope_ids":   repairSequenceScopeIDsOperation,
 }
 
 // Get returns the op registered under name.
+//
+// The second result reports whether the registry contains the name.
+//
+//	"repair.read"
 func Get(name string) (Operation, bool) {
-	op, ok := registry[name]
-	return op, ok
+	create, ok := registry[name]
+	if !ok {
+		var missing Operation
+
+		return missing, false
+	}
+
+	return create(name), true
 }
 
 // List returns every registered op, sorted by name.
+//
+// Each call creates a fresh slice so callers can reorder their copy.
+//
+//	[]Operation{{Name: "reindex"}, {Name: "repair.read"}}
 func List() []Operation {
 	out := make([]Operation, 0, len(registry))
-	for _, op := range registry {
-		out = append(out, op)
+	for name, create := range registry {
+		out = append(out, create(name))
 	}
 
 	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 
 	return out
-}
-
-// Run looks up name, opens an env, runs the op, and closes the env. Returns
-// an error if the op is unknown or fails.
-func Run(ctx context.Context, cfg *config.Config, name string) error {
-	op, ok := Get(name)
-	if !ok {
-		return fmt.Errorf("unknown op: %s", name)
-	}
-
-	return runOperation(ctx, cfg, op, op.Run)
-}
-
-// RunDryRun looks up the operation by name and calls its DryRun function. It
-// returns an error if the operation does not exist, does not define DryRun,
-// or fails during DryRun.
-func RunDryRun(ctx context.Context, cfg *config.Config, name string) error {
-	op, ok := Get(name)
-	if !ok {
-		return fmt.Errorf("unknown op: %s", name)
-	}
-
-	if op.DryRun == nil {
-		return dryRunUndeclaredError{Operation: name}
-	}
-
-	return runOperation(ctx, cfg, op, op.DryRun)
-}
-
-func runOperation(
-	ctx context.Context,
-	cfg *config.Config,
-	op Operation,
-	work func(ctx context.Context, env *Env) error,
-) error {
-	ctx, span := telemetry.StartSpan(
-		ctx,
-		"ops.run",
-		trace.WithSpanKind(trace.SpanKindInternal),
-		trace.WithAttributes(attribute.String("ops.name", op.Name)),
-	)
-	defer span.End()
-	ctx = telemetry.WithTraceLogger(ctx, slog.String("op", op.Name))
-	env, err := NewEnv(ctx, cfg)
-	if err != nil {
-		return fmt.Errorf("ops.NewEnv: %w", err)
-	}
-	defer env.Close()
-	env.Log = telemetry.L(ctx)
-
-	env.Log.InfoContext(ctx, "ops.start", slog.String("op", op.Name))
-	if err := work(ctx, env); err != nil {
-		env.Log.ErrorContext(
-			ctx,
-			"ops.failed",
-			slog.String("op", op.Name),
-			slog.String("err", err.Error()),
-		)
-
-		return err
-	}
-
-	env.Log.InfoContext(ctx, "ops.completed", slog.String("op", op.Name))
-
-	return nil
-}
-
-type dryRunUndeclaredError struct {
-	Operation string
-}
-
-func (failure dryRunUndeclaredError) Error() string {
-	return fmt.Sprintf("op %s does not declare a dry run", failure.Operation)
 }

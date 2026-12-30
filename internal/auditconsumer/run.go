@@ -14,15 +14,11 @@ import (
 
 // Run starts the consumer and relay and drains them after a signal.
 //
-// It configures logging and handles SIGINT and SIGTERM. Shutdown waits
-// for workers until the drain deadline. The command loads settings before
+// It configures logging and handles SIGINT and SIGTERM. Shutdown waits for
+// workers until the drain deadline. The command loads settings before
 // calling Run.
 //
-// For example:
-//
-//	if err := auditconsumer.Run(settings); err != nil {
-//		return err
-//	}
+//	nil
 func Run(cfg config.AuditConsumerSettings) error {
 	closer, err := telemetry.Setup(telemetry.LogConfig{
 		Level:         cfg.LogLevel,

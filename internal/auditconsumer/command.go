@@ -9,14 +9,10 @@ import (
 
 // Execute loads settings and runs the audit-consumer process.
 //
-// It logs configuration failures and returns startup errors to the executable.
-// A termination signal starts the bounded drain in Run.
+// It logs configuration failures and returns startup errors to the
+// executable. A termination signal starts the bounded drain in Run.
 //
-// The executable delegates its entry point:
-//
-//	if err := auditconsumer.Execute(); err != nil {
-//		os.Exit(1)
-//	}
+//	nil
 func Execute() error {
 	cfg, err := config.LoadAuditConsumerSettings()
 	if err != nil {

@@ -12,15 +12,11 @@ import (
 
 // OpenAuditReader connects with the configured TiDB ledger reader role.
 //
-// The caller closes the returned reader after processing the results.
-// If AUDIT_READER_DSN is empty, OpenAuditReader fails instead of using
+// The caller closes the returned reader after processing the results. If
+// AUDIT_READER_DSN is empty, OpenAuditReader fails instead of using
 // DATABASE_URL.
 //
-//	reader, err := factory.OpenAuditReader(ctx)
-//	if err != nil {
-//		return err
-//	}
-//	defer reader.Close()
+//	&Reader{}
 func (f *Factory) OpenAuditReader(ctx context.Context) (*tidbaudit.Reader, error) {
 	reader, err := openTiDBReader(ctx, f.Cfg.AuditReaderDSN)
 	if err != nil {

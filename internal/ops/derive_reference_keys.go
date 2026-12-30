@@ -1,0 +1,140 @@
+package ops
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"time"
+
+	"github.com/google/uuid"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/telemetry"
+)
+
+func enumerateReferenceKeys(
+	ctx context.Context,
+	env *Env,
+	orgID uuid.UUID,
+	createdBefore *time.Time,
+) ([]repairedReferenceKey, error) {
+	nodeTypes, err := env.Stores.NodeTypes.List(ctx, orgID)
+	if err != nil {
+		wrapped := fmt.Errorf("list node types for org %s: %w", orgID, err)
+		telemetry.L(ctx).Warn(
+			"repair.reference_uniqueness.types_failed",
+			slog.String("org_id", orgID.String()),
+			slog.String("err", wrapped.Error()),
+		)
+
+		return nil, wrapped
+	}
+
+	typeIndex := node.BuildTypeIndex(nodeTypes)
+	allKeys := make([]repairedReferenceKey, 0)
+	scopeCache := make(map[uuid.UUID]map[string]string)
+
+	for _, nodeType := range nodeTypes {
+		if len(nodeType.ReferenceTemplates) == 0 {
+			continue
+		}
+
+		views, listErr := env.Stores.Views.List(
+			ctx,
+			node.ListQuery{
+				OrgID:            orgID,
+				NodeType:         nodeType.TypeKey,
+				ByProperty:       nil,
+				BySourceRelation: nil,
+				ByTargetRelation: nil,
+				CreatedAfter:     nil,
+				CreatedBefore:    createdBefore,
+				PropFilters:      nil,
+				Limit:            0,
+				Cursor:           "",
+			},
+		)
+		if listErr != nil {
+			wrapped := fmt.Errorf("list %s nodes in org %s: %w", nodeType.TypeKey, orgID, listErr)
+			telemetry.L(ctx).Warn(
+				"repair.reference_uniqueness.views_failed",
+				slog.String("org_id", orgID.String()),
+				slog.String("node_type", nodeType.TypeKey),
+				slog.String("err", wrapped.Error()),
+			)
+
+			return nil, wrapped
+		}
+
+		for _, view := range views {
+			keys, keyErr := referenceKeysForRepairedView(
+				ctx,
+				env,
+				orgID,
+				typeIndex,
+				nodeType,
+				view,
+				scopeCache,
+			)
+			if keyErr != nil {
+				return nil, keyErr
+			}
+
+			for _, key := range keys {
+				allKeys = append(allKeys, repairedReferenceKey{View: view, Key: key})
+			}
+		}
+	}
+
+	return allKeys, nil
+}
+
+func referenceKeysForRepairedView(
+	ctx context.Context,
+	env *Env,
+	orgID uuid.UUID,
+	typeIndex map[string]*node.Type,
+	nodeType *node.Type,
+	view *node.View,
+	scopeCache map[uuid.UUID]map[string]string,
+) ([]node.ReferenceKey, error) {
+	// Without templates, return nil to preserve existing claims. An empty
+	// non-nil slice requests release of all claims for the node.
+	if len(nodeType.ReferenceTemplates) == 0 {
+		return nil, nil
+	}
+
+	scopeRefs, err := scopeReferencesForView(ctx, env, orgID, typeIndex, view, scopeCache)
+	if err != nil {
+		return nil, err
+	}
+
+	input := node.ReferenceRenderInput{
+		NodeTypeKey: nodeType.TypeKey,
+		Props:       view.Props,
+		ScopeRefs:   scopeRefs,
+	}
+
+	keys := make([]node.ReferenceKey, 0, len(nodeType.ReferenceTemplates))
+	for _, template := range nodeType.ReferenceTemplates {
+		encoded, renderErr := template.Render(input)
+		if renderErr != nil {
+			wrapped := fmt.Errorf(
+				"render template %q for node %s: %w",
+				template.Name,
+				view.ID,
+				renderErr,
+			)
+			telemetry.L(ctx).Warn(
+				"repair.reference_uniqueness.render_failed",
+				slog.String("node_id", view.ID.String()),
+				slog.String("err", wrapped.Error()),
+			)
+
+			return nil, wrapped
+		}
+
+		keys = append(keys, node.ReferenceKey{TemplateName: template.Name, Encoded: encoded})
+	}
+
+	return keys, nil
+}

@@ -62,7 +62,12 @@ func (d *Driver) requestToken(token string) string {
 	return identity
 }
 
-// NewDriver builds a request driver. A nil graph is valid only for dry runs.
+// NewDriver builds a request driver.
+//
+// A nil graph is valid only for dry runs.
+//
+//	Dry run: true
+//	Graph: nil
 func NewDriver(graph *runtime.Graph, dryRun bool, seed int64) *Driver {
 	return &Driver{
 		graph:     graph,
@@ -72,6 +77,11 @@ func NewDriver(graph *runtime.Graph, dryRun bool, seed int64) *Driver {
 }
 
 // Call invokes one MCP tool through the authenticated HTTP boundary.
+//
+// A dry run plans the request and returns a synthetic result without
+// contacting a server.
+//
+//	{"method":"tools/call"}
 func (d *Driver) Call(
 	ctx context.Context,
 	token string,
@@ -121,6 +131,10 @@ func (d *Driver) call(
 }
 
 // CallCount returns the number of planned or executed tool calls.
+//
+// Each planned call contributes to the total even in a dry run.
+//
+//	3
 func (d *Driver) CallCount() int64 {
 	return d.callCount.Load()
 }

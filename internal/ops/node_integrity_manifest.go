@@ -59,12 +59,12 @@ type NodeIntegrityEntry struct {
 	NodeType string            `json:"node_type"`
 	Status   RepairEntryStatus `json:"status"`
 	Classes  []string          `json:"classes"`
-	Reason   string            `json:"reason,omitempty"   exhaustruct:"optional"`
+	Reason   string            `json:"reason,omitempty"` //exhaustruct:optional
 	Evidence []RepairEvidence  `json:"evidence"`
 	Result   RepairResult      `json:"result"`
-	Report   *RepairReport     `json:"report,omitempty"   exhaustruct:"optional"`
-	Delete   *RepairDelete     `json:"delete,omitempty"   exhaustruct:"optional"`
-	Source   *RepairSource     `json:"source,omitempty"   exhaustruct:"optional"`
+	Report   *RepairReport     `json:"report,omitempty"` //exhaustruct:optional
+	Delete   *RepairDelete     `json:"delete,omitempty"` //exhaustruct:optional
+	Source   *RepairSource     `json:"source,omitempty"` //exhaustruct:optional
 }
 
 // RepairEvidence identifies and summarizes evidence supporting an entry.
@@ -79,11 +79,11 @@ type RepairEvidence struct {
 // the node's outgoing relationships.
 type RepairResult struct {
 	// ParentID selects the target of the node's child_of relationship.
-	ParentID    *uuid.UUID                 `json:"parent_id,omitempty"    exhaustruct:"optional"`
-	Name        *string                    `json:"name,omitempty"         exhaustruct:"optional"`
-	Props       map[string]json.RawMessage `json:"props,omitempty"        exhaustruct:"optional"`
-	AddEdges    []RepairEdge               `json:"add_edges,omitempty"    exhaustruct:"optional"`
-	RemoveEdges []RepairEdge               `json:"remove_edges,omitempty" exhaustruct:"optional"`
+	ParentID    *uuid.UUID                 `json:"parent_id,omitempty"`    //exhaustruct:optional
+	Name        *string                    `json:"name,omitempty"`         //exhaustruct:optional
+	Props       map[string]json.RawMessage `json:"props,omitempty"`        //exhaustruct:optional
+	AddEdges    []RepairEdge               `json:"add_edges,omitempty"`    //exhaustruct:optional
+	RemoveEdges []RepairEdge               `json:"remove_edges,omitempty"` //exhaustruct:optional
 }
 
 // RepairEdge identifies an outgoing relationship by its type and target.

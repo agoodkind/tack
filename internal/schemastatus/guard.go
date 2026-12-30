@@ -2,7 +2,6 @@ package schemastatus
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 )
@@ -16,23 +15,28 @@ type Guard struct {
 	To int64
 }
 
-// Target returns the target migration version for guard and status. It
-// returns an error when the database state or target version prevents the
-// run.
+// Target returns the target migration version for guard and status.
+//
+// It returns an error when the database state or target version prevents
+// the run.
+//
+//	12
 func Target(ctx context.Context, status Status, guard Guard) (int64, error) {
 	highest := status.Highest()
 	if highest == 0 {
-		return 0, refused(ctx, errors.New("the image embeds no migration"))
+		return 0, refused(ctx, errTheImageEmbedsNoMigration)
 	}
 
 	if guard.ExpectFrom != 0 && guard.ExpectFrom != status.AppliedVersion {
 		return 0, refused(
 			ctx,
-			fmt.Errorf(
-				"the database is at migration version %d, and --expect-from requires version %d",
-				status.AppliedVersion,
-				guard.ExpectFrom,
-			),
+			&schemastatusError{
+				message: fmt.Sprintf(
+					"the database is at migration version %d, and --expect-from requires version %d",
+					status.AppliedVersion,
+					guard.ExpectFrom,
+				),
+			},
 		)
 	}
 
@@ -40,11 +44,13 @@ func Target(ctx context.Context, status Status, guard Guard) (int64, error) {
 		if status.AppliedVersion > highest {
 			return 0, refused(
 				ctx,
-				fmt.Errorf(
-					"the database is at migration version %d, above the highest embedded version %d",
-					status.AppliedVersion,
-					highest,
-				),
+				&schemastatusError{
+					message: fmt.Sprintf(
+						"the database is at migration version %d, above the highest embedded version %d",
+						status.AppliedVersion,
+						highest,
+					),
+				},
 			)
 		}
 
@@ -54,22 +60,26 @@ func Target(ctx context.Context, status Status, guard Guard) (int64, error) {
 	if guard.To < status.AppliedVersion {
 		return 0, refused(
 			ctx,
-			fmt.Errorf(
-				"--to version %d is below the applied migration version %d",
-				guard.To,
-				status.AppliedVersion,
-			),
+			&schemastatusError{
+				message: fmt.Sprintf(
+					"--to version %d is below the applied migration version %d",
+					guard.To,
+					status.AppliedVersion,
+				),
+			},
 		)
 	}
 
 	if guard.To > highest {
 		return 0, refused(
 			ctx,
-			fmt.Errorf(
-				"--to version %d is above the highest embedded migration version %d",
-				guard.To,
-				highest,
-			),
+			&schemastatusError{
+				message: fmt.Sprintf(
+					"--to version %d is above the highest embedded migration version %d",
+					guard.To,
+					highest,
+				),
+			},
 		)
 	}
 
@@ -78,5 +88,6 @@ func Target(ctx context.Context, status Status, guard Guard) (int64, error) {
 
 func refused(ctx context.Context, err error) error {
 	slog.ErrorContext(ctx, "schemastatus.refused", slog.String("err", err.Error()))
+
 	return err
 }

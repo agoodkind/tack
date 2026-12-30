@@ -3,7 +3,6 @@ package ops
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 	"strings"
@@ -50,6 +49,7 @@ func provisionFDB(
 	mode := cfg.OpsFDBRedundancyMode
 	if err := validateRedundancyMode(mode); err != nil {
 		slog.ErrorContext(ctx, "provision.fdb.redundancy_rejected", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("provision fdb redundancy: %w", err)
 	}
 
@@ -58,18 +58,18 @@ func provisionFDB(
 	status, _, err := readStoreCLI(ctx, cli, cfg, "status minimal")
 	if err != nil {
 		slog.ErrorContext(ctx, "provision.fdb.status_failed", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("provision fdb status: %w", err)
 	}
 
 	if strings.Contains(status, fdbAvailableMarker) {
 		slog.InfoContext(ctx, "provision.fdb.already_configured")
+
 		return provisionFDBAlreadyConfigured, nil
 	}
 
 	if !allowFDBInit {
-		unconfigured := errors.New(
-			"provision: fdb is not configured and --allow-fdb-init was not passed; pass it ONLY on a truly fresh environment, NEVER on prod",
-		)
+		unconfigured := errProvisionFdbIsNotConfiguredAndAllowFdbInitWas
 		slog.ErrorContext(
 			ctx,
 			"provision.fdb.unconfigured_no_optin",
@@ -83,6 +83,7 @@ func provisionFDB(
 	out, err := runStoreCLIWith(ctx, cli, cfg, "configure new "+mode+" "+storeStorageEngine)
 	if err != nil {
 		slog.ErrorContext(ctx, "provision.fdb.configure_failed", slog.String("err", err.Error()))
+
 		return "", fmt.Errorf("provision fdb configure: %w", err)
 	}
 
@@ -104,7 +105,7 @@ func provisionSeed(ctx context.Context, cli *client.Client, cfg *config.Config) 
 		ctx,
 		cli,
 		cfg.OpsAppContainer,
-		[]string{"/server", "seed"},
+		[]string{"/server", seedCommand},
 		env,
 		&out,
 	)
@@ -126,7 +127,7 @@ func provisionSeed(ctx context.Context, cli *client.Client, cfg *config.Config) 
 	}
 
 	if code != 0 {
-		seedErr := fmt.Errorf("provision seed: app container exited %d", code)
+		seedErr := &opsError{message: fmt.Sprintf("provision seed: app container exited %d", code)}
 		slog.ErrorContext(
 			ctx,
 			"provision.seed.nonzero_exit",
@@ -142,3 +143,5 @@ func provisionSeed(ctx context.Context, cli *client.Client, cfg *config.Config) 
 
 	return provisionSeedCompleted, nil
 }
+
+const seedCommand = "seed"

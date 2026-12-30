@@ -1,0 +1,190 @@
+package integration
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"testing"
+	"time"
+
+	"github.com/apple/foundationdb/bindings/go/src/fdb"
+	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/adapters/tidb/tidbtest"
+	"goodkind.io/tack/core/clock"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/core/service"
+	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/testenv"
+)
+
+// testTransactionTimeout bounds product-store transactions and retries using
+// the deployment's timeout for stalled store operations.
+const testTransactionTimeout = 5 * time.Second
+
+// TestEnv supplies isolated test dependencies.
+type TestEnv struct {
+	Stores  *fdbadapter.Stores
+	Ops     *ops.Env
+	NodeSvc *service.NodeService
+	Seeder  *service.Seeder
+	OrgID   uuid.UUID
+	OrgSlug string
+	Ctx     context.Context
+}
+
+// writeOrgNode writes the root org and its read records directly through
+// stores. The root uses [uuid.Nil] for ParentID and sets OrgID equal to ID.
+func writeOrgNode(
+	ctx context.Context,
+	stores *fdbadapter.Stores,
+	orgID uuid.UUID,
+	slug string,
+) error {
+	now := clock.Now().UTC()
+	props := map[string]json.RawMessage{
+		"slug": mustJSON(slug),
+	}
+	orgNode := &node.Node{
+		ID:        orgID,
+		OrgID:     orgID,
+		NodeType:  "org",
+		Name:      slug,
+		Props:     props,
+		CreatedAt: now,
+		UpdatedAt: now,
+
+		CreatedBy: uuid.UUID{},
+		UpdatedBy: uuid.UUID{},
+	}
+	view := &node.View{
+		ID:        orgID,
+		OrgID:     orgID,
+		NodeType:  "org",
+		Name:      slug,
+		Props:     props,
+		CreatedAt: now,
+		UpdatedAt: now,
+
+		CreatedBy: uuid.UUID{},
+		UpdatedBy: uuid.UUID{},
+	}
+	// CreateAtomic writes the slug's node_by_property index in this transaction.
+	if err := stores.Nodes.CreateAtomic(
+		ctx,
+		orgNode,
+		view,
+		nil,
+		[]string{"slug"},
+		nil,
+		nil,
+	); err != nil {
+		slog.ErrorContext(ctx, "node.seed.create_failed", slog.String("err", err.Error()))
+
+		return fmt.Errorf("create org node %s: %w", orgID, err)
+	}
+
+	return nil
+}
+
+func mustJSON(v any) json.RawMessage {
+	b, err := json.Marshal(v)
+	if err != nil {
+		panic(err)
+	}
+
+	return b
+}
+
+// clearPrefix deletes every key under a test prefix in one FDB transaction.
+// It opens an independent database handle for cleanup after stores close.
+func clearPrefix(t *testing.T, clusterFile string, prefix []byte) {
+	t.Helper()
+	database, err := fdbadapter.Open(clusterFile, testTransactionTimeout)
+	if err != nil {
+		t.Logf("cleanup: open fdb: %v", err)
+
+		return
+	}
+
+	end := append([]byte{}, prefix...)
+	end = append(end, 0xFF)
+	_, err = database.Transact(func(tr fdb.Transaction) (any, error) {
+		tr.ClearRange(fdb.KeyRange{
+			Begin: fdb.Key(prefix),
+			End:   fdb.Key(end),
+		})
+
+		return nil, nil
+	})
+	if err != nil {
+		t.Logf("cleanup: clear range: %v", err)
+	}
+}
+
+// SetupTestEnv creates isolated test dependencies.
+func SetupTestEnv(t *testing.T) *TestEnv {
+	t.Helper()
+	clusterFile := testenv.FoundationDB(t)
+	tidbDSN := tidbtest.Engine.TiDB(t)
+
+	prefix := uuid.New()
+	prefixBytes := append([]byte("tack-test:"), prefix[:]...)
+	fdbadapter.SetTestPrefix(prefixBytes)
+
+	stores, err := fdbadapter.NewStores(clusterFile, testTransactionTimeout)
+	if err != nil {
+		fdbadapter.SetTestPrefix(nil)
+		t.Fatalf("open fdb: %v", err)
+	}
+
+	ctx := WithTestOperation(t, context.Background())
+	pool := tidbtest.Engine.TiDBPool(t, tidbDSN)
+
+	// Use a stable org UUID within each test's separate FDB key prefix.
+	const seedSlug = "test-org"
+	orgID := uuid.MustParse("019e6b4a-0000-7000-8000-000000000001")
+
+	seeder := service.NewSeeder(stores.PropertyDefs, stores.NodeTypes)
+	if err := seeder.SeedOrg(ctx, orgID); err != nil {
+		t.Fatalf("seed org: %v", err)
+	}
+
+	// SeedOrg writes types and property definitions, not the org node.
+	// Child creates require that node to resolve their parent's org.
+	if err := writeOrgNode(ctx, stores, orgID, seedSlug); err != nil {
+		fdbadapter.SetTestPrefix(nil)
+		t.Fatalf("write org node: %v", err)
+	}
+
+	t.Cleanup(func() {
+		clearPrefix(t, clusterFile, prefixBytes)
+		fdbadapter.SetTestPrefix(nil)
+	})
+
+	svc, err := service.NewNodeService(
+		stores.Nodes,
+		stores.Views,
+		stores.NodeTypes,
+		stores.PropertyDefs,
+		stores.Relationships,
+		stores.NodeDeleter,
+		tidb.NewOrgMemberRepo(pool),
+		stores.Relationships,
+	)
+	if err != nil {
+		t.Fatalf("build the node service: %v", err)
+	}
+
+	return &TestEnv{
+		Stores:  stores,
+		Ops:     &ops.Env{Cfg: nil, TiDB: pool, Stores: stores, Log: slog.Default()},
+		NodeSvc: svc,
+		Seeder:  seeder,
+		OrgID:   orgID,
+		OrgSlug: seedSlug,
+		Ctx:     ctx,
+	}
+}

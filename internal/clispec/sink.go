@@ -35,10 +35,15 @@ type ResultSink interface {
 }
 
 // WriteJSONValue marshals a typed result and writes it through the sink.
+//
+// If encoding fails, WriteJSONValue returns before writing to the sink.
+//
+//	{"count": 3}
 func WriteJSONValue(ctx context.Context, sink ResultSink, value Result) error {
 	body, err := json.Marshal(value)
 	if err != nil {
 		slog.ErrorContext(ctx, "clispec.marshal_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("clispec: marshal result: %w", err)
 	}
 
@@ -56,17 +61,26 @@ type CLISink struct {
 }
 
 // NewCLISink builds a sink that writes through f.
+//
+// Commands share the output stream and format selected through Factory.
+//
+//	&CLISink{}
 func NewCLISink(f *cli.Factory) *CLISink {
 	return &CLISink{f: f, wrote: false}
 }
 
-// WriteJSON renders a JSON payload. In json mode it is the envelope payload; in
-// text mode it is indented JSON under the trace header.
+// WriteJSON renders a JSON payload.
+//
+// In json mode it is the envelope payload; in text mode it is indented JSON
+// under the trace header.
+//
+//	{"count": 3}
 func (s *CLISink) WriteJSON(ctx context.Context, payload json.RawMessage) error {
 	if s.f.OutputFormat() == cli.FormatJSON {
 		body, err := response.Marshal(ctx, payload)
 		if err != nil {
 			slog.ErrorContext(ctx, "clispec.envelope_failed", slog.String("err", err.Error()))
+
 			return fmt.Errorf("clispec: envelope: %w", err)
 		}
 
@@ -76,25 +90,32 @@ func (s *CLISink) WriteJSON(ctx context.Context, payload json.RawMessage) error 
 	var buf bytes.Buffer
 	if err := json.Indent(&buf, payload, "", "  "); err != nil {
 		slog.ErrorContext(ctx, "clispec.indent_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("clispec: indent: %w", err)
 	}
 
 	return s.writeText(ctx, buf.String())
 }
 
-// WriteText renders a human line. In json mode the line becomes the envelope's
-// result string so json output stays valid JSON.
+// WriteText renders a human line.
+//
+// In json mode the line becomes the envelope's result string so json output
+// stays valid JSON.
+//
+//	"Migration complete."
 func (s *CLISink) WriteText(ctx context.Context, body string) error {
 	if s.f.OutputFormat() == cli.FormatJSON {
 		quoted, err := json.Marshal(body)
 		if err != nil {
 			slog.ErrorContext(ctx, "clispec.quote_failed", slog.String("err", err.Error()))
+
 			return fmt.Errorf("clispec: quote: %w", err)
 		}
 
 		out, err := response.Marshal(ctx, quoted)
 		if err != nil {
 			slog.ErrorContext(ctx, "clispec.envelope_failed", slog.String("err", err.Error()))
+
 			return fmt.Errorf("clispec: envelope: %w", err)
 		}
 
@@ -122,6 +143,7 @@ func (s *CLISink) writeRaw(ctx context.Context, b []byte) error {
 	s.wrote = true
 	if _, err := s.f.Out.Write(b); err != nil {
 		slog.ErrorContext(ctx, "clispec.write_failed", slog.String("err", err.Error()))
+
 		return fmt.Errorf("clispec: write output: %w", err)
 	}
 

@@ -1,0 +1,131 @@
+package datagen
+
+import (
+	"context"
+	"net/http"
+	"sync"
+	"time"
+
+	"github.com/google/uuid"
+	fdbadapter "goodkind.io/tack/adapters/foundationdb"
+	"goodkind.io/tack/adapters/tidb"
+	"goodkind.io/tack/core/config"
+)
+
+// SearchMixedOptions configures search load, issue writes, and the workload phases.
+type SearchMixedOptions struct {
+	Seed        int64
+	Rate        int
+	WriteRate   int
+	Duration    time.Duration
+	Concurrency int
+	Commit      bool
+	BurstWrites int
+	// CatchUp limits the wait for pending search work after writes end when positive.
+	// When CatchUp is zero, the wait ends when that work finishes or the schedule context ends.
+	CatchUp   time.Duration
+	Endpoints []string
+	Client    *http.Client
+	Rebuild   SearchMixedRebuild
+	// MetadataWrites is the requested number of property definition changes that enable search
+	// for previously excluded values.
+	MetadataWrites int
+	// Moves is the requested number of issue moves to projects in other workspaces.
+	Moves int
+	// ProbeAfterCatchUp, when true, skips every probe pass that starts before drain starts.
+	// It defaults to false, and the ops command never sets it. Tests use it to keep markers
+	// unsettled until catch-up ends.
+	ProbeAfterCatchUp bool `exhaustruct:"optional"`
+}
+
+// SearchMixedRebuild starts one full index rebuild with the audited operation
+// that ops search reindex --mode full --execute uses. It returns the target index.
+type SearchMixedRebuild func(context.Context) (string, error)
+
+// SearchMixedSummary reports the measurements and correctness checks of one workload run.
+type SearchMixedSummary struct {
+	Search          SearchLoadSummary
+	PlannedWrites   int
+	Creates         int
+	Edits           int
+	Deletes         int
+	WriteErrors     int
+	WriteElapsed    time.Duration
+	Freshness       SearchMixedFreshness
+	MarkersNotFound int
+	// MarkersUnsearched counts pending markers that the final probe pass did not search without
+	// an error, including markers that the pass did not attempt.
+	MarkersUnsearched int
+	DeletedReturned   int
+	DeletesUnverified int
+	ProbeErrors       int
+	Endpoints         int
+	Tenants           int
+	Burst             SearchMixedBurst
+	Sessions          SearchMixedSessions
+	Pending           SearchMixedPending
+	Revocation        SearchMixedRevocation
+	Rebuild           SearchMixedRebuildResult
+	CatchUp           SearchMixedCatchUp
+	Samples           []SearchMixedSample
+	Changes           SearchMixedChanges
+	// Measured is true after the measured window ends, including when a workload phase fails.
+	Measured bool
+	// Stopped is true when the schedule context ended before setup or the probe drain finished.
+	Stopped bool `exhaustruct:"optional"`
+	// SkippedPhases lists the workload phases that did not start because the schedule context ended.
+	SkippedPhases []string `exhaustruct:"optional"`
+	// CorpusIndex lists the setup waits that finished before the measured window, in wait order.
+	CorpusIndex []SearchMixedCorpusWait `exhaustruct:"optional"`
+}
+
+// SearchMixedFreshness reports the time between an issue's update time in FoundationDB and the
+// first search that returns the issue for its marker word.
+type SearchMixedFreshness struct {
+	P50 time.Duration
+	P95 time.Duration
+	P99 time.Duration
+	Max time.Duration
+}
+
+type searchMixed struct {
+	cfg        *config.Config
+	options    SearchMixedOptions
+	drivers    []*Driver
+	tenants    []*searchMixedTenant
+	loads      []*searchLoad
+	loadStats  *searchLoadStats
+	runKey     string
+	readWord   string
+	victimWord string
+	limits     searchLimits
+	// sessionIdle is the IdleTimeout that config.LoadSearchQuerySettings reads for the app server.
+	sessionIdle   time.Duration
+	stores        *fdbadapter.Stores
+	pages         storedPageReader
+	backlog       *searchMixedBacklog
+	clusterStatus *searchMixedFoundationDBStatus
+	resources     *searchMixedResources
+	members       *tidb.OrgMemberRepo
+	stats         *searchMixedStats
+	phases        *searchMixedPhaseStats
+	corpusIndex   *searchMixedCorpusIndex
+	titles        *SearchTitles
+	corpus        searchMixedCorpus     `exhaustruct:"optional"`
+	failureMutex  sync.Mutex            `exhaustruct:"optional"`
+	failures      []error               `exhaustruct:"optional"`
+	probeMutex    sync.Mutex            `exhaustruct:"optional"`
+	markers       []searchMixedMarker   `exhaustruct:"optional"`
+	deletions     []searchMixedDeletion `exhaustruct:"optional"`
+	// drainStarted is true after drain starts. The next probe pass to start is the final pass.
+	drainStarted bool `exhaustruct:"optional"`
+	// finalPassDone is true after the final probe pass finishes. That pass starts after drain starts.
+	finalPassDone  bool                    `exhaustruct:"optional"`
+	nodeMutex      sync.Mutex              `exhaustruct:"optional"`
+	nodes          []*searchMixedNode      `exhaustruct:"optional"`
+	deleted        map[uuid.UUID]time.Time `exhaustruct:"optional"`
+	created        int                     `exhaustruct:"optional"`
+	changes        searchMixedChanges      `exhaustruct:"optional"`
+	metadataChecks []searchMixedCheck      `exhaustruct:"optional"`
+	moveChecks     []searchMixedCheck      `exhaustruct:"optional"`
+}

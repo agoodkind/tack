@@ -80,6 +80,7 @@ func applyRepairManifest(
 	manifest, err := readRepairManifest(ctx, manifestPath)
 	if err != nil {
 		slog.ErrorContext(ctx, "repair.apply_manifest_read_failed", slog.String("err", err.Error()))
+
 		return RepairManifestApplyOutput{}, fmt.Errorf("repair apply: %w", err)
 	}
 
@@ -90,6 +91,7 @@ func applyRepairManifest(
 			result.Status = "skipped"
 			result.Error = "confirmation_token is required"
 			results = append(results, result)
+
 			continue
 		}
 

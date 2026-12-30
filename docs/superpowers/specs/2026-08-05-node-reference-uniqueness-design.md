@@ -58,7 +58,7 @@ counter without a fixed upper bound.
 
 #### Scope rewritten without renumbering
 
-`repair.sequence_scope_ids` in `internal/ops/repair_sequence_scope_ids.go`
+`repair.sequence_scope_ids` in `internal/ops/sequence_scope_ids.go`
 derives and writes canonical `scope_id` from the parent chain without reading
 or writing `sequence`. Moving a node into a scope that already issued its number
 creates a collision. The destination counter cannot detect a number allocated

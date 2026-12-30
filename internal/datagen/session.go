@@ -104,7 +104,12 @@ func (s *runSession) seedCorpus(
 	return generator.Run(ctx)
 }
 
-// RunSeed executes one seed generator session after the caller applies guardrails.
+// RunSeed executes one seed generator session after the caller applies
+// guardrails.
+//
+// An omitted commit flag selects a dry run for the requested scale.
+//
+//	SeedRunOptions{Scale: "small", Seed: 42, Commit: false}
 func RunSeed(
 	ctx context.Context,
 	cfg *config.Config,
