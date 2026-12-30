@@ -12,6 +12,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
+const (
+	nameAttribute    = "name"
+	versionAttribute = "version"
+)
+
 type schemaModel struct {
 	ID             types.String `tfsdk:"id"`
 	Node           types.String `tfsdk:"node"`
@@ -32,9 +37,9 @@ type migrationModel struct {
 
 var migrationObjectType = types.ObjectType{
 	AttrTypes: map[string]attr.Type{
-		"version": types.Int64Type,
-		"name":    types.StringType,
-		"sha256":  types.StringType,
+		versionAttribute: types.Int64Type,
+		nameAttribute:    types.StringType,
+		"sha256":         types.StringType,
 	},
 }
 
@@ -54,36 +59,29 @@ func (model schemaModel) sameTarget(other schemaModel) bool {
 		model.InstallDir.Equal(other.InstallDir)
 }
 
-// schemaID formats the resource ID and import ID as `<node>/<vmid>:<install_dir>`.
+// schemaID formats resource and import IDs as `<node>/<vmid>:<install_dir>`.
 func schemaID(node string, vmid int64, installDir string) string {
 	return fmt.Sprintf("%s/%d:%s", node, vmid, installDir)
 }
 
 // parseSchemaID splits an import ID in the form `<node>/<vmid>:<install_dir>`.
-func parseSchemaID(id string) (string, int64, string, error) {
-	guestPart, installDir, found := strings.Cut(id, ":")
+func parseSchemaID(importID string) (string, int64, string, error) {
+	guestPart, installDir, found := strings.Cut(importID, ":")
 	if !found || installDir == "" {
-		return "", 0, "", fmt.Errorf(
-			"import ID %q does not match the form `<node>/<vmid>:<install_dir>`",
-			id,
-		)
+		return "", 0, "", &importError{identifier: importID, reason: errInvalidImportID}
 	}
 
 	slash := strings.LastIndex(guestPart, "/")
 	if slash <= 0 {
-		return "", 0, "", fmt.Errorf(
-			"import ID %q does not match the form `<node>/<vmid>:<install_dir>`",
-			id,
-		)
+		return "", 0, "", &importError{identifier: importID, reason: errInvalidImportID}
 	}
 
 	vmid, err := strconv.ParseInt(guestPart[slash+1:], 10, 64)
 	if err != nil || vmid <= 0 {
-		return "", 0, "", fmt.Errorf(
-			"import ID %q contains VMID %q, which is not a positive integer",
-			id,
-			guestPart[slash+1:],
-		)
+		return "", 0, "", &importError{
+			identifier: importID,
+			reason:     fmt.Errorf("contains VMID %q, %w", guestPart[slash+1:], errInvalidVMID),
+		}
 	}
 
 	return guestPart[:slash], vmid, installDir, nil

@@ -102,6 +102,7 @@ func (r *schemaResource) apply(
 	version := plan.Version.ValueInt64()
 	if problem := before.targetProblem(version); problem != "" {
 		diags.AddError("Invalid tack_schema version", problem)
+
 		return plan, false
 	}
 
@@ -111,7 +112,7 @@ func (r *schemaResource) apply(
 			"schema.apply_started",
 			slog.String("guest", target.guest.String()),
 			slog.Int64("applied_version", before.AppliedVersion),
-			slog.Int64("version", version),
+			slog.Int64(versionAttribute, version),
 		)
 		argv := applyArgv(target, r.data.operatorFlags, version, before.AppliedVersion)
 		_, runDiags := r.data.runCommand(ctx, target, argv, applyTimeoutSeconds)
@@ -164,9 +165,12 @@ func (r *schemaResource) apply(
 	return model, true
 }
 
-// Read sets version to the live applied version. It keeps the resource in
-// state if status is unreadable and removes it if the goose migration table
-// does not exist.
+// Read sets version to the live applied version.
+//
+// Read preserves state when it cannot read status. It removes the resource
+// when the database lacks the goose migration table.
+//
+//	{"version": 3}
 func (r *schemaResource) Read(
 	ctx context.Context,
 	req resource.ReadRequest,
@@ -200,7 +204,11 @@ func (r *schemaResource) Read(
 	resp.Diagnostics.Append(resp.State.Set(ctx, &model)...)
 }
 
-// Delete removes the resource from state and does not revert migrations.
+// Delete removes the resource from state.
+//
+// The database keeps its applied migrations.
+//
+//	{"version": 3}
 func (r *schemaResource) Delete(
 	ctx context.Context,
 	req resource.DeleteRequest,

@@ -29,6 +29,7 @@ func (check secretAbsentFromPlan) CheckPlan(
 	encoded, err := json.Marshal(plan)
 	if err != nil {
 		resp.Error = fmt.Errorf("encode the plan: %w", err)
+
 		return
 	}
 
@@ -51,6 +52,7 @@ func (check secretAbsentFromState) CheckState(
 	encoded, err := json.Marshal(req.State)
 	if err != nil {
 		resp.Error = fmt.Errorf("encode the state: %w", err)
+
 		return
 	}
 
@@ -83,12 +85,14 @@ func (check priorAppliedVersion) CheckPlan(
 		encoded, err := json.Marshal(change.Change.Before)
 		if err != nil {
 			resp.Error = fmt.Errorf("encode the prior state of %s: %w", schemaAddress, err)
+
 			return
 		}
 
 		var before appliedVersionValue
 		if err := json.Unmarshal(encoded, &before); err != nil {
 			resp.Error = fmt.Errorf("decode the prior state of %s: %w", schemaAddress, err)
+
 			return
 		}
 

@@ -1,7 +1,6 @@
 package tackprovider
 
 import (
-	"errors"
 	"strings"
 
 	"github.com/google/uuid"
@@ -30,9 +29,10 @@ func operatorBlock() schema.SingleNestedBlock {
 					"and derives the operator ID as the version 5 UUID of the lowercased email in the " +
 					"namespace that deploy_operator_id uses.",
 			},
-			"name": schema.StringAttribute{
-				Optional:    true,
-				Description: "This value is the name of the accountable person. Tack commands receive the name as --operator-name when service is empty.",
+			nameAttribute: schema.StringAttribute{
+				Optional: true,
+				Description: "This value is the name of the accountable person. " +
+					"Tack commands receive the name as --operator-name when service is empty.",
 			},
 			"service": schema.StringAttribute{
 				Optional:    true,
@@ -50,31 +50,27 @@ func operatorBlock() schema.SingleNestedBlock {
 // variable tack_ops_identity_flags renders.
 func operatorFlags(model *operatorModel) ([]string, error) {
 	if model == nil {
-		return nil, errors.New("the provider configuration requires the operator block")
+		return nil, errMissingOperator
 	}
 
 	if model.Email.IsUnknown() || model.Name.IsUnknown() || model.Service.IsUnknown() ||
 		model.Session.IsUnknown() {
-		return nil, errors.New(
-			"the operator arguments must be known when the provider runs Configure",
-		)
+		return nil, errUnknownOperator
 	}
 
 	email := strings.ToLower(strings.TrimSpace(model.Email.ValueString()))
 	if email == "" {
-		return nil, errors.New(
-			"operator.email is empty. The operator configuration requires the accountable person's email",
-		)
+		return nil, errMissingOperatorEmail
 	}
 
 	service := model.Service.ValueString()
 	session := model.Session.ValueString()
 	if service == "" && session != "" {
-		return nil, errors.New("operator.session requires operator.service")
+		return nil, errMissingService
 	}
 
 	if service != "" && session == "" {
-		return nil, errors.New("operator.service requires operator.session")
+		return nil, errMissingSession
 	}
 
 	operatorID := uuid.NewSHA1(operatorNamespace, []byte(email)).String()

@@ -129,6 +129,7 @@ func (environment acceptanceEnvironment) importID() string {
 // =. Credential checks search for this value.
 func (environment acceptanceEnvironment) secret() string {
 	_, secret, _ := strings.Cut(environment.token, "=")
+
 	return secret
 }
 
