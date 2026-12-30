@@ -26,7 +26,7 @@ type modelPredictRequest struct {
 
 func (request modelPredictRequest) GetRequest(method string) (*http.Request, error) {
 	if request.modelID == "" {
-		return nil, errors.New("ML model ID is empty")
+		return nil, errMLModelIDIsEmpty
 	}
 
 	path := "/_plugins/_ml/_predict/sparse_encoding/" + url.PathEscape(request.modelID)
@@ -81,11 +81,7 @@ func (a *Adapter) predictQueryTokens(
 	}
 
 	if response == nil {
-		return nil, tokenFailure(
-			ctx,
-			modelID,
-			errors.New("predict query tokens: OpenSearch returned no response"),
-		)
+		return nil, tokenFailure(ctx, modelID, errPredictQueryTokensOpenSearchReturnedNoResponse)
 	}
 
 	if response.IsError() {
@@ -103,11 +99,7 @@ func (a *Adapter) predictQueryTokens(
 
 	if len(decoded.InferenceResults) != 1 || len(decoded.InferenceResults[0].Output) != 1 ||
 		len(decoded.InferenceResults[0].Output[0].DataAsMap.Response) != 1 {
-		return nil, tokenFailure(
-			ctx,
-			modelID,
-			errors.New("prediction must return exactly one token-weight map"),
-		)
+		return nil, tokenFailure(ctx, modelID, errPredictionMustReturnExactlyOneTokenWeightMap)
 	}
 
 	raw := decoded.InferenceResults[0].Output[0].DataAsMap.Response[0]
@@ -148,11 +140,11 @@ func validateTokenWeights(raw json.RawMessage, maxBytes int) error {
 
 	for token, weight := range weights {
 		if token == "" || math.IsNaN(weight) || math.IsInf(weight, 0) || weight < 0 {
-			return errors.New(
-				"query token " + strconv.Quote(
+			return &searchError{
+				message: "query token " + strconv.Quote(
 					token,
 				) + " has invalid weight " + strconv.FormatFloat(weight, 'g', -1, 64),
-			)
+			}
 		}
 	}
 

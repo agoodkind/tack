@@ -18,9 +18,13 @@ import (
 var _ searchdomain.IndexReplacer = (*Adapter)(nil)
 
 // CreateReplacement creates one empty strict replacement index with the
-// pinned model, or verifies the index a previous attempt created. Each node
-// configuration sets action.auto_create_index to refuse automatic creation
-// of node-pages-* indexes. A delayed bulk write to a deleted index fails.
+// pinned model, or verifies the index a previous attempt created.
+//
+// Each node configuration sets action.auto_create_index to refuse automatic
+// creation of node-pages-* indexes. A delayed bulk write to a deleted index
+// fails.
+//
+//	"pages-v2"
 func (a *Adapter) CreateReplacement(
 	ctx context.Context,
 	index string,
@@ -60,11 +64,14 @@ func (a *Adapter) CreateReplacement(
 }
 
 // ValidateSplit reads source and returns its topology when a native split
-// to primaries is permitted. The source must use the pinned mapping version
-// and tokenizer. primaries must be an approved split target, larger than the
-// source primary count, and a multiple of that count. The source routing
-// shard count must be a multiple of primaries. The check runs before any
-// write block.
+// to primaries is permitted.
+//
+// The source must use the pinned mapping version and tokenizer. primaries
+// must be an approved split target, larger than the source primary count,
+// and a multiple of that count. The source routing shard count must be a
+// multiple of primaries. The check runs before any write block.
+//
+//	"pages-v1"
 func (a *Adapter) ValidateSplit(
 	ctx context.Context,
 	source string,
@@ -88,13 +95,15 @@ func (a *Adapter) ValidateSplit(
 			"search.split.mapping_changed",
 			"validate split of "+source,
 			source,
-			fmt.Errorf(
-				"mapping version is %q, want %q; tokenizer digest is %q, want %q",
-				info.MappingVersion,
-				MappingVersion,
-				info.TokenizerSHA256,
-				PinnedModel.TokenizerDigest,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"mapping version is %q, want %q; tokenizer digest is %q, want %q",
+					info.MappingVersion,
+					MappingVersion,
+					info.TokenizerSHA256,
+					PinnedModel.TokenizerDigest,
+				),
+			},
 		)
 	}
 
@@ -111,12 +120,14 @@ func (a *Adapter) ValidateSplit(
 			"search.split.target_rejected",
 			"validate split of "+source,
 			source,
-			fmt.Errorf(
-				"split from %d to %d primary shards with %d routing shards is not a permitted split",
-				settings.Primaries,
-				primaries,
-				settings.RoutingShards,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"split from %d to %d primary shards with %d routing shards is not a permitted split",
+					settings.Primaries,
+					primaries,
+					settings.RoutingShards,
+				),
+			},
 		)
 	}
 
@@ -129,9 +140,12 @@ type splitSettings struct {
 
 // SplitIndex splits the write-blocked source into target with primaries
 // shards and replicas replica copies through the typed Split Index API.
+//
 // OpenSearch gives a split target the cluster default replica count unless
 // the request sets one. A target that already has the requested primary
 // count satisfies the request.
+//
+//	"pages-v2"
 func (a *Adapter) SplitIndex(
 	ctx context.Context,
 	source string,
@@ -168,7 +182,13 @@ func (a *Adapter) SplitIndex(
 				"search.split.target_invalid",
 				"verify split target "+target,
 				target,
-				fmt.Errorf("target has %d primary shards, want %d", settings.Primaries, primaries),
+				&searchError{
+					message: fmt.Sprintf(
+						"target has %d primary shards, want %d",
+						settings.Primaries,
+						primaries,
+					),
+				},
 			)
 		}
 
@@ -234,9 +254,13 @@ type writeBlock struct {
 	Write bool `json:"write"`
 }
 
-// SetWriteBlock sets or clears the write block of index. A blocked index
-// rejects every document write and keeps serving reads. SetWriteBlock
-// returns [searchdomain.ErrIndexNotFound] when index does not exist.
+// SetWriteBlock sets or clears the write block of index.
+//
+// A blocked index rejects every document write and keeps serving reads.
+// SetWriteBlock returns [searchdomain.ErrIndexNotFound] when index does not
+// exist.
+//
+//	true
 func (a *Adapter) SetWriteBlock(ctx context.Context, index string, blocked bool) error {
 	body, err := json.Marshal(writeBlockSettings{
 		Index: writeBlockIndex{Blocks: writeBlock{Write: blocked}},

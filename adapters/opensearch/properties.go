@@ -10,6 +10,10 @@ import (
 )
 
 // Mapping returns the strict native semantic mapping.
+//
+// The mapping defines the fields for one index.
+//
+//	mappingDef{}
 func (s IndexSpec) Mapping(ctx context.Context) (mappingDef, error) {
 	properties, err := mappingProperties(ctx, s.Model)
 	if err != nil {
@@ -29,16 +33,26 @@ func (s IndexSpec) Mapping(ctx context.Context) (mappingDef, error) {
 
 // documentFieldTypes returns the fixed scalar document properties and their
 // OpenSearch types.
+const (
+	pageTextField       = "page_text"
+	nodeIDField         = "node_id"
+	retiredField        = "retired"
+	keywordType         = "keyword"
+	longType            = "long"
+	chunkCharacterLimit = 160
+	pruneRatio          = 0.1
+)
+
 func documentFieldTypes() map[string]string {
 	return map[string]string{
-		"node_id":            "keyword",
-		"node_type":          "keyword",
-		"node_revision":      "keyword",
-		"projection_version": "keyword",
-		"page_ordinal":       "long",
+		nodeIDField:          keywordType,
+		"node_type":          keywordType,
+		"node_revision":      keywordType,
+		"projection_version": keywordType,
+		"page_ordinal":       longType,
 		"name":               "text",
-		"retired":            "boolean",
-		"search_generation":  "long",
+		retiredField:         "boolean",
+		"search_generation":  longType,
 	}
 }
 
@@ -57,9 +71,9 @@ func mappingProperties(ctx context.Context, model ModelInfo) (map[string]json.Ra
 	access, err := json.Marshal(accessDef{
 		Dynamic: "strict",
 		Fields: map[string]fieldDef{
-			"versions":   {Type: "keyword"},
-			"keys":       {Type: "keyword"},
-			"generation": {Type: "long"},
+			"versions":   {Type: keywordType},
+			"keys":       {Type: keywordType},
+			"generation": {Type: longType},
 		},
 	})
 	if err != nil {
@@ -74,18 +88,22 @@ func mappingProperties(ctx context.Context, model ModelInfo) (map[string]json.Ra
 		SemanticInfoFieldName: generatedSemanticField,
 		Chunking: []semanticChunking{
 			{
-				Algorithm:  "fixed_char_length",
-				Parameters: chunkParameters{CharLimit: 160, OverlapRate: 0, MaxChunkLimit: -1},
+				Algorithm: "fixed_char_length",
+				Parameters: chunkParameters{
+					CharLimit:     chunkCharacterLimit,
+					OverlapRate:   0,
+					MaxChunkLimit: -1,
+				},
 			},
 		},
-		SparseEncodingConfig:  sparseEncodingConfig{PruneType: "max_ratio", PruneRatio: 0.1},
+		SparseEncodingConfig:  sparseEncodingConfig{PruneType: "max_ratio", PruneRatio: pruneRatio},
 		SkipExistingEmbedding: true,
 	})
 	if err != nil {
-		return nil, mappingEncodeError(ctx, "page_text", err)
+		return nil, mappingEncodeError(ctx, pageTextField, err)
 	}
 
-	properties["page_text"] = semantic
+	properties[pageTextField] = semantic
 
 	return properties, nil
 }

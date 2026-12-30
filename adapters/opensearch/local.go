@@ -14,7 +14,8 @@ import (
 // connectorSearchBody requests the name and protocol of at most 100
 // connectors. The source filter excludes connector credentials, and the
 // reported total counts every connector.
-const connectorSearchBody = `{"query":{"match_all":{}},"_source":["name","protocol"],"size":100,"track_total_hits":true}`
+const connectorSearchBody = `{"query":{"match_all":{}},"_source":["name","protocol"],` +
+	`"size":100,"track_total_hits":true}`
 
 // LocalModel is the ML Commons record of one deployed model and of every
 // registered connector. A connector lets ML Commons send text to a service
@@ -36,8 +37,8 @@ type Connector struct {
 	Protocol string
 }
 
-// localModelError is a LocalModel failure. LocalModel logs nothing; the caller
-// that owns the check logs the failure once.
+// localModelError is a LocalModel failure. LocalModel logs nothing; the
+// caller that owns the check logs the failure once.
 type localModelError struct {
 	operation string
 	err       error
@@ -80,9 +81,13 @@ type connectorSearchResult struct {
 }
 
 // LocalModel reads the model document for modelID and every ML Commons
-// connector. It returns an error unless the model is a local sparse-encoding
-// model without a connector and ML Commons lists no connector. The returned
+// connector.
+//
+// It returns an error unless the model is a local sparse-encoding model
+// without a connector and ML Commons lists no connector. The returned
 // record includes the model ID and bundle SHA-256 on every completed read.
+//
+//	"model-1"
 func (a *Adapter) LocalModel(ctx context.Context, modelID string) (LocalModel, error) {
 	model, err := a.readLocalModel(ctx, modelID)
 	if err != nil {
@@ -165,7 +170,7 @@ func localModelResponseError(response *opensearch.Response, err error) error {
 	}
 
 	if response == nil {
-		return errors.New("OpenSearch returned no ML response")
+		return errOpenSearchReturnedNoMLResponse
 	}
 
 	if response.IsError() {
@@ -183,16 +188,25 @@ func localModelViolations(model LocalModel) []error {
 	if model.Function != pinnedModelAlgorithm {
 		violations = append(
 			violations,
-			fmt.Errorf("model function is %q, want %q", model.Function, pinnedModelAlgorithm),
+			&searchError{
+				message: fmt.Sprintf(
+					"model function is %q, want %q",
+					model.Function,
+					pinnedModelAlgorithm,
+				),
+			},
 		)
 	}
 
 	if model.ConnectorID != "" {
-		violations = append(violations, fmt.Errorf("model uses connector %s", model.ConnectorID))
+		violations = append(
+			violations,
+			&searchError{message: "model uses connector " + model.ConnectorID},
+		)
 	}
 
 	if model.InlineConnector {
-		violations = append(violations, errors.New("model defines an inline connector"))
+		violations = append(violations, errModelDefinesAnInlineConnector)
 	}
 
 	if model.ConnectorTotal > 0 {
@@ -211,11 +225,13 @@ func localModelViolations(model LocalModel) []error {
 
 		violations = append(
 			violations,
-			fmt.Errorf(
-				"ML Commons lists %d connectors: %s",
-				model.ConnectorTotal,
-				strings.Join(listed, ", "),
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"ML Commons lists %d connectors: %s",
+					model.ConnectorTotal,
+					strings.Join(listed, ", "),
+				),
+			},
 		)
 	}
 

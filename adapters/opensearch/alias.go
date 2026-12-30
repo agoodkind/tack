@@ -33,18 +33,26 @@ type aliasBinding struct {
 	IsWriteIndex bool   `json:"is_write_index,omitempty"`
 }
 
-// PublicAliasTarget returns the one physical index the public alias selects.
+// PublicAliasTarget returns the one physical index the public alias
+// selects.
+//
+// The result identifies the current index for public reads.
+//
+//	"pages-v1"
 func (a *Adapter) PublicAliasTarget(ctx context.Context) (string, error) {
 	return a.AliasTarget(ctx, PublicAlias)
 }
 
 // SwitchPublicAlias removes the public alias from one physical index and
-// adds it to another in one typed alias request. OpenSearch applies both
-// actions atomically. An uncertain result requires the caller to read the
-// alias.
-func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, to string) error {
+// adds it to another in one typed alias request.
+//
+// OpenSearch applies both actions atomically. An uncertain result requires
+// the caller to read the alias.
+//
+//	"pages-v2"
+func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, destination string) error {
 	remove := aliasBinding{Index: from, Alias: PublicAlias, IsWriteIndex: false}
-	add := aliasBinding{Index: to, Alias: PublicAlias, IsWriteIndex: true}
+	add := aliasBinding{Index: destination, Alias: PublicAlias, IsWriteIndex: true}
 	body, err := json.Marshal(aliasActions{
 		Actions: []aliasAction{{Remove: &remove, Add: nil}, {Remove: nil, Add: &add}},
 	})
@@ -52,8 +60,8 @@ func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, to string) error 
 		return engineFailure(
 			ctx,
 			"search.alias.encode_failed",
-			"encode alias switch to "+to,
-			to,
+			"encode alias switch to "+destination,
+			destination,
 			err,
 		)
 	}
@@ -66,8 +74,8 @@ func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, to string) error 
 		return engineFailure(
 			ctx,
 			"search.alias.switch_failed",
-			"switch alias "+PublicAlias+" from "+from+" to "+to,
-			to,
+			"switch alias "+PublicAlias+" from "+from+" to "+destination,
+			destination,
 			err,
 		)
 	}
@@ -76,8 +84,8 @@ func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, to string) error 
 		return engineFailure(
 			ctx,
 			"search.alias.switch_unacknowledged",
-			"switch alias "+PublicAlias+" to "+to,
-			to,
+			"switch alias "+PublicAlias+" to "+destination,
+			destination,
 			errNotAcknowledged,
 		)
 	}
@@ -87,14 +95,17 @@ func (a *Adapter) SwitchPublicAlias(ctx context.Context, from, to string) error 
 		"search.alias.switched",
 		slog.String("alias", PublicAlias),
 		slog.String("previous_index", from),
-		slog.String("index", to),
+		slog.String("index", destination),
 	)
 
 	return nil
 }
 
-// DeleteIndex deletes one physical index. A missing index satisfies the
-// request.
+// DeleteIndex deletes one physical index.
+//
+// A missing index satisfies the request.
+//
+//	"pages-v1"
 func (a *Adapter) DeleteIndex(ctx context.Context, index string) error {
 	ignoreMissing := true
 	_, err := a.api.Indices.Delete(
@@ -120,13 +131,17 @@ type retiredCount struct {
 
 // IndexRetention counts the retired pages of index and reads the bytes its
 // primary shards store.
+//
+// The request selects a single physical index.
+//
+//	"pages-v1"
 func (a *Adapter) IndexRetention(
 	ctx context.Context,
 	index string,
 ) (searchdomain.RetentionStats, error) {
 	var none searchdomain.RetentionStats
 	body, err := json.Marshal(retiredCount{
-		Query: booleanTermClause{Term: map[string]bool{"retired": true}},
+		Query: booleanTermClause{Term: map[string]bool{retiredField: true}},
 	})
 	if err != nil {
 		return none, engineFailure(
@@ -173,7 +188,7 @@ func (a *Adapter) IndexRetention(
 			"search.retention.stats_absent",
 			"read storage of "+index,
 			index,
-			errors.New("statistics are absent"),
+			errStatisticsAreAbsent,
 		)
 	}
 

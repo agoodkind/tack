@@ -160,12 +160,14 @@ func checkBulkItems(
 	}
 
 	if len(items) != len(operations) {
-		wrapped := fmt.Errorf(
-			"OpenSearch bulk request to %s returned %d items for %d operations",
-			index,
-			len(items),
-			len(operations),
-		)
+		wrapped := &searchError{
+			message: fmt.Sprintf(
+				"OpenSearch bulk request to %s returned %d items for %d operations",
+				index,
+				len(items),
+				len(operations),
+			),
+		}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.bulk.items_invalid",
@@ -176,6 +178,16 @@ func checkBulkItems(
 		return 0, wrapped
 	}
 
+	return evaluateBulkItems(ctx, index, operations, items, policy)
+}
+
+func evaluateBulkItems(
+	ctx context.Context,
+	index string,
+	operations []bulkOperation,
+	items []opensearchapi.BulkRespItem,
+	policy bulkItemPolicy,
+) (int, error) {
 	for position, operation := range operations {
 		if position >= len(items) {
 			break
@@ -232,14 +244,16 @@ func checkBulkItems(
 				}
 			}
 
-			rejected := fmt.Errorf(
-				"bulk item %s for operation %s in %s returned status %d %s",
-				itemID,
-				operation.documentID,
-				index,
-				item.Status,
-				reason,
-			)
+			rejected := &searchError{
+				message: fmt.Sprintf(
+					"bulk item %s for operation %s in %s returned status %d %s",
+					itemID,
+					operation.documentID,
+					index,
+					item.Status,
+					reason,
+				),
+			}
 			telemetry.L(ctx).ErrorContext(
 				ctx,
 				"search.bulk.item_failed",

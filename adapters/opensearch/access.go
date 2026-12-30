@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -32,8 +31,12 @@ type documentAccessSource struct {
 
 // DocumentAccess reads the retirement flag, access versions, and access
 // generation of exact page documents in index with one OpenSearch multi-get
-// request. The multi-get read is realtime and does not require an index
-// refresh. A missing document returns with Found set to false.
+// request.
+//
+// The multi-get read is realtime and does not require an index refresh. A
+// missing document returns with Found set to false.
+//
+//	"pages-v1"
 func (a *Adapter) DocumentAccess(
 	ctx context.Context,
 	index string,
@@ -55,7 +58,7 @@ func (a *Adapter) DocumentAccess(
 			Index:      index,
 			BodyReader: bytes.NewReader(body),
 			Params: &opensearchapi.MGetParams{
-				SourceIncludes: []string{"retired", "access.versions", "access.generation"},
+				SourceIncludes: []string{retiredField, "access.versions", "access.generation"},
 			},
 		},
 	)
@@ -79,7 +82,7 @@ func (a *Adapter) DocumentAccess(
 				ctx,
 				index,
 				"read page document "+failure.ID,
-				errors.New(reason),
+				&searchError{message: reason},
 			)
 		}
 

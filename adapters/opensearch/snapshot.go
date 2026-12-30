@@ -35,16 +35,23 @@ type QueryRanker struct {
 var _ searchdomain.Ranker = (*QueryRanker)(nil)
 
 // Ranker returns the ranked query path over this adapter's client.
+//
+// The settings control how the ranker queries the index.
+//
+//	RankerSettings{}
 func (a *Adapter) Ranker(settings RankerSettings) *QueryRanker {
 	return &QueryRanker{adapter: a, settings: settings}
 }
 
 // Open resolves the public alias, verifies the physical index and pinned
-// model, computes the query tokens once, and creates one point in time. For a
-// successful HTTP response with failed shards or without an ID, it returns a
-// partial snapshot with [searchdomain.ErrSnapshotPartial]. The caller deletes a
-// partial snapshot with a usable ID. A missing ID also returns
-// [searchdomain.ErrSnapshotUncertain].
+// model, computes the query tokens once, and creates one point in time.
+//
+// For a successful HTTP response with failed shards or without an ID, it
+// returns a partial snapshot with [searchdomain.ErrSnapshotPartial]. The
+// caller deletes a partial snapshot with a usable ID. A missing ID also
+// returns [searchdomain.ErrSnapshotUncertain].
+//
+//	Snapshot{}
 func (r *QueryRanker) Open(
 	ctx context.Context,
 	query searchdomain.Query,
@@ -63,12 +70,14 @@ func (r *QueryRanker) Open(
 			ctx,
 			query.Index,
 			"verify the serving index",
-			fmt.Errorf(
-				"alias %s selects %q, and FoundationDB records %q",
-				PublicAlias,
-				target,
-				query.Index,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"alias %s selects %q, and FoundationDB records %q",
+					PublicAlias,
+					target,
+					query.Index,
+				),
+			},
 		)
 	}
 
@@ -84,7 +93,7 @@ func (r *QueryRanker) Open(
 			ctx,
 			target,
 			"verify the index mapping",
-			errors.New("the mapping does not record the pinned model and tokenizer"),
+			errTheMappingDoesNotRecordThePinnedModelAndTokenizer,
 		)
 	}
 
@@ -113,6 +122,67 @@ func (r *QueryRanker) Open(
 		return none, snapshotFailure(ctx, target, "create a point in time", err)
 	}
 
+	return r.createPointInTime(ctx, timing, target, tokens)
+}
+
+// Close deletes the point in time and returns nil on success.
+//
+// It returns nil without sending a request when snapshot.PITID is empty. It
+// logs and returns ID parsing and context cancellation errors. Close
+// returns an error that wraps [searchdomain.ErrSnapshotLost] only when
+// OpenSearch answers the delete with HTTP 404. Other responses do not
+// establish that the point in time is missing. For other delete errors,
+// snapshotEffectFailure preserves known refusal causes and also wraps
+// [searchdomain.ErrSnapshotUncertain] when the error does not establish a
+// refusal.
+//
+//	nil
+func (r *QueryRanker) Close(ctx context.Context, snapshot searchdomain.Snapshot) error {
+	if snapshot.PITID == "" {
+		return nil
+	}
+
+	pointID, err := opensearchapi.ParsePITID(snapshot.PITID)
+	if err != nil {
+		return snapshotFailure(ctx, snapshot.Index, "parse a point in time", err)
+	}
+
+	if err := ctx.Err(); err != nil {
+		return snapshotFailure(ctx, snapshot.Index, "delete a point in time", err)
+	}
+
+	response, err := r.adapter.api.PointInTime.Delete(
+		ctx,
+		&opensearchapi.DeletePITReq{
+			Body: &opensearchapi.DeletePITBody{PITID: []opensearchapi.PITID{pointID}},
+		},
+	)
+	if err == nil {
+		return nil
+	}
+
+	var deleted *opensearch.Response
+	if response != nil {
+		deleted = response.Inspect().Response
+	}
+
+	if deleted != nil && deleted.StatusCode == http.StatusNotFound {
+		return queryStepError{
+			operation: "delete a point in time on " + snapshot.Index,
+			err:       searchdomain.ErrSnapshotLost,
+		}
+	}
+
+	return snapshotEffectFailure(ctx, snapshot.Index, "delete a point in time", deleted, err)
+}
+
+func (r *QueryRanker) createPointInTime(
+	ctx context.Context,
+	timing *snapshotTiming,
+	target string,
+	tokens []byte,
+) (searchdomain.Snapshot, error) {
+	var none searchdomain.Snapshot
 	created, err := r.adapter.snapshotAPI.PointInTime.Create(
 		ctx,
 		&opensearchapi.CreatePITReq{
@@ -165,51 +235,6 @@ func (r *QueryRanker) Open(
 	}, nil
 }
 
-// Close deletes the point in time and returns nil on success. It returns nil without sending
-// a request when snapshot.PITID is empty. It logs and returns ID parsing and context cancellation
-// errors. Close returns an error that wraps [searchdomain.ErrSnapshotLost] only when OpenSearch
-// answers the delete with HTTP 404. Other responses do not establish that the point in time
-// is missing. For other delete errors, snapshotEffectFailure preserves known refusal causes
-// and also wraps [searchdomain.ErrSnapshotUncertain] when the error does not establish a refusal.
-func (r *QueryRanker) Close(ctx context.Context, snapshot searchdomain.Snapshot) error {
-	if snapshot.PITID == "" {
-		return nil
-	}
-
-	id, err := opensearchapi.ParsePITID(snapshot.PITID)
-	if err != nil {
-		return snapshotFailure(ctx, snapshot.Index, "parse a point in time", err)
-	}
-
-	if err := ctx.Err(); err != nil {
-		return snapshotFailure(ctx, snapshot.Index, "delete a point in time", err)
-	}
-
-	response, err := r.adapter.api.PointInTime.Delete(
-		ctx,
-		&opensearchapi.DeletePITReq{
-			Body: &opensearchapi.DeletePITBody{PITID: []opensearchapi.PITID{id}},
-		},
-	)
-	if err == nil {
-		return nil
-	}
-
-	var deleted *opensearch.Response
-	if response != nil {
-		deleted = response.Inspect().Response
-	}
-
-	if deleted != nil && deleted.StatusCode == http.StatusNotFound {
-		return queryStepError{
-			operation: "delete a point in time on " + snapshot.Index,
-			err:       searchdomain.ErrSnapshotLost,
-		}
-	}
-
-	return snapshotEffectFailure(ctx, snapshot.Index, "delete a point in time", deleted, err)
-}
-
 // snapshotEffectFailure preserves known refusals and marks other errors
 // uncertain. A complete error response does not establish whether the
 // operation took effect.
@@ -240,7 +265,8 @@ func snapshotFailure(ctx context.Context, index, operation string, err error) er
 	return wrapped
 }
 
-// `pinnedModelCause` classifies a mismatch only in model state as `ErrEngineUnavailable` because public queries require a `DEPLOYED` model.
+// Public queries require a deployed model. Treat a state mismatch as
+// temporary engine unavailability.
 func pinnedModelCause(model registeredModel) error {
 	mismatches := modelMismatches(model)
 	if len(mismatches) == 0 {

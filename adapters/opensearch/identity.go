@@ -47,7 +47,12 @@ func (a *Adapter) getModel(ctx context.Context, modelID string) (registeredModel
 	return model, nil
 }
 
-// VerifyModel checks the registered model's pinned identity and live placement.
+// VerifyModel checks the registered model's pinned identity and live
+// placement.
+//
+// The model identifier selects the deployment to check.
+//
+//	"model-1"
 func (a *Adapter) VerifyModel(ctx context.Context, modelID string) error {
 	if err := a.verifyModel(ctx, modelID); err != nil {
 		wrapped := fmt.Errorf("verify OpenSearch model %s: %w", modelID, err)
@@ -67,11 +72,11 @@ func (a *Adapter) VerifyModel(ctx context.Context, modelID string) error {
 }
 
 // verifyModel compares the registered model with the pin and checks that a
-// worker node runs the deployed model. It returns one joined error that lists
-// every mismatch. ML Commons stores neither the pretrained release version nor
-// the tokenizer digest in the model document. The bundle SHA-256 and size
-// identify the release, and [Adapter.VerifyIndex] compares the tokenizer
-// digest that the index mapping records.
+// worker node runs the deployed model. It returns one joined error that
+// lists every mismatch. ML Commons stores neither the pretrained release
+// version nor the tokenizer digest in the model document. The bundle
+// SHA-256 and size identify the release, and [Adapter.VerifyIndex] compares
+// the tokenizer digest that the index mapping records.
 func (a *Adapter) verifyModel(ctx context.Context, modelID string) error {
 	model, err := a.getModel(ctx, modelID)
 	if err != nil {
@@ -85,10 +90,7 @@ func (a *Adapter) verifyModel(ctx context.Context, modelID string) error {
 	}
 
 	if !deployed {
-		mismatches = append(
-			mismatches,
-			errors.New("model placement has no eligible deployed worker node"),
-		)
+		mismatches = append(mismatches, errModelPlacementHasNoEligibleDeployedWorkerNode)
 	}
 
 	if len(mismatches) > 0 {
@@ -125,7 +127,14 @@ func modelMismatches(model registeredModel) []error {
 		if value.actual != value.expected {
 			mismatches = append(
 				mismatches,
-				fmt.Errorf("model %s is %q, want %q", value.name, value.actual, value.expected),
+				&searchError{
+					message: fmt.Sprintf(
+						"model %s is %q, want %q",
+						value.name,
+						value.actual,
+						value.expected,
+					),
+				},
 			)
 		}
 	}
@@ -133,11 +142,13 @@ func modelMismatches(model registeredModel) []error {
 	if model.ContentSize != PinnedModel.BundleBytes {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"model bundle size is %d bytes, want %d",
-				model.ContentSize,
-				PinnedModel.BundleBytes,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"model bundle size is %d bytes, want %d",
+					model.ContentSize,
+					PinnedModel.BundleBytes,
+				),
+			},
 		)
 	}
 

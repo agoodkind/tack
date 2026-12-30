@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -37,9 +36,12 @@ type pageTextSource struct {
 }
 
 // NodePageText returns the stored page_text of every active page of nodeID
-// in index, in page order. It reads only documents that the last refresh of
-// index made searchable. A node with more than nodePageTextLimit active pages
-// returns an error.
+// in index, in page order.
+//
+// It reads only documents that the last refresh of index made searchable. A
+// node with more than nodePageTextLimit active pages returns an error.
+//
+//	"pages-v1"
 func (a *Adapter) NodePageText(
 	ctx context.Context,
 	index string,
@@ -72,11 +74,13 @@ func (a *Adapter) NodePageText(
 	}
 
 	if response.TimedOut || response.Shards.Failed > 0 {
-		incomplete := fmt.Errorf(
-			"search timed out %t with %d failed shards",
-			response.TimedOut,
-			response.Shards.Failed,
-		)
+		incomplete := &searchError{
+			message: fmt.Sprintf(
+				"search timed out %t with %d failed shards",
+				response.TimedOut,
+				response.Shards.Failed,
+			),
+		}
 
 		return nil, engineFailure(
 			ctx,
@@ -88,7 +92,9 @@ func (a *Adapter) NodePageText(
 	}
 
 	if len(response.Hits.Hits) > nodePageTextLimit {
-		excess := fmt.Errorf("node has more than %d active pages", nodePageTextLimit)
+		excess := &searchError{
+			message: fmt.Sprintf("node has more than %d active pages", nodePageTextLimit),
+		}
 
 		return nil, engineFailure(
 			ctx,
@@ -107,7 +113,7 @@ func (a *Adapter) NodePageText(
 				"search.page_text.decode_failed",
 				"read page text of node "+nodeID.String(),
 				index,
-				errors.New("document ID is required"),
+				errDocumentIDIsRequired,
 			)
 		}
 
@@ -132,12 +138,14 @@ func (a *Adapter) NodePageText(
 // nodeID. It asks for one page above the limit to detect an excess.
 func encodePageTextRequest(ctx context.Context, index string, nodeID uuid.UUID) ([]byte, error) {
 	const event = "search.page_text.encode_failed"
-	nodeFilter, err := json.Marshal(termClause{Term: map[string]string{"node_id": nodeID.String()}})
+	nodeFilter, err := json.Marshal(termClause{
+		Term: map[string]string{nodeIDField: nodeID.String()},
+	})
 	if err != nil {
 		return nil, engineFailure(ctx, event, "encode node filter for "+nodeID.String(), index, err)
 	}
 
-	active, err := json.Marshal(booleanTermClause{Term: map[string]bool{"retired": false}})
+	active, err := json.Marshal(booleanTermClause{Term: map[string]bool{retiredField: false}})
 	if err != nil {
 		return nil, engineFailure(
 			ctx,
@@ -150,7 +158,7 @@ func encodePageTextRequest(ctx context.Context, index string, nodeID uuid.UUID) 
 
 	encoded, err := json.Marshal(pageTextRequest{
 		Size:   nodePageTextLimit + 1,
-		Source: []string{"page_text"},
+		Source: []string{pageTextField},
 		Query:  pageTextQuery{Bool: pageTextFilter{Filter: []json.RawMessage{nodeFilter, active}}},
 		Sort:   pageOrdinalSort,
 	})

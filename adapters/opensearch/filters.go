@@ -14,7 +14,7 @@ const nameBoost = "name^3"
 // rankSort orders page matches by score, then node ID, then the shard
 // document position that the point in time keeps stable.
 var rankSort = json.RawMessage(
-	`[{"_score":{"order":"desc"}},{"node_id":{"order":"asc"}},{"_shard_doc":{"order":"asc"}}]`,
+	`[{"_score":{"order":"desc"}},{nodeIDField:{"order":"asc"}},{"_shard_doc":{"order":"asc"}}]`,
 )
 
 type rankRequestBody struct {
@@ -105,7 +105,7 @@ func encodeRankRequest(
 	lexical, err := json.Marshal(multiMatchClause{
 		MultiMatch: multiMatch{
 			Query:    query.Text,
-			Fields:   []string{nameBoost, "page_text"},
+			Fields:   []string{nameBoost, pageTextField},
 			Operator: lexicalOperator,
 		},
 	})
@@ -136,7 +136,7 @@ func encodeRankRequest(
 			ID:        snapshot.PITID,
 			KeepAlive: strconv.FormatInt(keepAlive.Milliseconds(), 10) + "ms",
 		},
-		Source:         []string{"node_id"},
+		Source:         []string{nodeIDField},
 		TrackTotalHits: false,
 		Query: rankQuery{
 			Bool: rankBool{
@@ -157,7 +157,8 @@ func encodeRankRequest(
 }
 
 func encodeFilters(query searchdomain.Query) ([]json.RawMessage, error) {
-	clauses := make([]json.RawMessage, 0, 4)
+	const filterCapacity = 4
+	clauses := make([]json.RawMessage, 0, filterCapacity)
 	version, err := json.Marshal(termClause{
 		Term: map[string]string{"access.versions": query.Access.Version},
 	})
@@ -172,7 +173,7 @@ func encodeFilters(query searchdomain.Query) ([]json.RawMessage, error) {
 		return nil, queryStepError{operation: "encode access key filter", err: err}
 	}
 
-	retired, err := json.Marshal(booleanTermClause{Term: map[string]bool{"retired": false}})
+	retired, err := json.Marshal(booleanTermClause{Term: map[string]bool{retiredField: false}})
 	if err != nil {
 		return nil, queryStepError{operation: "encode retirement filter", err: err}
 	}

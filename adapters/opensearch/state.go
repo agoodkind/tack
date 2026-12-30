@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 )
@@ -47,7 +46,7 @@ func (a *Adapter) readPageStates(
 			BodyReader: bytes.NewReader(body),
 			Params: &opensearchapi.MGetParams{
 				SourceIncludes: []string{
-					"retired",
+					retiredField,
 					"search_generation",
 				},
 			},
@@ -73,7 +72,7 @@ func (a *Adapter) readPageStates(
 				ctx,
 				index,
 				"read page state "+failure.ID,
-				errors.New(reason),
+				&searchError{message: reason},
 			)
 		}
 
@@ -101,7 +100,7 @@ func (a *Adapter) readPageStates(
 					ctx,
 					index,
 					"read page state "+document.ID,
-					errors.New("sequence number and primary term are required"),
+					errSequenceNumberAndPrimaryTermAreRequired,
 				)
 			}
 

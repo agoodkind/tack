@@ -38,6 +38,7 @@ func (e modelTaskFailedError) Error() string {
 // memory circuit breaker.
 func breakerOpen(err error) bool {
 	var failure modelTaskFailedError
+
 	return errors.As(err, &failure) && strings.Contains(failure.detail, breakerOpenText)
 }
 

@@ -13,12 +13,16 @@ import (
 	"goodkind.io/tack/core/telemetry"
 )
 
-// generatedSemanticField is the nested chunk field OpenSearch adds for page_text.
+// generatedSemanticField is the nested chunk field OpenSearch adds for
+// page_text.
 const generatedSemanticField = "page_text_semantic_info"
 
 // VerifyIndex compares the stored mapping, including the model ID in its
-// metadata, and the shard topology with spec. It does not read the model
-// registration; VerifyModel checks that.
+// metadata, and the shard topology with spec.
+//
+// It does not read the model registration; VerifyModel checks that.
+//
+//	"pages-v1"
 func (a *Adapter) VerifyIndex(ctx context.Context, index string, spec IndexSpec) error {
 	if err := spec.Validate(ctx); err != nil {
 		wrapped := fmt.Errorf("verify OpenSearch index %s: %w", index, err)
@@ -49,6 +53,35 @@ func (a *Adapter) VerifyIndex(ctx context.Context, index string, spec IndexSpec)
 		return wrapped
 	}
 
+	if err := a.verifyMapping(ctx, index, expected); err != nil {
+		return err
+	}
+
+	settings, err := a.IndexSettings(ctx, index)
+	if err != nil {
+		return err
+	}
+
+	if mismatches := compareTopology(settings, spec); len(mismatches) > 0 {
+		wrapped := fmt.Errorf(
+			"OpenSearch index %s shard topology differs: %w",
+			index,
+			errors.Join(mismatches...),
+		)
+		telemetry.L(ctx).ErrorContext(
+			ctx,
+			"search.index.topology_mismatch",
+			slog.String("err", wrapped.Error()),
+			slog.String("index", index),
+		)
+
+		return wrapped
+	}
+
+	return nil
+}
+
+func (a *Adapter) verifyMapping(ctx context.Context, index string, expected mappingDef) error {
 	response, err := a.api.Indices.GetMapping(
 		ctx,
 		&opensearchapi.IndicesGetMappingReq{Indices: []string{index}},
@@ -80,7 +113,9 @@ func (a *Adapter) VerifyIndex(ctx context.Context, index string, spec IndexSpec)
 
 	entry, exists := indices[index]
 	if !exists {
-		wrapped := fmt.Errorf("OpenSearch index %s mapping is absent", index)
+		wrapped := &searchError{
+			message: fmt.Sprintf("OpenSearch index %s mapping is absent", index),
+		}
 		telemetry.L(ctx).ErrorContext(
 			ctx,
 			"search.index.mapping_absent",
@@ -120,27 +155,6 @@ func (a *Adapter) VerifyIndex(ctx context.Context, index string, spec IndexSpec)
 		return wrapped
 	}
 
-	settings, err := a.IndexSettings(ctx, index)
-	if err != nil {
-		return err
-	}
-
-	if mismatches := compareTopology(settings, spec); len(mismatches) > 0 {
-		wrapped := fmt.Errorf(
-			"OpenSearch index %s shard topology differs: %w",
-			index,
-			errors.Join(mismatches...),
-		)
-		telemetry.L(ctx).ErrorContext(
-			ctx,
-			"search.index.topology_mismatch",
-			slog.String("err", wrapped.Error()),
-			slog.String("index", index),
-		)
-
-		return wrapped
-	}
-
 	return nil
 }
 
@@ -150,21 +164,35 @@ func compareTopology(actual PhysicalSettings, spec IndexSpec) []error {
 	if actual.Primaries != spec.Primaries {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("primary shards are %d, want %d", actual.Primaries, spec.Primaries),
+			&searchError{
+				message: fmt.Sprintf(
+					"primary shards are %d, want %d",
+					actual.Primaries,
+					spec.Primaries,
+				),
+			},
 		)
 	}
 
 	if actual.RoutingShards != spec.RoutingShards {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("routing shards are %d, want %d", actual.RoutingShards, spec.RoutingShards),
+			&searchError{
+				message: fmt.Sprintf(
+					"routing shards are %d, want %d",
+					actual.RoutingShards,
+					spec.RoutingShards,
+				),
+			},
 		)
 	}
 
 	if actual.Replicas != spec.Replicas {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("replicas are %d, want %d", actual.Replicas, spec.Replicas),
+			&searchError{
+				message: fmt.Sprintf("replicas are %d, want %d", actual.Replicas, spec.Replicas),
+			},
 		)
 	}
 
@@ -177,47 +205,63 @@ func compareIndexMapping(actual, expected mappingDef) []error {
 	if actual.Dynamic != expected.Dynamic {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf("mapping dynamic setting is %q, want %q", actual.Dynamic, expected.Dynamic),
+			&searchError{
+				message: fmt.Sprintf(
+					"mapping dynamic setting is %q, want %q",
+					actual.Dynamic,
+					expected.Dynamic,
+				),
+			},
 		)
 	}
 
 	if actual.Meta.MappingVersion != expected.Meta.MappingVersion {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"mapping version is %q, want %q",
-				actual.Meta.MappingVersion,
-				expected.Meta.MappingVersion,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"mapping version is %q, want %q",
+					actual.Meta.MappingVersion,
+					expected.Meta.MappingVersion,
+				),
+			},
 		)
 	}
 
 	if actual.Meta.ModelID != expected.Meta.ModelID {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"mapping model ID is %q, want %q",
-				actual.Meta.ModelID,
-				expected.Meta.ModelID,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"mapping model ID is %q, want %q",
+					actual.Meta.ModelID,
+					expected.Meta.ModelID,
+				),
+			},
 		)
 	}
 
 	if actual.Meta.TokenizerSHA256 != expected.Meta.TokenizerSHA256 {
 		mismatches = append(
 			mismatches,
-			fmt.Errorf(
-				"mapping tokenizer SHA-256 is %q, want %q",
-				actual.Meta.TokenizerSHA256,
-				expected.Meta.TokenizerSHA256,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"mapping tokenizer SHA-256 is %q, want %q",
+					actual.Meta.TokenizerSHA256,
+					expected.Meta.TokenizerSHA256,
+				),
+			},
 		)
 	}
 
 	for _, field := range slices.Sorted(maps.Keys(expected.Properties)) {
 		actualJSON, exists := actual.Properties[field]
 		if !exists {
-			mismatches = append(mismatches, fmt.Errorf("mapping field %s is absent", field))
+			mismatches = append(
+				mismatches,
+				&searchError{message: fmt.Sprintf("mapping field %s is absent", field)},
+			)
+
 			continue
 		}
 
@@ -231,7 +275,10 @@ func compareIndexMapping(actual, expected mappingDef) []error {
 
 	for _, field := range slices.Sorted(maps.Keys(actual.Properties)) {
 		if _, declared := expected.Properties[field]; !declared && field != generatedSemanticField {
-			mismatches = append(mismatches, fmt.Errorf("mapping field %s is not declared", field))
+			mismatches = append(
+				mismatches,
+				&searchError{message: fmt.Sprintf("mapping field %s is not declared", field)},
+			)
 		}
 	}
 
@@ -241,7 +288,14 @@ func compareIndexMapping(actual, expected mappingDef) []error {
 func compareGeneratedField(properties map[string]json.RawMessage) []error {
 	generatedJSON, exists := properties[generatedSemanticField]
 	if !exists {
-		return []error{fmt.Errorf("generated mapping field %s is absent", generatedSemanticField)}
+		return []error{
+			&searchError{
+				message: fmt.Sprintf(
+					"generated mapping field %s is absent",
+					generatedSemanticField,
+				),
+			},
+		}
 	}
 
 	// OpenSearch maps the generated field as an object. With chunking, the
@@ -261,22 +315,26 @@ func compareGeneratedField(properties map[string]json.RawMessage) []error {
 
 	if generated.Type != "" && generated.Type != "object" {
 		return []error{
-			fmt.Errorf(
-				"generated mapping field %s has type %q, want an object",
-				generatedSemanticField,
-				generated.Type,
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"generated mapping field %s has type %q, want an object",
+					generatedSemanticField,
+					generated.Type,
+				),
+			},
 		}
 	}
 
 	if generated.Properties.Chunks.Type != "nested" {
 		return []error{
-			fmt.Errorf(
-				"generated mapping field %s.chunks has type %q, want %q",
-				generatedSemanticField,
-				generated.Properties.Chunks.Type,
-				"nested",
-			),
+			&searchError{
+				message: fmt.Sprintf(
+					"generated mapping field %s.chunks has type %q, want %q",
+					generatedSemanticField,
+					generated.Properties.Chunks.Type,
+					"nested",
+				),
+			},
 		}
 	}
 
@@ -288,7 +346,7 @@ func compareMappedField(field string, actualJSON, expectedJSON json.RawMessage) 
 		return compareAccessField(actualJSON, expectedJSON)
 	}
 
-	if field == "page_text" {
+	if field == pageTextField {
 		return compareSemanticField(actualJSON, expectedJSON)
 	}
 
