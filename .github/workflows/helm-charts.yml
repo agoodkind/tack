@@ -4,8 +4,8 @@ on:
   pull_request:
     paths:
       - deploy/charts/**
-      - cmd/ci/charts/**
-      - internal/ci/charts/**
+      - ci/cmd/charts/**
+      - ci/internal/charts/**
       - .github/workflows/helm-charts.yml
   workflow_call:
 
@@ -35,11 +35,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@v7
         with:
-          go-version-file: go.mod
+          go-version-file: ci/go.mod
       - name: Package ${{ matrix.chart }} Helm chart
         env:
           CHART_NAME: ${{ matrix.chart }}
-        run: go run ./cmd/ci/charts package --chart "$CHART_NAME" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP"
+        run: go run -C ci ./cmd/charts package --chart "$CHART_NAME" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP"
       - uses: actions/upload-artifact@v7
         with:
           name: helm-chart-${{ matrix.chart }}
