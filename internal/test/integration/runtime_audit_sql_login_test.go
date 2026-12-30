@@ -10,7 +10,7 @@ import (
 
 	"github.com/go-sql-driver/mysql"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const sqlAuditLoginPrefix = "tack_test_change_"
@@ -19,7 +19,7 @@ const sqlAuditLoginPrefix = "tack_test_change_"
 // closes the pool and drops the login.
 func changeOnlyPool(t *testing.T, admin *sql.DB) *sql.DB {
 	t.Helper()
-	return testenv.TiDBPool(t, changeOnlyDSN(t, admin))
+	return tidbtest.Engine.TiDBPool(t, changeOnlyDSN(t, admin))
 }
 
 // changeOnlyDSN creates a TiDB user that can read and change tack.users,
@@ -31,7 +31,7 @@ func changeOnlyDSN(t *testing.T, admin *sql.DB) string {
 	return createTiDBUserDSN(
 		t,
 		admin,
-		testenv.TiDB(t),
+		tidbtest.Engine.TiDB(t),
 		sqlAuditLoginPrefix,
 		[]string{
 			"GRANT SELECT, INSERT, UPDATE, DELETE ON tack.users TO %s",

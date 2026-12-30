@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestAuditManifestPayloadVerification checks the public command and its audit evidence.
@@ -21,7 +21,7 @@ func TestAuditManifestPayloadVerification(t *testing.T) {
 	eventID, parts := storeManifestRead(t, ledger, orgID)
 	operator := manifestRunOptions{
 		readerDSN:  ledger.cfg.AuditReaderDSN,
-		outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
+		outbox:     rolePool(t, tidbtest.Engine.TiDB(t), "tack_audit_operator"),
 		operatorID: uuid.Must(uuid.NewV7()),
 	}
 	run := runManifestParts(

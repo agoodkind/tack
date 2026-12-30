@@ -10,14 +10,15 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // addAuditCommandCases adds audit command cases with their expected audit verbs
 // and outcomes.
 func addAuditCommandCases(cases map[string]coverageCase) {
 	reader := func(t *testing.T, env *coverageEnv) func(*config.Config) {
-		ledger, brokers, topic := testenv.TiDB(t), testenv.Kafka(t), env.ledger.stack.topic
+		ledger, brokers, topic := tidbtest.Engine.TiDB(t), testenv.Kafka(t), env.ledger.stack.topic
 		return func(cfg *config.Config) {
 			cfg.AuditReaderDSN, cfg.AuditKafkaBrokers, cfg.AuditKafkaTopic = ledger, brokers, topic
 		}

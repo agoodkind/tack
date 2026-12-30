@@ -8,10 +8,11 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -48,7 +49,7 @@ type strictSoakResult struct {
 // counts each search operation as unavailable and does not fail it.
 func runStrictSoak(t *testing.T) strictSoakResult {
 	t.Helper()
-	ledgerDSN := testenv.TiDB(t)
+	ledgerDSN := tidbtest.Engine.TiDB(t)
 	t.Setenv("DATABASE_URL", ledgerDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	cfg, err := config.Load()
@@ -60,7 +61,7 @@ func runStrictSoak(t *testing.T) strictSoakResult {
 	cfg.AuditKafkaBrokers = ""
 	cfg.AuditAllowUnrecorded = true
 	cfg.SearchPublicEnabled = false
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	output := &bytes.Buffer{}
 	factory := cli.System(cfg)
 	factory.Out = output

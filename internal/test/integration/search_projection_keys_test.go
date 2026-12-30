@@ -12,9 +12,10 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestSearchProjectionRepairClearsWarning verifies that search finds a node
@@ -139,7 +140,7 @@ func runSearchVerifyWarnings(t *testing.T, cfg *config.Config) verifyWarningRepo
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{

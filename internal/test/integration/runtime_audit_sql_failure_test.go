@@ -15,9 +15,9 @@ import (
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/accounts"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // sqlAuditWriteFailure is the error text of a failed TiDB outbox write
@@ -80,7 +80,7 @@ func TestRuntimeAuditSQLFailedMembershipAdd(t *testing.T) {
 	principal := sqlAuditPrincipal()
 	seed := clock.Now().UnixNano()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), seed)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, tidbtest.Engine.TiDB(t), seed)
 	workspace := identities.Workspaces[0]
 	removeCtx, _ := sqlAuditContext(t, principal)
 	if err := tidb.NewOrgMemberRepo(admin).RemoveMember(
@@ -104,7 +104,7 @@ func TestRuntimeAuditSQLFailedMembershipRoleChange(t *testing.T) {
 	principal := sqlAuditPrincipal()
 	seed := clock.Now().UnixNano()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), seed)
+	identities := bootstrapSQLAuditIdentities(t, setupCtx, tidbtest.Engine.TiDB(t), seed)
 	workspace := identities.Workspaces[0]
 	demoteCtx, _ := sqlAuditContext(t, principal)
 	demoted := &org.Member{
@@ -154,7 +154,12 @@ func TestRuntimeAuditSQLFailedMembershipRemove(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), clock.Now().UnixNano())
+	identities := bootstrapSQLAuditIdentities(
+		t,
+		setupCtx,
+		tidbtest.Engine.TiDB(t),
+		clock.Now().UnixNano(),
+	)
 	workspace := identities.Workspaces[0]
 	userIDs := actorUserIDs(identities)
 	before := sqlRows(t, admin, userIDs)
@@ -177,7 +182,12 @@ func TestRuntimeAuditSQLFailedTokenRevoke(t *testing.T) {
 	admin := ledgerAdminPool(t)
 	principal := sqlAuditPrincipal()
 	setupCtx, _ := sqlAuditContext(t, principal)
-	identities := bootstrapSQLAuditIdentities(t, setupCtx, testenv.TiDB(t), clock.Now().UnixNano())
+	identities := bootstrapSQLAuditIdentities(
+		t,
+		setupCtx,
+		tidbtest.Engine.TiDB(t),
+		clock.Now().UnixNano(),
+	)
 	holderID := identities.Workspaces[0].Actors[0].UserID
 	tokens, err := tidb.NewTokenRepo(admin).List(t.Context(), holderID)
 	if err != nil || len(tokens) == 0 {

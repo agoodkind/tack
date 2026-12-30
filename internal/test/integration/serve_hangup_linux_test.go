@@ -9,7 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -24,7 +25,7 @@ const (
 // TestServeExitsOnHangup checks that serve --execute ends by SIGHUP after
 // its controlling terminal closes and does not log cli.hangup_ignored.
 func TestServeExitsOnHangup(t *testing.T) {
-	ledger := testenv.TiDB(t)
+	ledger := tidbtest.Engine.TiDB(t)
 	logs := t.TempDir()
 	serverLog := filepath.Join(logs, "tack.jsonl")
 	environment := append(

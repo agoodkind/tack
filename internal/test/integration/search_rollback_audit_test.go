@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/audit"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 func requireRollbackAudit(
@@ -16,7 +16,7 @@ func requireRollbackAudit(
 	authorityID uuid.UUID,
 ) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, fixture.cfg.DatabaseURL)
 	events := outboxEventsByQuery(
 		t,
 		pool,

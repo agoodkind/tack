@@ -15,7 +15,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // actAsTransactionTimeout bounds every product-store transaction the act-as

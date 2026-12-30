@@ -13,8 +13,8 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -45,7 +45,7 @@ func TestMigrateReportsStateAndRefusesGuardedRuns(t *testing.T) {
 	command := migrateCommand{
 		binary:   buildMigrateServer(t),
 		logDir:   t.TempDir(),
-		dsn:      testenv.StartEmptyTiDB(t),
+		dsn:      tidbtest.Engine.StartEmptyTiDB(t),
 		auditDSN: roleLoginDSN(t, ledger.admin, ledger.adminDSN, "tack_audit_operator"),
 		service:  "tack-migrate-acceptance-" + uuid.NewString()[:8],
 	}

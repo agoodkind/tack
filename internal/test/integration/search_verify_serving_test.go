@@ -11,9 +11,9 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestSearchVerifyChecksTheRecordedServingIndex runs a full FoundationDB
@@ -108,7 +108,7 @@ func runOpsSearchVerify(t *testing.T, cfg *config.Config) (string, error) {
 	factory := cli.System(&cfgCopy)
 	var output bytes.Buffer
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	root := searchCommandRoot(factory)
 	root.SetArgs([]string{

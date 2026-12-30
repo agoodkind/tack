@@ -14,7 +14,7 @@ import (
 	"github.com/moby/moby/client"
 
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestBackupRetentionCancellationRemovesNativeReaderBeforeUnlock(t *testing.T) {

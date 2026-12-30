@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func readFixturePassword(t *testing.T, directory, name string) string {

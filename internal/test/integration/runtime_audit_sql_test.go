@@ -14,8 +14,8 @@ import (
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // TestRuntimeAuditSQLAtomicChange checks that ops.IssueAuthToken records one
@@ -33,7 +33,7 @@ func TestRuntimeAuditSQLAtomicChange(t *testing.T) {
 
 	issue, err := ops.IssueAuthToken(
 		ctx,
-		openTiDBAccounts(t, testenv.TiDB(t)),
+		openTiDBAccounts(t, tidbtest.Engine.TiDB(t)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -95,7 +95,7 @@ func TestRuntimeAuditMembershipRoleReplacement(t *testing.T) {
 	stack := startRuntimeAuditStack(t)
 	principal := sqlAuditPrincipal()
 	members := tidb.NewOrgMemberRepo(stack.admin)
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 	seed := clock.Now().UnixNano()
 
 	add := newMemberStep(t, principal, sqlAuditAdminRole)
@@ -206,7 +206,7 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 
 	issue, err := ops.IssueAuthToken(
 		ctx,
-		openTiDBAccounts(t, testenv.TiDB(t)),
+		openTiDBAccounts(t, tidbtest.Engine.TiDB(t)),
 		holder.Email,
 		sqlAuditTokenLabel,
 	)
@@ -227,7 +227,7 @@ func TestRuntimeAuditTokenMetadata(t *testing.T) {
 	onlyEvent(t, sqlOutboxEvents(t, stack.admin, issue.Token.ID), audit.PhaseChange)
 	if _, err := ops.RevokeAuthToken(
 		ctx,
-		openTiDBAccounts(t, testenv.TiDB(t)),
+		openTiDBAccounts(t, tidbtest.Engine.TiDB(t)),
 		issue.Token.ID,
 	); err != nil {
 		t.Fatalf("RevokeAuthToken error = %v, want nil", err)

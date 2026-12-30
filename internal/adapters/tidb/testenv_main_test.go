@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestMain removes the test engines this binary started once every test has

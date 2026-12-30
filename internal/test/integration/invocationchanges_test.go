@@ -8,8 +8,9 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func testCommandNodeChange(t *testing.T) {
@@ -27,7 +28,7 @@ func testCommandNodeChange(t *testing.T) {
 	mark := outboxTail(t, env)
 	operatorID := uuid.Must(uuid.NewV7())
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: 5 * time.Second,
 	}

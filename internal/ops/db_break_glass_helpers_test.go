@@ -15,8 +15,8 @@ import (
 	"goodkind.io/tack/core/config"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 // breakGlassMailTests lists the tests in this package that deliver to the

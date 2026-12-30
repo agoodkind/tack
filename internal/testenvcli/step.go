@@ -9,7 +9,7 @@ import (
 	"runtime"
 	"sync/atomic"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // cliStep implements testenv.T for the tool. It writes failures to stderr

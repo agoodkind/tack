@@ -6,7 +6,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const (
@@ -28,7 +28,7 @@ func testCommandTokenChange(t *testing.T) {
 	pool := ledgerAdminPool(t)
 	holder := createSQLAuditUser(t, pool, sqlAuditPrincipal())
 	operatorID := uuid.Must(uuid.NewV7())
-	cfg := &config.Config{DatabaseURL: testenv.TiDB(t)}
+	cfg := &config.Config{DatabaseURL: tidbtest.Engine.TiDB(t)}
 	if output, err := runOpsCommand(
 		t,
 		cfg,

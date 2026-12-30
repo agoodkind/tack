@@ -12,12 +12,12 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 
-	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // TestExpireTokenRunsAsTheAppLogin pins the QA failure of 2026-09-18: after
@@ -26,10 +26,10 @@ import (
 // bootstrap. The step now runs as a login holding only tack_app, stores a
 // token already past its expiry, and the real validator refuses it.
 func TestExpireTokenRunsAsTheAppLogin(t *testing.T) {
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 	ctx := t.Context()
-	admin := testenv.TiDBPool(t, dsn)
-	app := testenv.TiDBPool(t, appLoginDSN(ctx, t, admin, dsn))
+	admin := tidbtest.Engine.TiDBPool(t, dsn)
+	app := tidbtest.Engine.TiDBPool(t, appLoginDSN(ctx, t, admin, dsn))
 
 	ctx = withTestMutation(t, ctx)
 	holder, err := tidb.NewUserRepo(app).Create(

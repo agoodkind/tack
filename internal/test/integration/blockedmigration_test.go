@@ -9,8 +9,9 @@ import (
 
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestParentRelationshipMigrationRefusesLegacyCycle(t *testing.T) {
@@ -67,7 +68,7 @@ func requireParentMigrationRefused(t *testing.T, nodeIDs []uuid.UUID, condition 
 	before := parentMigrationRefusalRecords(t)
 	pool := ledgerAdminPool(t)
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: nodeAuditTransactionTimeout,
 	}

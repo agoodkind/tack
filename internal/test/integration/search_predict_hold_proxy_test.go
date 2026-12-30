@@ -18,7 +18,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // pointInTimePathSuffix ends the path of an OpenSearch point in time create

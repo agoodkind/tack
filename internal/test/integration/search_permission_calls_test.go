@@ -14,7 +14,7 @@ import (
 	"goodkind.io/tack/core/searchaccess"
 	"goodkind.io/tack/internal/adapters/mcp/tools"
 	"goodkind.io/tack/internal/adapters/tidb"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 // cursorSessionIdle sets the idle timeout for the session inspection store.
@@ -55,7 +55,7 @@ func cursorSessionRecord(t *testing.T, fixture rolloutFixture, cursor string) se
 func membershipRepository(t *testing.T, fixture rolloutFixture) *tidb.OrgMemberRepo {
 	t.Helper()
 
-	return tidb.NewOrgMemberRepo(testenv.TiDBPool(t, fixture.cfg.DatabaseURL))
+	return tidb.NewOrgMemberRepo(tidbtest.Engine.TiDBPool(t, fixture.cfg.DatabaseURL))
 }
 
 // currentCallerAccess uses the production policy set to compile and return

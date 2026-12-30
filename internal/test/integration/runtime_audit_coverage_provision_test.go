@@ -15,8 +15,9 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // provisionCoverageIndex is the physical index that ops search provision
@@ -136,7 +137,7 @@ func provisionCoverageConfig(
 		SearchPassword:        engine.Password,
 		SearchRequestTimeout:  2 * time.Minute,
 		SearchMaxRetries:      1,
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        clusterFile,
 		FDBTransactionTimeout: 5 * time.Second,
 	}

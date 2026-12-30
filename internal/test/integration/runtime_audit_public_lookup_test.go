@@ -9,7 +9,7 @@ import (
 	"github.com/go-sql-driver/mysql"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 // that function succeeded.
 func hideLedgerTable(t *testing.T, hide, restore string) func() {
 	t.Helper()
-	admin := testenv.TiDBPool(t, testenv.TiDB(t))
+	admin := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	hidden := true
 	t.Cleanup(func() {
 		if !hidden {

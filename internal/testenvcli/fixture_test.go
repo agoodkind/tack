@@ -15,7 +15,7 @@ import (
 	"github.com/go-git/go-git/v6/plumbing/object"
 	"github.com/moby/moby/client"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func macCommandFixture(t *testing.T) (testenv.MacTestOptions, *client.Client) {
@@ -42,8 +42,8 @@ func macCommandFixture(t *testing.T) (testenv.MacTestOptions, *client.Client) {
 		t.Fatal(err)
 	}
 	for source, target := range map[string]string{
-		"../../internal/testenv/testdata/mac-runner-compose.yml":          "docker-compose.test.yml",
-		"../../internal/testenv/testdata/macrunnerfixture/runner_test.go": "internal/test/integration/example_test.go",
+		"../../testenv/testdata/mac-runner-compose.yml":          "docker-compose.test.yml",
+		"../../testenv/testdata/macrunnerfixture/runner_test.go": "internal/test/integration/example_test.go",
 	} {
 		contents, err := os.ReadFile(source)
 		if err != nil {

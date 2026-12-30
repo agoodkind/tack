@@ -16,9 +16,9 @@ import (
 	"goodkind.io/tack/core/service"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 // actAsMemberRole is the org_members role of the seeded user.
@@ -41,7 +41,7 @@ type actAsFixture struct {
 
 func newActAsFixture(t *testing.T, operatorFlags []string) actAsFixture {
 	t.Helper()
-	pool := testenv.TiDBPool(t, testenv.TiDB(t))
+	pool := tidbtest.Engine.TiDBPool(t, tidbtest.Engine.TiDB(t))
 	stores := actAsStores(t)
 	nodes, err := service.NewNodeService(
 		stores.Nodes,

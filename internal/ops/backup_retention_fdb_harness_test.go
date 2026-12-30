@@ -18,7 +18,7 @@ import (
 
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 type retentionFDBWindow struct {

@@ -8,7 +8,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestServiceSecretOpenSearchConversion(t *testing.T) {

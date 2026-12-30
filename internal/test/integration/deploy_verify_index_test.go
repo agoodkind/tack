@@ -6,9 +6,10 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestDeployVerifyComparesTheGivenIndexDigest starts a disposable docker:dind
@@ -83,7 +84,7 @@ func runOpsDeployVerifyArgs(
 	verifyArgs ...string,
 ) (string, error) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, ledgerDSN)
+	pool := tidbtest.Engine.TiDBPool(t, ledgerDSN)
 	cfgCopy := *cfg
 
 	factory := cli.System(&cfgCopy)

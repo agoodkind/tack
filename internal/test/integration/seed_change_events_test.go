@@ -15,8 +15,9 @@ import (
 	"goodkind.io/tack/core/audit"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/testenv"
-	"goodkind.io/tack/internal/testenv/opsoutbox"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
+	"goodkind.io/tack/testenv/opsoutbox"
 )
 
 const (
@@ -41,7 +42,7 @@ func TestSeedRecordsChangeEventsOnAnEmptyLedger(t *testing.T) {
 		)
 	}
 
-	dsn := testenv.StartEmptyTiDB(t)
+	dsn := tidbtest.Engine.StartEmptyTiDB(t)
 	if err := tidbmigration.Migrate(t.Context(), dsn); err != nil {
 		t.Fatalf("migrate the empty ledger database: %v", err)
 	}
@@ -50,7 +51,7 @@ func TestSeedRecordsChangeEventsOnAnEmptyLedger(t *testing.T) {
 	operatorID := uuid.Must(uuid.NewV7())
 	runSeedCommand(t, buildMigrateServer(t), dsn, clusterFile, operatorID)
 
-	pool := testenv.TiDBPool(t, dsn)
+	pool := tidbtest.Engine.TiDBPool(t, dsn)
 	sqlEvents := seedSQLOutboxEvents(t, pool)
 	fdbEvents := seedFoundationDBOutboxEvents(t, clusterFile)
 	operationID := seedOperationID(t, fdbEvents)

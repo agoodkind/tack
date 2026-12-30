@@ -9,14 +9,14 @@ import (
 	"github.com/google/uuid"
 	"github.com/spf13/cobra"
 
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // sessionVerbCount counts the verbs in the ops qa datagen search report.
@@ -180,7 +180,7 @@ func runAuditedCommand(t *testing.T, cfg *config.Config, command ...string) ([]b
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()

@@ -18,14 +18,15 @@ import (
 
 	"github.com/google/uuid"
 
-	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
-	"goodkind.io/tack/internal/adapters/mcp/tools"
-	"goodkind.io/tack/internal/adapters/tidb"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/mcp/tools"
+	"goodkind.io/tack/internal/adapters/tidb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/runtime"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -60,7 +61,7 @@ func TestRefusedRejectsNonAuthorizationToolError(t *testing.T) {
 	if err := stores.EnableRevisionAudit(ctx); err != nil {
 		t.Fatalf("enable revision audit: %v", err)
 	}
-	t.Setenv("DATABASE_URL", testenv.TiDB(t))
+	t.Setenv("DATABASE_URL", tidbtest.Engine.TiDB(t))
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	cursorKey := configureUncontactedSearch(t)
 	cfg, err := config.Load()
@@ -208,7 +209,7 @@ func requireNoOrganizationRefusal(
 			memberEntryArgument,
 		)
 	}
-	pool := testenv.TiDBPool(t, cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfg.DatabaseURL)
 	if err := tidb.NewOrgMemberRepo(pool).RemoveMember(
 		withTestMutation(t, ctx),
 		workspace.OrgID,

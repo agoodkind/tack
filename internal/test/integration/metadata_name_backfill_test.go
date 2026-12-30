@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/searchaccess"
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestMetadataNameIndexBackfill stores node types and property definitions

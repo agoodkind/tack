@@ -12,9 +12,10 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const backfillTransactionTimeout = 5 * time.Second
@@ -97,7 +98,7 @@ func TestDefaultChildrenBackfillRefusesUndeclaredProperties(t *testing.T) {
 	}
 
 	cfg := &config.Config{
-		DatabaseURL:           testenv.TiDB(t),
+		DatabaseURL:           tidbtest.Engine.TiDB(t),
 		FDBClusterFile:        testenv.FoundationDB(t),
 		FDBTransactionTimeout: backfillTransactionTimeout,
 	}

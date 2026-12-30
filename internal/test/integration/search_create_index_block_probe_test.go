@@ -14,7 +14,7 @@ import (
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
 
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // The default monitor checks disk usage every 30 seconds and can defer

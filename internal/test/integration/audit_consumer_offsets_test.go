@@ -13,9 +13,10 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (
@@ -49,11 +50,11 @@ type consumerOffsetsOutput struct {
 // fails.
 func TestAuditConsumerOffsetsReportsLagAndOutboxRemainders(t *testing.T) {
 	ctx := t.Context()
-	adminDSN := testenv.TiDB(t)
+	adminDSN := tidbtest.Engine.TiDB(t)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
-	admin := testenv.TiDBPool(t, adminDSN)
+	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)

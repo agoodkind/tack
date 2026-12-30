@@ -8,8 +8,8 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // parentEdgeOperatorID is the operator ID that parentEdgeFixture.runOps
@@ -55,7 +55,7 @@ func requireCommandInitiation(
 	initiation searchdomain.Initiation,
 ) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, fixture.cfg.DatabaseURL)
 
 	for _, attempt := range eventsInPhase(
 		outboxEventsByQuery(

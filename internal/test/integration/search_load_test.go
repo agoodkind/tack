@@ -13,11 +13,11 @@ import (
 
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/clispec"
 	"goodkind.io/tack/internal/ops"
-	"goodkind.io/tack/internal/testenv"
 )
 
 // searchLoadMinimumSamples sets the minimum sample count to include a sample at the start and
@@ -206,7 +206,7 @@ func runSearchLoadCommand(t *testing.T, cfg *config.Config, flags ...string) ([]
 	var output bytes.Buffer
 	factory := cli.System(&cfgCopy)
 	factory.Out = &output
-	pool := testenv.TiDBPool(t, cfgCopy.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, cfgCopy.DatabaseURL)
 	factory.SetAuditOutbox(audit.NewTiDBOutbox(pool))
 	t.Cleanup(factory.CloseAuditOutbox)
 	registry := clispec.NewRegistry()

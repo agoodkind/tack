@@ -12,8 +12,8 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -140,7 +140,7 @@ func TestSearchRotatedVersionFiltersForbiddenPagesBeforeRanking(t *testing.T) {
 // with the stable version active and both versions written.
 func beginRotatedRollouts(t *testing.T, fixture rolloutFixture, authorities []uuid.UUID) {
 	t.Helper()
-	pool := testenv.TiDBPool(t, fixture.cfg.DatabaseURL)
+	pool := tidbtest.Engine.TiDBPool(t, fixture.cfg.DatabaseURL)
 
 	for _, authority := range authorities {
 		output, err := runOpsCommand(

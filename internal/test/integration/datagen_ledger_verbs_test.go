@@ -10,11 +10,12 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/core/config"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // ledgerVerbsDeadline bounds the wait for the consumer to project the
@@ -65,11 +66,11 @@ type datagenSeedLedgerVerbsOutput struct {
 // requires each verb with at least one row and a latest event time.
 func TestDatagenSeedReportsHostOnlyLedgerVerbs(t *testing.T) {
 	ctx := t.Context()
-	adminDSN := testenv.TiDB(t)
+	adminDSN := tidbtest.Engine.TiDB(t)
 	t.Setenv("DATABASE_URL", adminDSN)
 	t.Setenv("FDB_CLUSTER_FILE", testenv.FoundationDB(t))
 	brokers := testenv.Kafka(t)
-	admin := testenv.TiDBPool(t, adminDSN)
+	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	cfg, err := config.Load()
 	if err != nil {
 		t.Fatalf("load config: %v", err)
@@ -202,7 +203,7 @@ func runDatagenSeedCommit(t *testing.T, cfg *config.Config, pool *sql.DB) datage
 	if verification == nil || verification.RequestID == "" {
 		t.Fatalf("seed verification = %+v", verification)
 	}
-	readerPool := testenv.TiDBPool(t, cfg.AuditReaderDSN)
+	readerPool := tidbtest.Engine.TiDBPool(t, cfg.AuditReaderDSN)
 	reader, err := auditadapter.NewTiDBReader(t.Context(), readerPool)
 	if err != nil {
 		t.Fatalf("open audit reader: %v", err)

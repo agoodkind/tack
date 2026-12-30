@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	search "goodkind.io/tack/adapters/opensearch"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func TestServiceSecretOpenSearchRoles(t *testing.T) {

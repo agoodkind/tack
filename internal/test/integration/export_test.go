@@ -18,7 +18,7 @@ import (
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
 	"goodkind.io/tack/internal/cli"
 	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // QueryFixture aliases the shared production graph and search test data.

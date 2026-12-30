@@ -22,7 +22,7 @@ import (
 	"testing"
 
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // rankedSearchPath selects ranked batch requests that search through a

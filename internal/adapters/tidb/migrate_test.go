@@ -11,13 +11,13 @@ import (
 	"github.com/google/uuid"
 
 	tidbmigration "goodkind.io/tack/internal/adapters/tidb/migration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 )
 
 const testAccountDatabase = "tack"
 
 func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
-	dsn := testenv.TiDB(t)
+	dsn := tidbtest.Engine.TiDB(t)
 	ctx := t.Context()
 	if err := tidbmigration.Migrate(ctx, dsn); err != nil {
 		t.Fatalf("repeat migration: %v", err)
@@ -28,7 +28,7 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 		t.Fatalf("migration history = %t, %d, %v", present, version, err)
 	}
 
-	admin := testenv.TiDBPool(t, dsn)
+	admin := tidbtest.Engine.TiDBPool(t, dsn)
 
 	var groupCount int
 	if err := admin.QueryRowContext(ctx, "SELECT COUNT(*) FROM audit.outbox_groups").Scan(
@@ -128,7 +128,7 @@ func integrationRoleLogin(t *testing.T, dsn, role string) *sql.DB {
 func integrationLogin(t *testing.T, dsn string, grants func(string) []string) *sql.DB {
 	t.Helper()
 	ctx := t.Context()
-	admin := testenv.TiDBPool(t, dsn)
+	admin := tidbtest.Engine.TiDBPool(t, dsn)
 
 	name := "qa_" + uuid.New().String()[:8]
 	password := uuid.NewString()
@@ -160,5 +160,5 @@ func integrationLogin(t *testing.T, dsn string, grants func(string) []string) *s
 
 	parsed.User, parsed.Passwd = name, password
 
-	return testenv.TiDBPool(t, parsed.FormatDSN())
+	return tidbtest.Engine.TiDBPool(t, parsed.FormatDSN())
 }

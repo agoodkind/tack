@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // TestMain starts the Mailpit server and trusts its certificate authority

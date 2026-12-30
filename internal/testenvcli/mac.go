@@ -7,7 +7,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 func runMac(arguments []string) int {

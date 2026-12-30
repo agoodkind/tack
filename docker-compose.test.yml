@@ -2,7 +2,7 @@
 # client library version. `make test-unit` and `make test-integration` run
 # go test against the bind-mounted tree and set TACK_TEST_ROOT to its host path.
 #
-# internal/testenv starts stores with the Docker SDK over the mounted socket.
+# testenv starts stores with the Docker SDK over the mounted socket.
 # Each test binary starts single-node FoundationDB and TiDB engines on
 # tack-testenv and attaches this container to that network. Tests connect to
 # engine network addresses directly. Docker Desktop's port forwarder drops
@@ -25,7 +25,7 @@ services:
     volumes:
       # The source bind mount exposes host edits without rebuilding the image.
       - .:${TACK_TEST_ROOT:?set TACK_TEST_ROOT to the repository's host path}
-      # internal/testenv starts test engines on this Docker daemon.
+      # testenv starts test engines on this Docker daemon.
       - /var/run/docker.sock:/var/run/docker.sock
       # Reuse Go build and module caches between runs to compile changed inputs.
       - tack-test-go-cache:/root/.cache/go-build

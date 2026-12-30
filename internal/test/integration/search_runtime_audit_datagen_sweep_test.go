@@ -11,8 +11,8 @@ import (
 	"github.com/apple/foundationdb/bindings/go/src/fdb/tuple"
 
 	fdbadapter "goodkind.io/tack/internal/adapters/foundationdb"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -30,7 +30,7 @@ func TestSearchSweepProofDatagenFailsWhenSweepFails(t *testing.T) {
 	cfg := newCohortEngines(t)
 	stack := startRuntimeAuditStack(t)
 	startPublicLedgerOn(t, &publicServer{clusterFile: cfg.FDBClusterFile}, stack)
-	cfg.AuditReaderDSN = roleLoginDSN(t, stack.admin, testenv.TiDB(t), auditReaderRole)
+	cfg.AuditReaderDSN = roleLoginDSN(t, stack.admin, tidbtest.Engine.TiDB(t), auditReaderRole)
 	hooks := installRetireLogHooks(
 		t,
 		"",

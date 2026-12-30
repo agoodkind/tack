@@ -17,7 +17,7 @@ import (
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 const (

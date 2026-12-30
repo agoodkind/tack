@@ -6,7 +6,8 @@ import (
 	"os"
 	"strconv"
 
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
+	"goodkind.io/tack/testenv"
 )
 
 // subcommand identifies one of the tool's commands.
@@ -91,7 +92,9 @@ func run(args []string) int {
 	slog.Info("testenv.start", slog.String("command", args[0]), slog.String("argument", argument))
 	switch command {
 	case subcommandTiDB:
-		return runStep(func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, testenv.TiDB(step)) })
+		return runStep(
+			func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, tidbtest.Engine.TiDB(step)) },
+		)
 	case subcommandFoundationDB:
 		return runStep(
 			func(step *cliStep) { _, _ = fmt.Fprintln(os.Stdout, testenv.FoundationDB(step)) },

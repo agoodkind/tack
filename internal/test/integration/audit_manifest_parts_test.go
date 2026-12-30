@@ -15,9 +15,9 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	auditadapter "goodkind.io/tack/internal/audit"
 	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/testenv"
 )
 
 const (
@@ -87,7 +87,7 @@ func TestAuditManifestPartsReportsStoredParts(t *testing.T) {
 	storedEvent, storedParts := storeManifestRead(t, ledger, orgID)
 	operator := manifestRunOptions{
 		readerDSN:  ledger.cfg.AuditReaderDSN,
-		outbox:     rolePool(t, testenv.TiDB(t), "tack_audit_operator"),
+		outbox:     rolePool(t, tidbtest.Engine.TiDB(t), "tack_audit_operator"),
 		operatorID: uuid.Must(uuid.NewV7()),
 	}
 

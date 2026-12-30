@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // restoreMatchingNodes exceeds one public page of 25 nodes. The first

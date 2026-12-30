@@ -8,8 +8,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/internal/adapters/tidb/tidbtest"
 	"goodkind.io/tack/internal/audit"
-	"goodkind.io/tack/internal/testenv"
+	"goodkind.io/tack/testenv"
 )
 
 // auditWriterRole, auditReaderRole, and auditRedactorRole are the TiDB base
@@ -25,11 +26,11 @@ const (
 func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 	t.Helper()
 	ctx := t.Context()
-	adminDSN := testenv.TiDB(t)
+	adminDSN := tidbtest.Engine.TiDB(t)
 	brokers := testenv.Kafka(t)
-	admin := testenv.TiDBPool(t, adminDSN)
+	admin := tidbtest.Engine.TiDBPool(t, adminDSN)
 	topic := "audit.runtime-test-" + uuid.NewString()[:8]
-	writerPool := testenv.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditWriterRole))
+	writerPool := tidbtest.Engine.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditWriterRole))
 	consumer, err := audit.NewTiDBConsumer(
 		ctx,
 		audit.ConsumerConfig{
@@ -49,7 +50,7 @@ func startWriterRoleStack(t *testing.T) runtimeAuditStack {
 
 	consumer.Start(ctx)
 	t.Cleanup(func() { _ = consumer.Close() })
-	readerPool := testenv.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditReaderRole))
+	readerPool := tidbtest.Engine.TiDBPool(t, roleLoginDSN(t, admin, adminDSN, auditReaderRole))
 	reader, err := audit.NewTiDBReader(ctx, readerPool)
 	if err != nil {
 		t.Fatalf("audit.NewTiDBReader as %s: error = %v, want nil", auditReaderRole, err)
@@ -84,15 +85,15 @@ type protectedRow struct {
 // both.
 func openRedactor(t *testing.T, stack runtimeAuditStack) (*audit.Redactor, *sql.DB) {
 	t.Helper()
-	redactorDSN := roleLoginDSN(t, stack.admin, testenv.TiDB(t), auditRedactorRole)
-	redactorPool := testenv.TiDBPool(t, redactorDSN)
+	redactorDSN := roleLoginDSN(t, stack.admin, tidbtest.Engine.TiDB(t), auditRedactorRole)
+	redactorPool := tidbtest.Engine.TiDBPool(t, redactorDSN)
 	redactor, err := audit.NewTiDBRedactor(t.Context(), redactorPool)
 	if err != nil {
 		t.Fatalf("audit.NewTiDBRedactor as %s: error = %v, want nil", auditRedactorRole, err)
 	}
 
 	t.Cleanup(redactor.Close)
-	pool := testenv.TiDBPool(t, redactorDSN)
+	pool := tidbtest.Engine.TiDBPool(t, redactorDSN)
 
 	return redactor, pool
 }
