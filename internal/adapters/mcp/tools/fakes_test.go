@@ -23,6 +23,20 @@ func (r *fakeReader) Get(_ context.Context, id uuid.UUID) (*node.NodeView, error
 	return r.views[id], nil
 }
 
+func (r *fakeReader) GetBatch(
+	_ context.Context,
+	nodeIDs []uuid.UUID,
+) (map[uuid.UUID]*node.NodeView, error) {
+	views := make(map[uuid.UUID]*node.NodeView, len(nodeIDs))
+	for _, id := range nodeIDs {
+		if view := r.views[id]; view != nil {
+			views[id] = view
+		}
+	}
+
+	return views, nil
+}
+
 func (r *fakeReader) Resolve(context.Context, uuid.UUID) (*node.NodeResolve, error) {
 	panic("fakeReader.Resolve called")
 }

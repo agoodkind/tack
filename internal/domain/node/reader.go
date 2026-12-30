@@ -76,6 +76,10 @@ type NodeReader interface {
 	// returned OrgID.
 	Get(ctx context.Context, nodeID uuid.UUID) (*NodeView, error)
 
+	// GetBatch resolves and fetches views for nodeIDs in bounded read
+	// transactions. Missing nodes are omitted from the returned map.
+	GetBatch(ctx context.Context, nodeIDs []uuid.UUID) (map[uuid.UUID]*NodeView, error)
+
 	// Resolve returns the org / type context for any node UUID.
 	Resolve(ctx context.Context, nodeID uuid.UUID) (*NodeResolve, error)
 
