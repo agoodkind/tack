@@ -9,8 +9,8 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/auditrelay"
 )
 
 // errStopDelivery signals that the AfterProduce hook stops relay delivery.

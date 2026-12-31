@@ -32,6 +32,7 @@ require (
 	goodkind.io/tack/adapters/mcp v0.0.0
 	goodkind.io/tack/adapters/opensearch v0.0.0
 	goodkind.io/tack/adapters/tidb v0.0.0
+	goodkind.io/tack/audit-consumer v0.0.0
 	goodkind.io/tack/core v0.0.0
 	goodkind.io/tack/testenv v0.0.0
 )
@@ -128,3 +129,5 @@ replace goodkind.io/tack/adapters/tidb => ./adapters/tidb
 replace goodkind.io/tack/core => ./core
 
 replace goodkind.io/tack/testenv => ./testenv
+
+replace goodkind.io/tack/audit-consumer => ./audit-consumer

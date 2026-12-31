@@ -10,9 +10,9 @@ import (
 	"github.com/google/uuid"
 
 	auditadapter "goodkind.io/tack/adapters/kafka"
+	auditconsumer "goodkind.io/tack/audit-consumer"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/auditconsumer"
 	"goodkind.io/tack/testenv"
 )
 

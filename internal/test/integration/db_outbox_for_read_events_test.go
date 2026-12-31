@@ -9,9 +9,9 @@ import (
 
 	"github.com/google/uuid"
 
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
 

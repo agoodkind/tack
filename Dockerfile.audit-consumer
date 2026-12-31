@@ -1,4 +1,4 @@
-# The audit-consumer reads Kafka and writes audit.events in YugabyteDB.
+# The audit-consumer reads Kafka and writes audit.events in TiDB.
 # It also processes operator-command outboxes, including one in FoundationDB.
 # The FoundationDB Go bindings call the C client through CGO.
 # This image installs the C client and enables CGO during compilation.
@@ -23,16 +23,15 @@ RUN set -eux \
     && rm /tmp/fdb-clients.deb
 
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
 COPY core/go.mod core/go.sum ./core/
 COPY adapters/foundationdb/go.mod adapters/foundationdb/go.sum ./adapters/foundationdb/
 COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
-COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
-COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
 COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/
 COPY testenv/go.mod testenv/go.sum ./testenv/
-RUN go mod download
+RUN go -C audit-consumer mod download
 COPY . .
+WORKDIR /src/audit-consumer
 
 ARG COMMIT=unknown
 ARG BUILD_TIME=unknown

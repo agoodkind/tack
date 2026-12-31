@@ -7,7 +7,7 @@ import (
 	"log/slog"
 	"os"
 
-	"goodkind.io/tack/internal/auditconsumer"
+	auditconsumer "goodkind.io/tack/audit-consumer"
 )
 
 func main() {

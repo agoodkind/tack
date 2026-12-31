@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
-	"goodkind.io/tack/internal/auditrelay"
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/testenv"
 )
 
