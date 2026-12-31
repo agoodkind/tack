@@ -25,7 +25,7 @@ jobs:
       packages: write
 
   publish-latest:
-    name: Tag latest images
+    name: Images / Tag latest
     needs: images
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -63,14 +63,14 @@ jobs:
           tags: latest
 
   charts:
-    name: Package Helm charts
+    name: Helm
     needs: images
     uses: ./.github/workflows/helm-charts.yml
     permissions:
       contents: read
 
   provider:
-    name: Tofu provider
+    name: Provider
     needs: images
     uses: agoodkind/go-makefile/.github/workflows/_release.yml@main
     permissions:
@@ -83,7 +83,7 @@ jobs:
     secrets: inherit
 
   charts-publish:
-    name: Publish Helm charts
+    name: Helm / Publish
     needs: charts
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -112,8 +112,9 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           CHART_REGISTRY: oci://${{ env.REGISTRY }}/${{ github.repository_owner }}
         run: go run -C ci ./cmd/charts push --dir "$RUNNER_TEMP/charts" --registry "$CHART_REGISTRY"
+
   image-references:
-    name: Annotate digests
+    name: Attest images
     outputs:
       digests: ${{ fromJSON(steps.digests.outputs.dispatch_inputs).digests }}
     needs: [provider, charts-publish]
@@ -183,7 +184,7 @@ jobs:
           digest: ${{ steps.digests.outputs.opensearch_digest }}
 
   update-configs:
-    name: Publish Tack release to Configs
+    name: Update Configs
     needs: [publish-latest, image-references]
     environment:
       name: image-updates
