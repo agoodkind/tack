@@ -25,7 +25,7 @@ spec:
         {{- include "tack.clusterFileInit" . | nindent 8 }}
       containers:
         - name: migrate
-          image: {{ .Values.images.server | quote }}
+          image: {{ .Values.images.ops | quote }}
           args:
             - migrate
             - --execute
