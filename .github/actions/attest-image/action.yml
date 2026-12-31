@@ -1,0 +1,18 @@
+name: Attest a Tack image
+description: Sign build provenance for a release image and publish it to GHCR.
+inputs:
+  image:
+    description: Full image name without a tag or digest.
+    required: true
+  digest:
+    description: Digest of the multi-architecture index.
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4
+      with:
+        subject-name: ${{ inputs.image }}
+        subject-digest: ${{ inputs.digest }}
+        push-to-registry: true
+        create-storage-record: false

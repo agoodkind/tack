@@ -121,7 +121,14 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      packages: read
+      packages: write
+      id-token: write
+      attestations: write
+    env:
+      TACK_SERVER_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-server
+      TACK_AUDIT_CONSUMER_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-audit-consumer
+      TACK_OPS_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-ops
+      TACK_OPENSEARCH_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-opensearch
     steps:
       - uses: actions/checkout@v7
         with:
@@ -134,24 +141,45 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_ACTOR: ${{ github.actor }}
           RELEASE_TAG: ${{ needs.provider.outputs.tag }}
-          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
-          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
-          TACK_OPS_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-ops
-          TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
         run: go run -C ci ./cmd/charts annotate-release
 
       - name: Resolve immutable image digests
         id: digests
         env:
-          GITHUB_ACTOR: ${{ github.actor }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
-          TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
-          TACK_OPS_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-ops
-          TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
         run: go run -C ci ./cmd/image release-digests
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Attest tack-server
+        uses: ./.github/actions/attest-image
+        with:
+          image: ${{ env.TACK_SERVER_IMAGE }}
+          digest: ${{ steps.digests.outputs.server_digest }}
+
+      - name: Attest tack-audit-consumer
+        uses: ./.github/actions/attest-image
+        with:
+          image: ${{ env.TACK_AUDIT_CONSUMER_IMAGE }}
+          digest: ${{ steps.digests.outputs.consumer_digest }}
+
+      - name: Attest tack-ops
+        uses: ./.github/actions/attest-image
+        with:
+          image: ${{ env.TACK_OPS_IMAGE }}
+          digest: ${{ steps.digests.outputs.ops_digest }}
+
+      - name: Attest tack-opensearch
+        uses: ./.github/actions/attest-image
+        with:
+          image: ${{ env.TACK_OPENSEARCH_IMAGE }}
+          digest: ${{ steps.digests.outputs.opensearch_digest }}
 
   update-configs:
     name: Publish Tack release to Configs
