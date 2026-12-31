@@ -10,10 +10,10 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  quality:
-    name: Quality
+  check:
+    name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
     steps:
@@ -26,15 +26,6 @@ jobs:
           working-directory: server
           gate: build-check
 
-  test:
-    name: Test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/server-setup
       - name: Run unit tests
         uses: agoodkind/go-makefile/.github/actions/quality-gate@main
         with:
@@ -42,15 +33,5 @@ jobs:
           gate: test
           test-flags: -short -count=1
 
-  build:
-    name: Build
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/server-setup
       - name: Build server binary
         run: make -C server build
