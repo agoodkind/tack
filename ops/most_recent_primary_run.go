@@ -11,7 +11,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 // backupAlarmPrimaryRunInWindow reads recent activity with one deadline for

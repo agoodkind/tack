@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 // repairRecordOutcome records applied changes even after execution fails

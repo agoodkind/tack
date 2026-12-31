@@ -26,9 +26,7 @@ COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
 COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
 COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/
 COPY testenv/go.mod testenv/go.sum ./testenv/
-COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
 COPY runtime/go.mod runtime/go.sum ./runtime/
-COPY ops/go.mod ops/go.sum ./ops/
 RUN go -C server mod download
 COPY . .
 WORKDIR /src/server
@@ -67,8 +65,5 @@ RUN set -eux \
     && apt-get remove -y curl && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
 
-# The /server symlink invokes tack for existing deploy and compose commands
-# and for the image entrypoint.
 COPY --from=builder /bin/tack /usr/local/bin/tack
-RUN ln -s /usr/local/bin/tack /server
-ENTRYPOINT ["/server"]
+ENTRYPOINT ["/usr/local/bin/tack"]

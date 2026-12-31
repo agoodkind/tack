@@ -11,8 +11,8 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type auditLastChangeInput struct {

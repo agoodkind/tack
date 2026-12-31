@@ -1,14 +1,10 @@
 x-tidb-image: &tidb_image pingcap/tidb:v8.5.7
 
-# The search client environment of the app service. Compose interpolates
-# every variable below except OPENSEARCH_CA from the shell environment or
-# from the .env file that the configs deploy renders. A shell variable takes
-# precedence over the .env file. A variable that neither source sets is
-# empty. An empty value selects the compiled default where one exists. An
-# empty OPENSEARCH_ENDPOINT disables the search runtime and search work.
-# OPENSEARCH_CA is a fixed path. The app reads that CA file from its
-# /etc/tack mount. The app service runs the search operator commands, and
-# those commands read FoundationDB.
+# app and app-ops share OpenSearch settings for HTTP requests and search commands.
+# Compose reads overrides from shell variables first, then from .env.
+# OPENSEARCH_CA always points to /etc/tack/search-ca.crt.
+# Tack uses built-in defaults for empty settings where available.
+# Leave OPENSEARCH_ENDPOINT empty to disable search and background indexing.
 x-opensearch-environment: &opensearch_environment
   OPENSEARCH_ENDPOINT: ${OPENSEARCH_ENDPOINT:-}
   OPENSEARCH_CA: /etc/tack/search-ca.crt
@@ -65,7 +61,7 @@ services:
     mem_limit: 1g
     ports:
       - "${PORT:-8000}:8000"
-    environment:
+    environment: &app_environment
       <<: *opensearch_environment
       DATABASE_URL_FILE: /run/secrets/DATABASE_URL
       FDB_CLUSTER_FILE: /etc/foundationdb/fdb.cluster
@@ -111,34 +107,41 @@ services:
       # lease expiry takes up to 9s and client metadata refresh takes up to 5s.
       # A smaller budget can expire before delivery completes.
       AUDIT_KAFKA_PRODUCE_TIMEOUT: ${AUDIT_KAFKA_PRODUCE_TIMEOUT:-15s}
-      # `ops qa datagen` permits writes only when this marker is qa or local.
-      # tack-qa sets it; production leaves it empty. The app service provides
-      # the generator's FoundationDB connection and audit DSNs, which the
-      # host-networked tack-ops container lacks.
+      # app-ops inherits this setting. QA data generation requires qa or
+      # local for writes. Keep this value empty in production.
       TACK_DATAGEN_ALLOW_TARGET: ${TACK_DATAGEN_ALLOW_TARGET:-}
       # TACK_REPAIR_DIR sets the repair directory that the volume below mounts.
       # The repair command refuses request, manifest, and export file paths
       # outside this directory.
       TACK_REPAIR_DIR: /var/lib/tack/repair
-    secrets:
+    secrets: &app_secrets
       - DATABASE_URL
       - OPENSEARCH_PASSWORD
       - OPENSEARCH_CURSOR_KEY
-    volumes:
+    volumes: &app_volumes
       # The FoundationDB client must write coordinator changes to this file.
       # A read-only mount prevents updates, and the client cannot find the
       # cluster after all original coordinators stop serving it (TACK-408).
       - /etc/foundationdb:/etc/foundationdb
       - tack-logs:/var/log/tack
-      # The repair command reads requests and manifests from this host
-      # directory and writes deletion exports into it. The exports remain on
-      # the host after docker compose run --rm app removes the container.
-      # Docker creates the host directory on the first start if it does not
-      # exist.
+      # Docker creates this directory on first use. Repair commands read
+      # requests and manifests here. Deletion exports remain on disk after
+      # Compose removes an app-ops container.
       - /var/lib/tack/repair:/var/lib/tack/repair
     # The app does not depend on local tidb or fdb services. Deployed guests
     # connect to data guests using DATABASE_URL and the cluster file's
     # coordinator list. Locally the app retries until the stores answer.
+
+  # Seed and QA commands use Docker’s bridge network to resolve FoundationDB.
+  app-ops:
+    image: ghcr.io/agoodkind/tack-ops:${TACK_IMAGE_TAG:-latest}
+    profiles: [ops]
+    environment:
+      <<: *app_environment
+      SEED_EMAIL: ${SEED_EMAIL:-}
+      SEED_NAME: ${SEED_NAME:-}
+    secrets: *app_secrets
+    volumes: *app_volumes
 
   tidb:
     image: *tidb_image
@@ -384,10 +387,9 @@ services:
   # default docker compose up; invoke via:
   #   docker compose run --rm tack-ops ops backup [subcommand] [args]
   tack-ops:
-    image: ghcr.io/agoodkind/tack-server:${TACK_IMAGE_TAG:-latest}
+    image: ghcr.io/agoodkind/tack-ops:${TACK_IMAGE_TAG:-latest}
     profiles: [ops]
     mem_limit: 512m
-    entrypoint: ["/server"]
     network_mode: host
     environment:
       # tack-ops uses host networking to connect to services over loopback.
@@ -401,12 +403,13 @@ services:
       # `audit redact-actor` host commands.
       AUDIT_READER_DSN_FILE: /run/secrets/TACK_OPS_AUDIT_READER_DSN
       AUDIT_REDACTOR_DSN_FILE: /run/secrets/TACK_OPS_AUDIT_REDACTOR_DSN
-      # `audit verify` checks bundle signers against the same accepted signer
-      # set as the app (TACK-437). Run `audit signers` in the app service;
-      # tack-ops does not mount a signing key.
+      # audit verify checks bundle signers against AUDIT_VALID_SIGNERS (TACK-437).
+      # `audit signers` also requires a signing key file.
+      # Compose does not mount one in tack-ops.
       AUDIT_VALID_SIGNERS: ${AUDIT_VALID_SIGNERS:-}
       FDB_CLUSTER_FILE: /etc/foundationdb/fdb.cluster
       FDB_TRANSACTION_TIMEOUT: ${FDB_TRANSACTION_TIMEOUT:-5s}
+      TACK_BACKUP_FDB_NETWORK: ${TACK_BACKUP_FDB_NETWORK:-${COMPOSE_PROJECT_NAME}_default}
       # `ops provision` uses this redundancy mode when configuring a new store.
       # Local and single-guest environments use single. Environments with one
       # process per data guest render double to restore the previous replication
@@ -475,10 +478,9 @@ services:
   # Invoke via:
   #   docker compose run --rm audit-ops ops audit [subcommand] [args]
   audit-ops:
-    image: ghcr.io/agoodkind/tack-server:${TACK_IMAGE_TAG:-latest}
+    image: ghcr.io/agoodkind/tack-ops:${TACK_IMAGE_TAG:-latest}
     profiles: [ops]
     mem_limit: 256m
-    entrypoint: ["/server"]
     environment:
       # Every command loads the application login; these commands do not use
       # it to read auth tables.

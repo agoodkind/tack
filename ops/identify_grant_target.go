@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/domain"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // resolveActAsTarget resolves the user and parent organization. It refuses

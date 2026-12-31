@@ -1,4 +1,4 @@
-// Command server runs the Tack operator CLI and HTTP server.
+// Command server serves Tack’s HTTP API.
 package main
 
 import (

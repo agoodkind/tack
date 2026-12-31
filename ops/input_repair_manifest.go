@@ -7,7 +7,7 @@ import (
 	"os"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // RepairManifest lists nodes and one profile for manifest-driven preview or

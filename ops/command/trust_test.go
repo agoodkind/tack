@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // TestAuditSignersCommandRefusesWithoutASet checks that the command requires

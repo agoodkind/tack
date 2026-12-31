@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"goodkind.io/tack/adapters/tidb/accounts"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // authTokenRepositories opens the account database using DATABASE_URL.

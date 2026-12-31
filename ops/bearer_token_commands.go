@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // Token commands issue, list, and revoke credentials after the initial seed

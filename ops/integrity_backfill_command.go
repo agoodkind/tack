@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 const nodeIntegrityBackfillTool = "ops.backfill.once-node-integrity"

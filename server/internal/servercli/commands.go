@@ -1,4 +1,4 @@
-// Package servercli starts the HTTP server and registers the operator commands.
+// Package servercli handles HTTP startup for Tack.
 package servercli
 
 import (
@@ -7,18 +7,18 @@ import (
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
-	"goodkind.io/tack/ops/command"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
+	"goodkind.io/tack/runtime/command"
 )
 
 type emptyInput struct {
 	clispec.InputMarker
 }
 
-// Run starts the server or executes an operator command.
+// Run records who started Tack before accepting HTTP requests.
 //
-// A bare invocation starts the HTTP server.
+// Both `tack` and `tack serve` require --execute to start listening.
 //
 //	0
 func Run() int {
@@ -26,10 +26,8 @@ func Run() int {
 }
 
 func buildRoot(factory *cli.Factory) *cobra.Command {
-	root := command.New(factory)
-	root.Use = "tack"
+	root := command.Root(factory, "tack", "Serve Tack HTTP requests")
 	root.Args = cobra.NoArgs
-	root.Short = "Tack operator CLI and server"
 	serve := serveOp(factory)
 	clispec.AttachAudit(
 		root,

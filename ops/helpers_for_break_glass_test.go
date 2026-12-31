@@ -14,7 +14,7 @@ import (
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 	"goodkind.io/tack/testenv"
 	"goodkind.io/tack/testenv/opsoutbox"
 )

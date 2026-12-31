@@ -1,19 +1,15 @@
 package ops
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"log/slog"
 	"strings"
 
+	"github.com/containerd/errdefs"
 	"github.com/moby/moby/client"
 	"goodkind.io/tack/core/config"
 )
-
-// Provisioning initializes a fresh environment and permits repeated runs
-// (TACK-303). The host-networked tack-ops container uses the Docker socket to
-// run commands in the fdb and app containers. It cannot resolve bridge DNS names.
 
 // fdbAvailableMarker is the substring fdbcli prints for a configured, healthy
 // database. Its absence means the cluster has never been configured.
@@ -92,51 +88,40 @@ func provisionFDB(
 	return provisionFDBConfigured, nil
 }
 
-// provisionSeed runs `/server seed` inside the app container, which connects
-// to FoundationDB on the bridge. The provision config supplies SEED_EMAIL and
-// SEED_NAME. Seed refuses execution when an org already exists. This command
-// substitutes for the planned typed FDB operations (TACK-318).
-// It returns the observed seed state.
+// provisionSeed runs tack-ops on a Docker bridge network where it can
+// resolve FoundationDB coordinator names.
 func provisionSeed(ctx context.Context, cli *client.Client, cfg *config.Config) (string, error) {
-	slog.InfoContext(ctx, "provision.seed.start", slog.String("container", cfg.OpsAppContainer))
-	env := []string{"SEED_EMAIL=" + cfg.SeedEmail, "SEED_NAME=" + cfg.SeedName}
-	var out bytes.Buffer
-	code, stderr, err := containerExecStreaming(
-		ctx,
-		cli,
-		cfg.OpsAppContainer,
-		[]string{"/server", seedCommand},
-		env,
-		&out,
-	)
+	app, err := cli.ContainerInspect(ctx, cfg.OpsAppContainer, client.ContainerInspectOptions{})
 	if err != nil {
-		// On first boot, the app container may still await fdb health and
-		// cannot accept exec. Defer seed until a later provisioning run
-		// after the app starts. Repeated provisioning runs are safe.
-		slog.WarnContext(
+		if !errdefs.IsNotFound(err) {
+			slog.ErrorContext(ctx, "provision.seed.inspect_failed", slog.Any("err", err))
+
+			return "", fmt.Errorf("inspect %s for seed: %w", cfg.OpsAppContainer, err)
+		}
+
+		slog.InfoContext(
 			ctx,
 			"provision.seed.deferred",
-			slog.String(
-				"reason",
-				"app container not execable yet; re-run provision after the app is running",
-			),
-			slog.String("err", err.Error()),
+			slog.String("container", cfg.OpsAppContainer),
 		)
 
 		return provisionSeedDeferred, nil
 	}
 
-	if code != 0 {
-		seedErr := &opsError{message: fmt.Sprintf("provision seed: app container exited %d", code)}
-		slog.ErrorContext(
-			ctx,
-			"provision.seed.nonzero_exit",
-			slog.Int("code", code),
-			slog.String("stderr", strings.TrimSpace(stderr)),
-			slog.String("err", seedErr.Error()),
-		)
+	options, err := seedOptions(cfg, app.Container.Mounts)
+	if err != nil {
+		return "", err
+	}
 
-		return "", seedErr
+	result, err := runOneShot(ctx, cli, slog.Default(), options)
+	if err != nil {
+		return "", fmt.Errorf("run seed in %s: %w", options.Image, err)
+	}
+
+	if result.ExitCode != 0 {
+		return "", &opsError{
+			message: fmt.Sprintf("provision seed: %s exited %d", options.Image, result.ExitCode),
+		}
 	}
 
 	slog.InfoContext(ctx, "provision.seed.completed")

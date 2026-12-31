@@ -9,7 +9,7 @@ import (
 
 	"goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 func collectLastChanges(

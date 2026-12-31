@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var (
@@ -27,7 +27,7 @@ var (
 
 const (
 	// dbBreakGlassCaller identifies the command in the alarm email.
-	dbBreakGlassCaller = "tack ops db sql"
+	dbBreakGlassCaller = "tack-ops ops db sql"
 	// dbBreakGlassTimeLayout prints the time zone beside the clock value.
 	dbBreakGlassTimeLayout = "3:04 PM MST on Jan 2, 2006"
 	// dbBreakGlassRecordTimeout limits each ledger write independently of

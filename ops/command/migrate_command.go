@@ -9,9 +9,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/ops/schemastatus"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // migrateInput contains the inputs for a migration run. A zero flag value does

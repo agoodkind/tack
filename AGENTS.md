@@ -41,8 +41,9 @@ Use one deploy path:
   handles first boot and every change: it prepares the LXC, renders `.env` with
   the image tag, fetches the stack from this repo at the deployed ref, and runs
   `docker compose up -d` for every service.
-- `/server ops deploy verify` runs on the guest afterward and asserts that
-  the `app` and `audit-consumer` containers run the images the deploy specified.
+- After deployment, `tack-ops ops deploy verify` checks that each Tack
+  application guest runs images for `app` and `audit-consumer` that match
+  its deployment configuration.
   Do not build, push, or replace deployment images from a laptop.
 
 ## Settled decisions (do not re-litigate)
@@ -60,7 +61,7 @@ Use one deploy path:
   `audit.chain_heads`. Do not rename the table, add an archive table, or create
   `events_v2`. Use the [audit delivery explanation](docs/audit-delivery.md)
   when changing event delivery.
-- Run migrations via `/server migrate` only, never on HTTP startup.
+- Run migrations via `tack-ops migrate` only, never on HTTP startup.
 - Run `make help` to find a module. Build `tack` with `make -C server build`
   or `tack-ops` with `make -C ops build`. Every module
   uses the shared build checks. Do not call `go build` directly.
@@ -76,7 +77,7 @@ this file.
 | SQL schema (auth + audit only) | [TiDB migrations](adapters/tidb/migration/migrations/) |
 | Server config and every env var | [Server settings](core/config/config.go) |
 | The running stack and its services | `docker-compose.yml` |
-| Ops commands | `/server ops --help` or `tack-ops ops --help` |
+| Ops commands | `tack-ops ops --help` |
 | Deploy-time values and `.env` | configs [`tack.env.j2`](https://github.com/agoodkind/configs/blob/main/tack/tack.env.j2) |
 | Hosts, networking, the LXC | configs [`deploy-tack.yml`](https://github.com/agoodkind/configs/blob/main/ansible/playbooks/deploy-tack.yml) and `service_mapping.yml` |
 | Roadmap and ticket state | TACK issues via the MCP tools |
@@ -95,7 +96,7 @@ Run unit tests for `tack` separately from integration tests.
 export TACK_TEST_ROOT="$PWD"
 docker compose -f docker-compose.test.yml --profile runner build tests
 docker compose -f docker-compose.test.yml --profile runner run --rm tests -C server test -tags=fdb -short ./internal/servercli
-docker compose -f docker-compose.test.yml --profile runner run --rm tests -C server test -tags=fdb -timeout 20m ./internal/test/integration
+docker compose -f docker-compose.test.yml --profile runner run --rm tests -C integration test -tags=fdb -timeout 20m ./...
 ```
 
 Tests start stores through [testenv](testenv) and remove their engines on exit.
@@ -113,8 +114,9 @@ Each module includes [bootstrap.mk](bootstrap.mk). Use relative `replace`
 directives for sibling dependencies. Do not commit `go.work`.
 
 `tack` and Tack’s QA data generator use [runtime](runtime) to open stores
-and register request handlers. Until TACK-678, `tack` also imports
-[operator commands](ops/command) so existing deployments can run `/server ops`.
+and register request handlers. Only `tack-ops` registers
+[operator commands](ops/command). [Integration tests](integration) exercise
+both `tack` and `tack-ops`.
 
 ### Hexagonal ports and adapters
 
@@ -238,11 +240,10 @@ healthy until the first step runs. Until Tack implements the provisioning layer
 3. The audit-consumer ensures `audit.events.v1` with 256 partitions on startup
    once it can connect to TiDB (TACK-305). A fresh broker creates the topic
    automatically; do not create it manually.
-4. Run `docker compose exec -T app /server seed` for the initial user, org,
-   workspace, and API token. Use the app container, not `tack-ops`: tack-ops uses
-   `network_mode: host`, which cannot resolve `fdb` in its FDB cluster file.
-   A tack-ops seed cannot write FoundationDB nodes (TACK-318). `migrate` still
-   uses `tack-ops` because it is SQL-only.
+4. Set `SEED_EMAIL` and `SEED_NAME` for Tack’s first user. Run
+   `docker compose run --rm app-ops seed --execute --operator-service tack-bootstrap`.
+   Compose connects `app-ops` to a bridge network where Docker resolves
+   FoundationDB coordinator names.
 
 TACK-303 tracks the missing provisioning layer. TACK-304 tracks whether QA stays
 running or requires recreation each time.
@@ -257,19 +258,20 @@ running or requires recreation each time.
    Do not create or use non-Go scripts, including temporary and standalone
    helpers, without explicit operator approval. Go implementations must pass
    this repository's canonical lint and quality checks.
-3. Both `/server ops` and `tack-ops` must record every operator command
-   through [clispec](ops/clispec). Keep operator
+3. `tack-ops` must record every operator command
+   through [clispec](runtime/clispec). Keep operator
    identity pluggable via `audit.OperatorIdentitySource`. Do not add recording
    opt-outs. Follow the
    [operator identity and audit requirements](docs/operator-identity-and-audit.md).
 4. Add `ops qa datagen` coverage in the same change for every new node type,
    property type, relationship shape, audit verb, or user-visible code path.
-   Run it through the `app` service, which can connect to FoundationDB and has
-   the audit DSNs that the host-networked `tack-ops` container lacks:
+   Run QA data generation with `app-ops` for access to FoundationDB.
+   Compose runs its `tack-ops` service in host network mode, which lacks
+   Docker service discovery.
 
    ```bash
-   docker compose run --rm app ops qa datagen seed --scale small --commit
-   docker compose run --rm app ops qa datagen soak --duration 60s --rate 3 --commit
+   docker compose run --rm app-ops --execute --operator-service tack-qa ops qa datagen seed --scale small --commit
+   docker compose run --rm app-ops --execute --operator-service tack-qa ops qa datagen soak --duration 60s --rate 3 --commit
    ```
 
    Writing requires `TACK_DATAGEN_ALLOW_TARGET` to be exactly `qa` or `local`.

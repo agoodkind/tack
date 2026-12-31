@@ -16,6 +16,7 @@ func TestCoreImportBoundaries(t *testing.T) {
 	forbiddenCorePrefixes := []string{
 		"goodkind.io/tack/adapters",
 		"goodkind.io/tack/audit-consumer",
+		"goodkind.io/tack/integration",
 		"goodkind.io/tack/ops",
 		"goodkind.io/tack/runtime",
 		"goodkind.io/tack/server",
@@ -32,6 +33,11 @@ func TestCoreImportBoundaries(t *testing.T) {
 	}
 
 	assertNoForbiddenImports(t, ".", forbiddenCorePrefixes)
+}
+
+func TestServerDoesNotImportOperatorCommands(t *testing.T) {
+	t.Parallel()
+	assertNoForbiddenImports(t, "../server", []string{"goodkind.io/tack/ops"})
 }
 
 func TestNonFoundationDBAdaptersDoNotImportFoundationDB(t *testing.T) {

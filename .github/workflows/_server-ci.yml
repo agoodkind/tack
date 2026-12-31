@@ -25,6 +25,11 @@ jobs:
         with:
           working-directory: server
           gate: build-check
+      - name: Check integration tests
+        uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+        with:
+          working-directory: integration
+          gate: build-check
 
       - name: Run unit tests
         uses: agoodkind/go-makefile/.github/actions/quality-gate@main

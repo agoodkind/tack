@@ -15,8 +15,8 @@ imported chains.
    Test the restored login grants and verify the restored audit chains.
 3. Set `TACK_SQL_BACKEND=tidb` and supply the TiDB migration connection through
    `DATABASE_URL_FILE`. Give the migration Job access to FoundationDB. Run
-   `./server migrate --execute`. The command records its attempt in
-   FoundationDB before it applies the schema.
+   `tack-ops migrate --execute`. Tack records a migration attempt in
+   FoundationDB before applying schema changes to TiDB.
 4. Create separate TiDB logins for the application, publisher, ledger writer,
    reader, and redactor. Grant each login its matching role and set that role
    as the default. Verify the app can insert a pending event. Verify TiDB
@@ -27,7 +27,7 @@ imported chains.
    consumers after they finish recording those positions.
 6. Supply the read only YugabyteDB connection through
    `TACK_TIDB_CUTOVER_SOURCE_DSN_FILE`. Run
-   `./server ops backfill once-tidb-ledger` with the operator identity flags.
+   `tack-ops ops backfill once-tidb-ledger` with flags that identify who runs this import.
    Review the source and destination row counts. Run the same command
    with `--execute` to copy and verify the rows. Keep writers stopped while
    retrying an interrupted import.

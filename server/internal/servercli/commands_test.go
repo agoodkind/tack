@@ -1,20 +1,19 @@
 package servercli
 
 import (
+	"strings"
 	"testing"
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
-	"goodkind.io/tack/ops/command"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 func TestServerCommands(t *testing.T) {
 	t.Parallel()
 
 	server := buildRoot(cli.System(&config.Config{}))
-	operator := command.New(cli.System(&config.Config{}))
 
 	for _, args := range [][]string{{}, {"serve"}} {
 		target, _, err := server.Find(args)
@@ -30,19 +29,10 @@ func TestServerCommands(t *testing.T) {
 		{"seed"},
 		{"audit", "verify"},
 	} {
-		legacy, _, err := server.Find(args)
-		if err != nil {
-			t.Fatalf("tack %v: %v", args, err)
-		}
-
-		standalone, _, err := operator.Find(args)
-		if err != nil {
-			t.Fatalf("tack-ops %v: %v", args, err)
-		}
-
-		verb := legacy.Annotations[clispec.AuditVerbAnnotation]
-		if verb == "" || standalone.Annotations[clispec.AuditVerbAnnotation] != verb {
-			t.Errorf("tack-ops %v must use the server audit verb %q", args, verb)
+		server.SetArgs(args)
+		if err := server.ExecuteContext(t.Context()); err == nil ||
+			!strings.Contains(err.Error(), "unknown command") {
+			t.Errorf("tack %v must reject operator commands, got %v", args, err)
 		}
 	}
 }

@@ -7,8 +7,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // actAsGroup defines recorded product writes as a named user. The ledger

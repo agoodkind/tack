@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 func TestBackupHelpSubcommand(t *testing.T) {

@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 func referenceDuplicatesOperation(name string) Operation {

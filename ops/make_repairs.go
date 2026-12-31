@@ -7,8 +7,8 @@ import (
 	"strings"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 func runRepairPreview(
@@ -75,7 +75,7 @@ func runRepairPreview(
 	}
 	if preview.CanApply && preview.ConfirmationToken != "" {
 		out.ApplyCommand = fmt.Sprintf(
-			"./server ops repair apply --profile %s --class %s --node %s --actor <actor-uuid> --confirm %s --yes",
+			"tack-ops ops repair apply --profile %s --class %s --node %s --actor <actor-uuid> --confirm %s --yes",
 			input.Profile,
 			repairClass,
 			nodeID,

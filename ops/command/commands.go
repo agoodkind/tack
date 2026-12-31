@@ -1,34 +1,22 @@
+// Package command registers audited operations for tack-ops.
 package command
 
 import (
 	"github.com/spf13/cobra"
 
-	"goodkind.io/tack/core/version"
 	"goodkind.io/tack/ops"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
+	"goodkind.io/tack/runtime/command"
 )
 
 // New builds the operator command tree.
 //
-// Both executables use the factory for identity and audit recording.
+// Commands use cli.Factory to identify operators and record audit events.
 //
 //	&cobra.Command{Use: "tack-ops"}
 func New(factory *cli.Factory) *cobra.Command {
-	root := &cobra.Command{
-		Use:           "tack-ops",
-		Short:         "Tack operator CLI",
-		Version:       version.Tag(),
-		SilenceErrors: true,
-		SilenceUsage:  true,
-	}
-	root.SetIn(factory.In)
-	root.SetOut(factory.Out)
-	root.SetErr(factory.Err)
-	root.CompletionOptions.DisableDefaultCmd = true
-	factory.RegisterGlobalFlags(root)
-	factory.SetOperatorIdentitySource(cli.NewOperatorSource(factory))
-
+	root := command.Root(factory, "tack-ops", "Tack operator CLI")
 	reg := clispec.NewRegistry()
 	reg.AddHandwritten(clispec.HandwrittenCommand{
 		Group: nil,
@@ -43,8 +31,4 @@ func New(factory *cli.Factory) *cobra.Command {
 	}
 
 	return root
-}
-
-func configureAuditOutbox(factory *cli.Factory) {
-	configureTiDBAuditOutbox(factory)
 }

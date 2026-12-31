@@ -9,8 +9,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // deployReference identifies the Docker Compose deployment.

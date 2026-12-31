@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type datagenSeedInput struct {
@@ -57,10 +57,10 @@ func datagenSeedOp(factory *cli.Factory) clispec.Operation[datagenSeedInput] {
 		Audit:    audit.Spec{Verb: string(audit.VerbOpsDatagenSeed), Mutates: true},
 		Group:    datagenGroup,
 		Short:    "Generate deterministic QA data through authenticated MCP calls",
-		Long: "Defaults to a dry run. Pass --commit only where FoundationDB is " +
-			"reachable and the app audit DSNs are present, such as the tack-app " +
-			"container environment, not the default tack-ops container. Audit PII " +
-			"redaction is opt-in and runs the host redaction path for one actor.",
+		Long: "By default, tack-ops previews QA data. In Docker Compose, use app-ops " +
+			"to connect to FoundationDB.\n\nPass --execute and --commit only on QA or local " +
+			"targets with audit database access. Add --redact-audit-pii to redact " +
+			"personal information from one generated actor’s audit records.",
 		Params: []clispec.Param[datagenSeedInput]{
 			clispec.StringParam(
 				"scale",

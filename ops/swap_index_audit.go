@@ -6,8 +6,8 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // replacementInProgressCode is the error code for a reindex run that does not

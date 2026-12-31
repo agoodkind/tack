@@ -11,7 +11,7 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 const expectedOpenSearchVersion = "3.10.1"

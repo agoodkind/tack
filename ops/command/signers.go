@@ -6,8 +6,8 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type auditSignersInput struct {
@@ -48,14 +48,14 @@ func auditSignersOp(factory *cli.Factory) clispec.Operation[auditSignersInput] {
 		Group:   auditGroup,
 		Aliases: nil,
 		Hidden:  false,
-		Short:   "Check every notarization against the valid signer set and report any signed outside it",
-		Long: "Run through the app service, which mounts the signing key and configures the signer set. " +
-			"The command reads audit.notarizations through the reader role. It reports rows " +
-			"with signing keys outside the set, including their claimed hosts, and fails. " +
-			"It verifies signatures under the local key. Rows under other allowed keys fail " +
-			"unless --allow-unverified accepts them without signature verification. " +
-			"The command requires both a signer set from AUDIT_VALID_SIGNERS or --signers " +
-			"and a key from AUDIT_SIGNING_KEY_PATH or --pub.",
+		Short:   "Check audit signatures and report unauthorized signers",
+		Long: "Use an audit reader login to check audit.notarizations. " +
+			"List allowed signers in AUDIT_VALID_SIGNERS or pass --signers. " +
+			"Tack reports unauthorized signers and their claimed hosts, then fails.\n\n" +
+			"To verify signatures, Tack derives a public key from a local Ed25519 private key. " +
+			"Specify its PEM file with AUDIT_SIGNING_KEY_PATH or --pub. " +
+			"By default, signatures from other allowed keys fail verification. " +
+			"Pass --allow-unverified to accept those signatures without checking them.",
 		Examples: nil,
 		Args:     nil,
 		Params: []clispec.Param[auditSignersInput]{
@@ -88,7 +88,7 @@ func auditSignersOp(factory *cli.Factory) clispec.Operation[auditSignersInput] {
 			),
 			clispec.StringParam(
 				"pub",
-				"PEM path to the local ed25519 key (defaults to AUDIT_SIGNING_KEY_PATH)",
+				"Ed25519 private key file in PEM format (overrides AUDIT_SIGNING_KEY_PATH)",
 				"",
 				false,
 				func(in *auditSignersInput, v string) { in.Pub = v },

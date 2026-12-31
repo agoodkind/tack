@@ -46,10 +46,10 @@ This procedure turns on strict validation for every organization in the Foundati
 
 ## Run the dry run
 
-1. Run a fresh scan through the `app` service. Without the global `--execute` flag, `ops verify strict-validation` validates every stored node record against its organization schema and prints a JSON report.
+1. Run `ops verify strict-validation` in Compose service `app-ops`. Omit `--execute` to check every node against its organization’s schema and print a JSON report without activating strict validation.
 
    ```bash
-   docker compose run --rm app \
+   docker compose run --rm app-ops \
      --operator-service "$OPERATOR_SERVICE" \
      --operator-id "$OPERATOR_ID" \
      --operator-email "$OPERATOR_EMAIL" \
@@ -58,7 +58,7 @@ This procedure turns on strict validation for every organization in the Foundati
      ops verify strict-validation
    ```
 
-   The `app` service has FoundationDB access and the audit DSNs. The `tack-ops` service cannot resolve the FoundationDB cluster address.
+   `app-ops` can resolve FoundationDB coordinator names on Docker’s bridge network. Compose runs `tack-ops` in host network mode, which lacks Docker service discovery.
 
 2. Inspect the printed identity before running the activation command with `--execute`.
 
@@ -85,7 +85,7 @@ This procedure turns on strict validation for every organization in the Foundati
 1. After the prerequisite checks and a successful fresh dry run, run the activation command. Commands cannot remove the activation record.
 
    ```bash
-   docker compose run --rm app \
+   docker compose run --rm app-ops \
      --operator-service "$OPERATOR_SERVICE" \
      --operator-id "$OPERATOR_ID" \
      --operator-email "$OPERATOR_EMAIL" \

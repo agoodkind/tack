@@ -146,15 +146,15 @@ measurement requirements below.
    production endpoints before loading the corpus or creating fixture nodes.
 2. Set `TACK_DATAGEN_SEED` to that workspace's seed and set `OPERATOR_ID`,
    `OPERATOR_EMAIL`, and `OPERATOR_NAME` to the audited operator identity.
-   Use the approved [semantic corpus](../../server/internal/test/integration/testdata/search_semantic_corpus.json)
-   from the checked-out source.
+   Use Tack’s [approved search test data](../../integration/testdata/search_semantic_corpus.json)
+   from this checkout.
 3. Export the stored fixture identities. Public search may remain disabled;
    preparation does not start workers or send search requests.
 
    ```sh
    docker compose run --rm \
-       -v "$PWD/server/internal/test/integration/testdata/search_semantic_corpus.json:/manifests/search_semantic_corpus.json:ro" \
-       app --execute --output json \
+       -v "$PWD/integration/testdata/search_semantic_corpus.json:/manifests/search_semantic_corpus.json:ro" \
+       app-ops --execute --output json \
        --operator-id "$OPERATOR_ID" --operator-email "$OPERATOR_EMAIL" \
        --operator-name "$OPERATOR_NAME" ops qa datagen search \
        --prepare-only --commit --seed "$TACK_DATAGEN_SEED" \

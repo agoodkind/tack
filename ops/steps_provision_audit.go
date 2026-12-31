@@ -8,18 +8,17 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/ops/schemastatus"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // provisionSeedDeferredCode is the error code of a provision run that
 // completed every other step and deferred the product seed.
 const provisionSeedDeferredCode = "seed_deferred"
 
-// errProvisionSeedDeferred reports that the app container could not run the
-// product seed.
+// Compose mounts a database login in `app`. Provisioning reuses that mount.
 var errProvisionSeedDeferred = errors.New(
-	"provision: the app container could not run the product seed; run provision again after the app is running",
+	"provision: create a Docker Compose container for app before retrying seed",
 )
 
 // provisionEvidence is the planned and observed state of one provision step.
@@ -32,11 +31,9 @@ type provisionEvidence struct {
 
 func (provisionEvidence) isStepEvidence() {}
 
-// runProvisionRecorded runs the ordered first-boot steps and records each
-// step: the FoundationDB configuration, the migrations, the audit roles, the
-// FoundationDB continuous backup, and the product seed. It stops at the
-// first failed step. It returns an incomplete outcome when the app container
-// could not run the product seed.
+// runProvisionRecorded records each provisioning step and stops on failure.
+// If Compose has not created an app container yet, provisioning reports
+// an incomplete result when it tries to seed initial data.
 func runProvisionRecorded(
 	ctx context.Context,
 	cfg *config.Config,

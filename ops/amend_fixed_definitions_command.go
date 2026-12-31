@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // fixedDefinitionsCommand is the command name that the correction audit

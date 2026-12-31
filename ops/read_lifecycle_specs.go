@@ -6,7 +6,7 @@ import (
 	"strings"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 const repairManifestTarget = "repair/manifest"

@@ -4,7 +4,7 @@ import (
 	"context"
 
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 // reindexPlan is the replacement in progress, or the serving index and the

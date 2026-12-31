@@ -6,8 +6,8 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // StrictValidationOutput is the JSON result of ops verify strict-validation.
@@ -45,17 +45,16 @@ func strictValidationOp(factory *cli.Factory) clispec.Operation[strictValidation
 		Aliases: nil,
 		Hidden:  false,
 		Short:   "Validate every node record and activate strict validation of ordinary writes",
-		Long: "A dry run captures the write fence evidence, validates every node record " +
-			"against its organization schema, " +
-			"and reports the invalid records without failing. With --execute and zero " +
-			"invalid records, the command activates strict " +
-			"validation in one transaction that compares the evidence again. With " +
-			"--execute and invalid records, the command " +
-			"exits with an error and does not activate strict validation. Before a run with --execute, " +
-			"./server ops deploy verify --execute must pass on every guest that runs the app service. Activation " +
-			"covers every organization in the FoundationDB cluster, and commands cannot remove the activation record. " +
-			"The report counts every invalid record and lists the first " +
-			"--max-violations of them by organization ID and node ID.",
+		Long: "A dry run checks each node against its organization’s schema and tracks " +
+			"concurrent writes. Tack counts all invalid records and lists " +
+			"up to --max-violations in order by organization ID and node ID. " +
+			"Invalid records do not cause a dry run to fail.\n\n" +
+			"Before activation, run tack-ops ops deploy verify --execute on every guest " +
+			"running Tack’s app service. Proceed only if every guest passes.\n\n" +
+			"With --execute, Tack stops with an error if any record fails validation. " +
+			"Otherwise, one transaction checks for concurrent writes again and activates " +
+			"strict validation for every organization in this FoundationDB cluster. " +
+			"Tack cannot undo activation.",
 		Examples: nil,
 		Args:     nil,
 		Params: []clispec.Param[strictValidationInput]{

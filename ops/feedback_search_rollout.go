@@ -8,7 +8,7 @@ import (
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type searchRolloutOutput struct {

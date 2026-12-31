@@ -3,8 +3,8 @@ package ops
 import (
 	"time"
 
-	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/ops/datagen"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type datagenSearchLoadResult struct {

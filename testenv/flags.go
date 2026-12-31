@@ -8,8 +8,8 @@ import (
 	"time"
 )
 
-func serverTestCommand() []string {
-	return []string{"-C", "server", testCommand}
+func integrationTestCommand() []string {
+	return []string{"-C", "integration", testCommand}
 }
 
 func macRunnerArguments(arguments []string) ([]string, time.Duration, error) {
@@ -82,7 +82,7 @@ func macRunnerArguments(arguments []string) ([]string, time.Duration, error) {
 	}
 
 	command := append(
-		serverTestCommand(),
+		integrationTestCommand(),
 		"-tags="+macRunnerTags(values["tags"]),
 		"-run",
 		values["run"],
@@ -94,7 +94,7 @@ func macRunnerArguments(arguments []string) ([]string, time.Duration, error) {
 		command = append(command, "-skip", skip)
 	}
 
-	return append(command, "./internal/test/integration/..."), timeout, nil
+	return append(command, "./..."), timeout, nil
 }
 
 func macRunnerTags(value string) string {
