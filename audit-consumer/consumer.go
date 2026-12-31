@@ -9,8 +9,8 @@ import (
 	"strings"
 
 	audit "goodkind.io/tack/adapters/kafka"
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/auditrelay"
 )
 
 func newAuditRelay(

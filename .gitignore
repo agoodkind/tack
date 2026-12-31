@@ -4,7 +4,7 @@
 /mcp-client
 
 # build cache
-/dist/
+dist/
 
 # runtime-fetched make includes
 .make/
@@ -38,7 +38,6 @@ trace.*.xml
 # Added by ggshield
 .cache_ggshield
 /bin/
-/dist/
 /.make/
 /postgresql-overlay/src/
 /postgresql-overlay/go.work

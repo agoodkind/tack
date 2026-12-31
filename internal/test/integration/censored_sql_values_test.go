@@ -11,7 +11,7 @@ import (
 	audit "goodkind.io/tack/adapters/kafka"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/auditconsumer"
+	auditconsumer "goodkind.io/tack/audit-consumer"
 	"goodkind.io/tack/testenv"
 )
 

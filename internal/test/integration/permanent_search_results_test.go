@@ -6,9 +6,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/audit"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/internal/test/integration"
 	"goodkind.io/tack/testenv"
 )

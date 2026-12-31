@@ -32,8 +32,13 @@ WORKDIR /src
 # Cache the module download layer so re-runs on unchanged go.mod skip the pull.
 COPY go.mod go.sum ./
 COPY core/go.mod core/go.sum ./core/
+COPY adapters/foundationdb/go.mod adapters/foundationdb/go.sum ./adapters/foundationdb/
+COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
+COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
+COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/
 COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
 COPY testenv/go.mod testenv/go.sum ./testenv/
+COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
 RUN go mod download
 
 # The container runs `go test` against a bind-mount of the working tree, so

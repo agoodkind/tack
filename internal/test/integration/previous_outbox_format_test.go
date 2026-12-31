@@ -11,8 +11,8 @@ import (
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
+	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/auditrelay"
 	"goodkind.io/tack/testenv"
 )
 
