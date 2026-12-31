@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 func TestRepairReferenceUniquenessSeedsHighestGeneratedValue(t *testing.T) {

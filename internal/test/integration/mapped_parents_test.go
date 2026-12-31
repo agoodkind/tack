@@ -6,8 +6,8 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // TestNodeIntegrityRepairExecuteParentMappings executes one entry for each

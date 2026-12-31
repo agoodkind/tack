@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const (

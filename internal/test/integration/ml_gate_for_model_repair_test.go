@@ -11,7 +11,7 @@ import (
 
 	opensearch "github.com/opensearch-project/opensearch-go/v5"
 	"goodkind.io/tack/core/config"
-	appruntime "goodkind.io/tack/internal/runtime"
+	appruntime "goodkind.io/tack/runtime"
 )
 
 // repairEnabledVariable turns the model repair loop on in a Tack process.

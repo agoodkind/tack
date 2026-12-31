@@ -1,0 +1,60 @@
+x-args: &args
+  COMMIT: ${GITHUB_SHA:?Set GITHUB_SHA}
+  BUILD_TIME: ${BUILD_TIME:?Set BUILD_TIME}
+  TAG: ${TAG:?Set TAG}
+  DIRTY: "false"
+
+x-build: &build
+  context: .
+  platforms:
+    - linux/${IMAGE_ARCH:?Set IMAGE_ARCH}
+  labels:
+    org.opencontainers.image.revision: ${GITHUB_SHA}
+  args: *args
+
+x-application: &application
+  <<: *build
+  args:
+    <<: *args
+    FDB_VERSION: "7.4.6"
+
+services:
+  tack-server:
+    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-server
+    build:
+      <<: *application
+      dockerfile: Dockerfile
+      cache_from:
+        - type=gha,scope=tack-server-${IMAGE_ARCH}
+      cache_to:
+        - type=gha,scope=tack-server-${IMAGE_ARCH},mode=max
+
+  tack-audit-consumer:
+    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-audit-consumer
+    build:
+      <<: *build
+      dockerfile: Dockerfile.audit-consumer
+      cache_from:
+        - type=gha,scope=tack-audit-consumer-${IMAGE_ARCH}
+      cache_to:
+        - type=gha,scope=tack-audit-consumer-${IMAGE_ARCH},mode=max
+
+  tack-ops:
+    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-ops
+    build:
+      <<: *application
+      dockerfile: Dockerfile.ops
+      cache_from:
+        - type=gha,scope=tack-ops-${IMAGE_ARCH}
+      cache_to:
+        - type=gha,scope=tack-ops-${IMAGE_ARCH},mode=max
+
+  tack-opensearch:
+    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-opensearch
+    build:
+      <<: *build
+      dockerfile: Dockerfile.opensearch
+      cache_from:
+        - type=gha,scope=tack-opensearch-${IMAGE_ARCH}
+      cache_to:
+        - type=gha,scope=tack-opensearch-${IMAGE_ARCH},mode=max

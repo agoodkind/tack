@@ -16,8 +16,8 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
-	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // sqlAuditWriteFailure is the error text of a failed TiDB outbox write

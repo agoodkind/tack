@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // createEpic creates one epic in the harness's project and returns the

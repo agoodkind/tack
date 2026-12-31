@@ -7,8 +7,8 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const changedValuesMaxBytes = 1024

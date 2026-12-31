@@ -5,8 +5,8 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // TestCreateEpicUnderEpicStoresOneParentEdge creates an epic in a newly

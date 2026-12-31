@@ -6,8 +6,8 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // childOfEdge lists the stored child_of edges of sourceID through the

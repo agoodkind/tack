@@ -13,8 +13,8 @@ import (
 
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 	"goodkind.io/tack/testenv"
 )
 

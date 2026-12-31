@@ -14,6 +14,8 @@ permissions:
 
 env:
   REGISTRY: ghcr.io
+  IMAGE_OWNER: ${{ github.repository_owner }}
+  COMPOSE_FILE: ${{ github.workspace }}/compose.build.yaml
 
 jobs:
   # Overlay drift blocks every native image build.
@@ -27,6 +29,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
       - name: check overlay drift
         run: go run -C ci ./cmd/image overlay
 
@@ -50,6 +53,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
 
       - name: verify native runner
         env:
@@ -72,77 +76,32 @@ jobs:
       - name: set up buildx
         uses: docker/setup-buildx-action@v4
 
-      - name: build tack-server
-        id: tack-server
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile
-          platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server,push-by-digest=true,name-canonical=true,push=true
-          labels: |
-            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
-          build-args: |
-            FDB_VERSION=7.4.6
-            COMMIT=${{ steps.meta.outputs.commit }}
-            BUILD_TIME=${{ steps.meta.outputs.build_time }}
-            TAG=${{ steps.meta.outputs.tag }}
-            DIRTY=false
-          cache-from: type=gha,scope=tack-server-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=tack-server-${{ matrix.arch }}
-
-      - name: build tack-audit-consumer
-        id: tack-audit-consumer
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.audit-consumer
-          platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer,push-by-digest=true,name-canonical=true,push=true
-          labels: |
-            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
-          build-args: |
-            COMMIT=${{ steps.meta.outputs.commit }}
-            BUILD_TIME=${{ steps.meta.outputs.build_time }}
-            TAG=${{ steps.meta.outputs.tag }}
-            DIRTY=false
-          cache-from: type=gha,scope=tack-audit-consumer-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=tack-audit-consumer-${{ matrix.arch }}
-
-      - name: build tack-opensearch
-        id: tack-opensearch
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          file: Dockerfile.opensearch
-          platforms: linux/${{ matrix.arch }}
-          outputs: type=image,name=${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch,push-by-digest=true,name-canonical=true,push=true
-          labels: |
-            org.opencontainers.image.revision=${{ steps.meta.outputs.commit }}
-          build-args: |
-            COMMIT=${{ steps.meta.outputs.commit }}
-            BUILD_TIME=${{ steps.meta.outputs.build_time }}
-            TAG=${{ steps.meta.outputs.tag }}
-            DIRTY=false
-          cache-from: type=gha,scope=tack-opensearch-${{ matrix.arch }}
-          cache-to: type=gha,mode=max,scope=tack-opensearch-${{ matrix.arch }}
-
-      - name: export immutable digests
+      - name: Resolve image builds
         env:
           IMAGE_ARCH: ${{ matrix.arch }}
-          TACK_SERVER_DIGEST: ${{ steps.tack-server.outputs.digest }}
-          TACK_AUDIT_CONSUMER_DIGEST: ${{ steps.tack-audit-consumer.outputs.digest }}
-          TACK_OPENSEARCH_DIGEST: ${{ steps.tack-opensearch.outputs.digest }}
-        run: |
-          IMAGE_DIGEST="$TACK_SERVER_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-server" go run -C ci ./cmd/image digest
-          IMAGE_DIGEST="$TACK_AUDIT_CONSUMER_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-audit-consumer" go run -C ci ./cmd/image digest
-          IMAGE_DIGEST="$TACK_OPENSEARCH_DIGEST" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/tack-opensearch" go run -C ci ./cmd/image digest
+          BUILD_TIME: ${{ steps.meta.outputs.build_time }}
+          TAG: ${{ steps.meta.outputs.tag }}
+        run: docker compose build --print > "$RUNNER_TEMP/images.json"
+
+      - name: Enable the GitHub Actions cache for Buildx
+        uses: crazy-max/ghaction-github-runtime@878d8b7a6623bf7103d29f99dc61bf060c1253a5 # v4.1.0
+
+      - name: Build native images
+        env:
+          BUILDX_METADATA_PROVENANCE: disabled
+          BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: >-
+          docker buildx bake
+          --file "$RUNNER_TEMP/images.json"
+          --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'
+          --provenance "mode=max,builder-id=$BUILDER_ID"
+          --metadata-file "$RUNNER_TEMP/${{ matrix.arch }}.json"
 
       - name: upload immutable digests
         uses: actions/upload-artifact@v7
         with:
           name: image-digests-${{ matrix.arch }}
-          path: ${{ runner.temp }}/digests
+          path: ${{ runner.temp }}/${{ matrix.arch }}.json
           if-no-files-found: error
           retention-days: 1
 
@@ -159,6 +118,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
 
       - name: derive build metadata
         id: meta
@@ -186,9 +146,5 @@ jobs:
           COMMIT_SHORT: ${{ steps.meta.outputs.short }}
           GITHUB_ACTOR: ${{ github.actor }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          IMAGE_OWNER: ${{ github.repository_owner }}
-        run: |
-          for image in tack-server tack-audit-consumer tack-opensearch; do
-            IMAGE_NAME="$image" IMAGE_TAG_FILE="$RUNNER_TEMP/image-tags-$image" go run -C ci ./cmd/image tags
-            IMAGE_NAME="$image" IMAGE_TAG_FILE="$RUNNER_TEMP/image-tags-$image" DIGEST_DIRECTORY="$RUNNER_TEMP/digests/$image" go run -C ci ./cmd/image manifest
-          done
+          DIGEST_DIRECTORY: ${{ runner.temp }}/digests
+        run: go run -C ci ./cmd/image publish

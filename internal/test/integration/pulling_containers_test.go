@@ -9,7 +9,7 @@ import (
 	"github.com/moby/moby/api/types/container"
 	"github.com/moby/moby/client"
 
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 func pullImage(t *testing.T, cli *client.Client, ref string) {

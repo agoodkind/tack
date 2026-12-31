@@ -17,7 +17,7 @@ import (
 	auditconsumer "goodkind.io/tack/audit-consumer"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/testenv"
 )
 

@@ -10,8 +10,8 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // TestSearchProjectionMigrationCorrectsStoredReferenceDefinitions checks

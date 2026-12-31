@@ -9,7 +9,7 @@ import (
 	search "goodkind.io/tack/adapters/opensearch"
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/testenv"
 )
 

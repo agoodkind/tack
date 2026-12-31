@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"goodkind.io/tack/core/domain/node"
-	appruntime "goodkind.io/tack/internal/runtime"
+	appruntime "goodkind.io/tack/runtime"
 	"goodkind.io/tack/testenv"
 )
 

@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // TestParentReferenceParityMovesIssues creates an epic and two issues through

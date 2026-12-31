@@ -1,0 +1,49 @@
+# syntax=docker/dockerfile:1
+
+FROM scratch AS fdb-client
+ARG FDB_VERSION=7.4.8
+ARG TARGETARCH
+ARG FDB_ARCH=${TARGETARCH/arm64/aarch64}
+ARG FDB_PACKAGE=foundationdb-clients_${FDB_VERSION}-1_${FDB_ARCH}.deb
+ADD https://github.com/apple/foundationdb/releases/download/${FDB_VERSION}/${FDB_PACKAGE} /client.deb
+
+FROM golang:1.27.5-bookworm AS builder
+RUN --mount=from=fdb-client,target=/packages dpkg -i /packages/client.deb
+
+WORKDIR /src
+COPY core/go.mod core/go.sum ./core/
+COPY adapters/foundationdb/go.mod adapters/foundationdb/go.sum ./adapters/foundationdb/
+COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
+COPY adapters/mcp/go.mod adapters/mcp/go.sum ./adapters/mcp/
+COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch/
+COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/
+COPY testenv/go.mod testenv/go.sum ./testenv/
+COPY runtime/go.mod runtime/go.sum ./runtime/
+COPY ops/go.mod ops/go.sum ./ops/
+RUN go -C ops mod download
+COPY . .
+WORKDIR /src/ops
+
+ARG COMMIT=unknown
+ARG BUILD_TIME=unknown
+ARG TAG=dev
+ARG DIRTY=false
+RUN CGO_ENABLED=1 go build -tags fdb -trimpath \
+    -ldflags="-s -w \
+        -X goodkind.io/tack/core/version.commit=${COMMIT} \
+        -X goodkind.io/tack/core/version.buildTime=${BUILD_TIME} \
+        -X goodkind.io/tack/core/version.tag=${TAG} \
+        -X goodkind.io/tack/core/version.dirty=${DIRTY} \
+        -X goodkind.io/gklog/version.Commit=${COMMIT} \
+        -X goodkind.io/gklog/version.Dirty=${DIRTY} \
+        -X goodkind.io/gklog/version.BuildTime=${BUILD_TIME}" \
+    -o /bin/tack-ops ./cmd/tack-ops
+
+FROM debian:bookworm-slim AS runtime
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+RUN --mount=from=fdb-client,target=/packages dpkg -i /packages/client.deb
+
+COPY --from=builder /bin/tack-ops /usr/local/bin/tack-ops
+ENTRYPOINT ["/usr/local/bin/tack-ops"]

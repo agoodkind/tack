@@ -8,7 +8,7 @@ import (
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 func TestCreateAtomicRejectsDuplicateReference(t *testing.T) {

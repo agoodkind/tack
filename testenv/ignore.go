@@ -15,6 +15,8 @@ import (
 	"github.com/go-git/go-git/v6/storage/filesystem"
 )
 
+const xdgConfigHomeEnv = "XDG_CONFIG_HOME"
+
 func configureMacRunnerIgnores(
 	repository *git.Repository,
 	worktree *git.Worktree,
@@ -33,7 +35,7 @@ func configureMacRunnerIgnores(
 	if !configured {
 		// Git uses the XDG location on macOS rather than Library/Application
 		// Support.
-		directory := os.Getenv("XDG_CONFIG_HOME")
+		directory := os.Getenv(xdgConfigHomeEnv)
 		if directory == "" {
 			home, err := os.UserHomeDir()
 			if err != nil {

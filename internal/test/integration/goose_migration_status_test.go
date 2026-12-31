@@ -17,7 +17,7 @@ import (
 	"github.com/pressly/goose/v3"
 
 	tidbmigration "goodkind.io/tack/adapters/tidb/migration"
-	"goodkind.io/tack/internal/schemastatus"
+	"goodkind.io/tack/ops/schemastatus"
 	"goodkind.io/tack/testenv"
 )
 

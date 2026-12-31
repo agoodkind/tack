@@ -8,7 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 )
 
 func requireSearchReadLedgerIdentity(t *testing.T, row audit.Row, event audit.Event) {

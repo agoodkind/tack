@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // actualToolListPageLimit bounds one tools/list traversal against an actual server.

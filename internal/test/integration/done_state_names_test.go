@@ -9,8 +9,8 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

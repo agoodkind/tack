@@ -12,9 +12,9 @@ import (
 	"github.com/spf13/cobra"
 
 	mcpadapter "goodkind.io/tack/adapters/mcp"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
 )
 
 // registeredOperations returns sorted, unique operation keys from the real

@@ -3,7 +3,7 @@ package integration
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestRepairReferenceUniquenessReportsOnlyChanges pins what a run reports,

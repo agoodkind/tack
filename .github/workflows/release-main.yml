@@ -47,6 +47,13 @@ jobs:
           repository: ${{ github.repository_owner }}/tack-audit-consumer
           target: ${{ github.sha }}
           tags: latest
+      - name: Publish tack-ops latest
+        uses: shrink/actions-docker-registry-tag@v5
+        with:
+          registry: ${{ env.REGISTRY }}
+          repository: ${{ github.repository_owner }}/tack-ops
+          target: ${{ github.sha }}
+          tags: latest
       - name: Publish tack-opensearch latest
         uses: shrink/actions-docker-registry-tag@v5
         with:
@@ -129,6 +136,7 @@ jobs:
           RELEASE_TAG: ${{ needs.provider.outputs.tag }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          TACK_OPS_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-ops
           TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
         run: go run -C ci ./cmd/charts annotate-release
@@ -141,6 +149,7 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TACK_SERVER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-server
           TACK_AUDIT_CONSUMER_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-audit-consumer
+          TACK_OPS_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-ops
           TACK_OPENSEARCH_IMAGE: ${{ env.REGISTRY }}/${{ github.repository_owner }}/tack-opensearch
         run: go run -C ci ./cmd/image release-digests
 

@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // TestSearchMetadataAfterStartup verifies that tack_list_property_defs lists

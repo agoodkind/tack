@@ -27,6 +27,8 @@ COPY adapters/opensearch/go.mod adapters/opensearch/go.sum ./adapters/opensearch
 COPY adapters/tidb/go.mod adapters/tidb/go.sum ./adapters/tidb/
 COPY testenv/go.mod testenv/go.sum ./testenv/
 COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
+COPY runtime/go.mod runtime/go.sum ./runtime/
+COPY ops/go.mod ops/go.sum ./ops/
 RUN go mod download
 COPY . .
 

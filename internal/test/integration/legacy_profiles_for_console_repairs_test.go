@@ -8,8 +8,8 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // repairConsoleFixture is the fixture for a repair console over the test

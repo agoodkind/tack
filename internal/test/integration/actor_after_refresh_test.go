@@ -16,7 +16,7 @@ import (
 	"goodkind.io/tack/audit-consumer/auditrelay"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/testenv"
 )
 

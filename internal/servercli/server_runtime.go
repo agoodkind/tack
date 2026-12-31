@@ -16,7 +16,7 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
 	"goodkind.io/tack/core/version"
-	appruntime "goodkind.io/tack/internal/runtime"
+	appruntime "goodkind.io/tack/runtime"
 )
 
 const serverTimeout = 10 * time.Second

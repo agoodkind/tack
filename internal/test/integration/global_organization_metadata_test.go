@@ -11,8 +11,8 @@ import (
 	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/domain/org"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const (

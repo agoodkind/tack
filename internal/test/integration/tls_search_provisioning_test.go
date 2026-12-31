@@ -8,9 +8,9 @@ import (
 	"github.com/spf13/cobra"
 
 	search "goodkind.io/tack/adapters/opensearch"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
 )
 
 // TestSearchControlCommandsUsesTheAuditedProductionPath requires the audited

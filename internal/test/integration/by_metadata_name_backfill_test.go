@@ -12,7 +12,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 	"goodkind.io/tack/testenv"
 )
 

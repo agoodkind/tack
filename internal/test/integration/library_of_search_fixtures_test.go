@@ -16,8 +16,8 @@ import (
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

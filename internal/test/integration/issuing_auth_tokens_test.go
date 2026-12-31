@@ -12,7 +12,7 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestAuthTokenIssueAuthenticatesAndIsRecorded checks that an issued bearer

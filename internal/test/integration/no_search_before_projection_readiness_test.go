@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestSearchProjectionReadiness verifies that each audited search command

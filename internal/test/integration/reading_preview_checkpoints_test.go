@@ -4,8 +4,8 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // TestNodeIntegrityRepairPreviewReadsCheckpoints checks that preview reports

@@ -4,8 +4,8 @@ import (
 	"encoding/json"
 	"testing"
 
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // TestNodeIntegrityRepairExecuteReattachesComment executes an entry for a

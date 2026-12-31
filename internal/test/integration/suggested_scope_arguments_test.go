@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 var guidanceParamPattern = regexp.MustCompile("`([a-z][a-z_]*)`( \\(for example `[^`]*`\\))?")

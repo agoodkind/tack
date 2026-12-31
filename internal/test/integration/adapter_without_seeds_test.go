@@ -19,8 +19,8 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
-	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
+	appruntime "goodkind.io/tack/runtime"
 	"goodkind.io/tack/testenv"
 )
 

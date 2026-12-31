@@ -16,8 +16,8 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

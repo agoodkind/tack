@@ -12,12 +12,14 @@ import (
 	"github.com/compose-spec/compose-go/v2/types"
 )
 
+const composeProjectNameEnv = "COMPOSE_PROJECT_NAME"
+
 const macRunnerComposeFile = "docker-compose.test.yml"
 
 func (prepared *macRunnerPreparation) loadCompose(ctx context.Context) error {
 	return prepared.loadComposeInputs(
 		ctx,
-		os.Getenv("COMPOSE_PROJECT_NAME"),
+		os.Getenv(composeProjectNameEnv),
 		os.Getenv(SearchClusterVariable),
 	)
 }
