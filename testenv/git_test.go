@@ -31,14 +31,14 @@ func TestMacRunnerSourceEvidence(t *testing.T) {
 	macWrite(t, options.Root, "ignored.go", "package ignored\n")
 	macWrite(t, options.Root, "note.txt", "not a selected source file\n")
 	if err := os.Remove(
-		filepath.Join(options.Root, "internal/test/integration/example_test.go"),
+		filepath.Join(options.Root, "server/internal/test/integration/example_test.go"),
 	); err != nil {
 		t.Fatal(err)
 	}
 	macWrite(
 		t,
 		options.Root,
-		"internal/test/integration/replacement_test.go",
+		"server/internal/test/integration/replacement_test.go",
 		"package integration\n",
 	)
 	options.EvidenceDirectory = filepath.Join(options.Root, "evidence")
@@ -59,12 +59,12 @@ func TestMacRunnerSourceEvidence(t *testing.T) {
 		"\n",
 	)
 	if !slices.IsSorted(paths) ||
-		!slices.Contains(paths, "internal/test/integration/example_test.go") {
+		!slices.Contains(paths, "server/internal/test/integration/example_test.go") {
 		t.Fatalf("source paths must sort and retain deleted tracked files: %v", paths)
 	}
 	dirty := macRead(t, options.EvidenceDirectory, "dirty.stdout")
 	if !strings.Contains(dirty, "A  staged.sql") ||
-		!strings.Contains(dirty, " D internal/test/integration/example_test.go") {
+		!strings.Contains(dirty, " D server/internal/test/integration/example_test.go") {
 		t.Fatalf("dirty evidence omitted staged or deleted files: %s", dirty)
 	}
 }
@@ -98,10 +98,10 @@ func TestMacRunnerLinkedWorktree(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, path := range []string{
-		"go.mod",
+		"server/go.mod",
 		"docker-compose.test.yml",
 		".gitignore",
-		"internal/test/integration/example_test.go",
+		"server/internal/test/integration/example_test.go",
 	} {
 		macWrite(t, linked, path, macRead(t, options.Root, path))
 	}

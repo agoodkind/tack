@@ -46,7 +46,7 @@ does not establish that a particular image build passed.
 
    ```sh
    docker compose -f docker-compose.test.yml --profile runner run --rm tests \
-       test -count=1 -timeout 30m -v \
+       -C server test -count=1 -timeout 30m -v \
        -run '^TestSearchCursorActualOSProcesses$' ./internal/test/integration
    ```
 
@@ -56,8 +56,8 @@ does not establish that a particular image build passed.
    the measurement window.
 
    ```sh
-   make build BINARY=testenv CMD=./cmd/testenv
-   ./dist/testenv run-mac \
+   make -C ops build BINARY=testenv CMD=./cmd/testenv
+   ./ops/dist/testenv run-mac \
        --root "$PWD" --image "sha256:<local-runner-image-id>" \
        --evidence-dir "/private/tmp/tack-search-$(date +%Y%m%d-%H%M%S)" -- \
        -run '^TestSearchCursorActualOSProcesses$' -count 1 -timeout 30m
@@ -109,7 +109,7 @@ measurement requirements below.
 
    ```sh
    docker compose -f docker-compose.test.yml --profile runner run --rm tests \
-       test -tags runtimeaudit -count=1 -timeout 90m -v \
+       -C server test -tags runtimeaudit -count=1 -timeout 90m -v \
        -run '^TestSearch' ./internal/test/integration
    ```
 
@@ -146,14 +146,14 @@ measurement requirements below.
    production endpoints before loading the corpus or creating fixture nodes.
 2. Set `TACK_DATAGEN_SEED` to that workspace's seed and set `OPERATOR_ID`,
    `OPERATOR_EMAIL`, and `OPERATOR_NAME` to the audited operator identity.
-   Use the approved [semantic corpus](../../internal/test/integration/testdata/search_semantic_corpus.json)
+   Use the approved [semantic corpus](../../server/internal/test/integration/testdata/search_semantic_corpus.json)
    from the checked-out source.
 3. Export the stored fixture identities. Public search may remain disabled;
    preparation does not start workers or send search requests.
 
    ```sh
    docker compose run --rm \
-       -v "$PWD/internal/test/integration/testdata/search_semantic_corpus.json:/manifests/search_semantic_corpus.json:ro" \
+       -v "$PWD/server/internal/test/integration/testdata/search_semantic_corpus.json:/manifests/search_semantic_corpus.json:ro" \
        app --execute --output json \
        --operator-id "$OPERATOR_ID" --operator-email "$OPERATOR_EMAIL" \
        --operator-name "$OPERATOR_NAME" ops qa datagen search \
@@ -172,7 +172,7 @@ measurement requirements below.
 
 1. Check that every active test binary has exited. Normal test teardown removes
    only the resources owned by that binary.
-2. Run `make test-env-down` only after confirming that no other test binary owns
+2. Run `./ops/dist/testenv down` only after confirming that no other test binary owns
    an active fixture. This command removes all test environment engines and their
    network, including resources from other interrupted test runs.
 3. Verify that the recorded fixture containers and processes are absent. Do not

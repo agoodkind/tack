@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/moby/moby/client"
+	"golang.org/x/mod/modfile"
 
 	"goodkind.io/tack/testenv"
 )
@@ -24,7 +25,22 @@ func macOwnershipFixture(
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, relative := range []string{"go.mod", "go.sum"} {
+	serverModule, err := os.ReadFile(filepath.Join(root, "server/go.mod"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	module, err := modfile.Parse("server/go.mod", serverModule, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	macWrite(t, options.Root, "server/go.mod", string(serverModule))
+	files := []string{"server/go.sum"}
+	for _, replacement := range module.Replace {
+		if replacement.New.Version == "" {
+			files = append(files, filepath.Join("server", replacement.New.Path, "go.mod"))
+		}
+	}
+	for _, relative := range files {
 		contents, err := os.ReadFile(filepath.Join(root, relative))
 		if err != nil {
 			t.Fatal(err)
@@ -39,7 +55,8 @@ func macOwnershipFixture(
 					return err
 				}
 				if entry.IsDir() {
-					if entry.Name() == "test" || entry.Name() == "testdata" {
+					if strings.HasPrefix(entry.Name(), ".") || entry.Name() == "dist" ||
+						entry.Name() == "test" || entry.Name() == "testdata" {
 						return filepath.SkipDir
 					}
 					return nil
@@ -66,7 +83,7 @@ func macOwnershipFixture(
 	for source, target := range map[string]string{
 		"testdata/macrunnerfixture/ownership.go":      "testenv/mac_runner_ownership_fixture.go",
 		"testdata/macrunnerfixture/ownership_disk.go": "testenv/mac_runner_disk_fixture.go",
-		"testdata/macrunnerfixture/ownership_test.go": "internal/test/integration/example_test.go",
+		"testdata/macrunnerfixture/ownership_test.go": "server/internal/test/integration/example_test.go",
 	} {
 		contents, err := os.ReadFile(source)
 		if err != nil {

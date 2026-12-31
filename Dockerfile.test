@@ -30,7 +30,7 @@ RUN set -eux \
 WORKDIR /src
 
 # Cache the module download layer so re-runs on unchanged go.mod skip the pull.
-COPY go.mod go.sum ./
+COPY server/go.mod server/go.sum ./server/
 COPY core/go.mod core/go.sum ./core/
 COPY adapters/foundationdb/go.mod adapters/foundationdb/go.sum ./adapters/foundationdb/
 COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
@@ -41,7 +41,7 @@ COPY testenv/go.mod testenv/go.sum ./testenv/
 COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
 COPY runtime/go.mod runtime/go.sum ./runtime/
 COPY ops/go.mod ops/go.sum ./ops/
-RUN go mod download
+RUN go -C server mod download
 
 # The container runs `go test` against a bind-mount of the working tree, so
 # the rest of the source comes in at runtime; the make targets pass the go

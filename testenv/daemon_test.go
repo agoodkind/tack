@@ -62,8 +62,8 @@ func macDockerFixture(t *testing.T) (testenv.MacTestOptions, *client.Client, str
 	if err != nil {
 		t.Fatal(err)
 	}
-	macWrite(t, options.Root, "internal/test/integration/example_test.go", string(contents))
-	macWrite(t, options.Root, "go.mod", "module goodkind.io/tack\n\ngo 1.27\n")
+	macWrite(t, options.Root, "server/internal/test/integration/example_test.go", string(contents))
+	macWrite(t, options.Root, "server/go.mod", "module goodkind.io/tack/server\n\ngo 1.27\n")
 	docker, err := client.New(
 		client.WithHost("unix://" + filepath.Join(os.Getenv("HOME"), ".docker/run/docker.sock")),
 	)

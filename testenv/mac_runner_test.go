@@ -55,8 +55,8 @@ func macFixture(t *testing.T) (testenv.MacTestOptions, *git.Repository) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	macWrite(t, root, "go.mod", "module goodkind.io/tack\n")
-	macWrite(t, root, "internal/test/integration/example_test.go", "package integration\n")
+	macWrite(t, root, "server/go.mod", "module goodkind.io/tack/server\n")
+	macWrite(t, root, "server/internal/test/integration/example_test.go", "package integration\n")
 	macWrite(t, root, "docker-compose.test.yml", string(compose))
 	macWrite(t, root, ".gitignore", "ignored.go\n.env\n")
 	worktree, err := repository.Worktree()
@@ -142,6 +142,8 @@ func TestMacRunnerPreparation(t *testing.T) {
 		t.Fatal("RunMacTests changed the caller's arguments")
 	}
 	expected := []string{
+		"-C",
+		"server",
 		"test",
 		"-tags=fdb,runtimeaudit,integration",
 		"-run",

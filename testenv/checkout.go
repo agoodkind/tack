@@ -28,19 +28,19 @@ func macRunnerRoot(root string) (string, error) {
 		return "", macRunnerFailure("close Git checkout "+resolved, err)
 	}
 
-	module, err := os.ReadFile(filepath.Join(resolved, "go.mod"))
+	module, err := os.ReadFile(filepath.Join(resolved, "server/go.mod"))
 	if err != nil {
 		return "", macRunnerFailure("read checkout module "+resolved, err)
 	}
 
-	if modfile.ModulePath(module) != "goodkind.io/tack" {
+	if modfile.ModulePath(module) != "goodkind.io/tack/server" {
 		return "", fixtureInputFailure(
 			"macRunnerRoot",
 			fmt.Errorf("checkout %s %w", resolved, errMustUseModuleGoodkindIoTack),
 		)
 	}
 
-	integration := filepath.Join(resolved, "internal/test/integration")
+	integration := filepath.Join(resolved, "server/internal/test/integration")
 	entries, err := os.ReadDir(integration)
 	if err != nil {
 		return "", macRunnerFailure("read integration package "+integration, err)

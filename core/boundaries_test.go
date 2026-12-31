@@ -18,7 +18,7 @@ func TestCoreImportBoundaries(t *testing.T) {
 		"goodkind.io/tack/audit-consumer",
 		"goodkind.io/tack/ops",
 		"goodkind.io/tack/runtime",
-		"goodkind.io/tack/internal/servercli",
+		"goodkind.io/tack/server",
 		"goodkind.io/tack/testenv",
 		"github.com/apple/foundationdb/bindings/go",
 		"database/sql",

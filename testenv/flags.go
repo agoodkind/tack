@@ -8,6 +8,10 @@ import (
 	"time"
 )
 
+func serverTestCommand() []string {
+	return []string{"-C", "server", testCommand}
+}
+
 func macRunnerArguments(arguments []string) ([]string, time.Duration, error) {
 	values := make(map[string]string)
 
@@ -77,15 +81,15 @@ func macRunnerArguments(arguments []string) ([]string, time.Duration, error) {
 		}
 	}
 
-	command := []string{
-		testCommand,
-		"-tags=" + macRunnerTags(values["tags"]),
+	command := append(
+		serverTestCommand(),
+		"-tags="+macRunnerTags(values["tags"]),
 		"-run",
 		values["run"],
-		"-count=" + values["count"],
-		"-timeout=" + values["timeout"],
+		"-count="+values["count"],
+		"-timeout="+values["timeout"],
 		"-v",
-	}
+	)
 	if skip, present := values["skip"]; present {
 		command = append(command, "-skip", skip)
 	}
