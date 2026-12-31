@@ -85,7 +85,7 @@
   "prHourlyLimit": 2,
   "prConcurrentLimit": 5,
   "postUpdateOptions": [
-    "gomodTidy"
+    "gomodTidyAll"
   ],
   "packageRules": [
     {

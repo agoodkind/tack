@@ -90,12 +90,18 @@ jobs:
         env:
           BUILDX_METADATA_PROVENANCE: disabled
           BUILDER_ID: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
-        run: >-
-          docker buildx bake
-          --file "$RUNNER_TEMP/images.json"
-          --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'
-          --provenance "mode=max,builder-id=$BUILDER_ID"
-          --metadata-file "$RUNNER_TEMP/${{ matrix.arch }}.json"
+        uses: nick-fields/retry@ad984534de44a9489a53aefd81eb77f87c70dc60 # v4
+        with:
+          max_attempts: 4
+          retry_wait_seconds: 15
+          timeout_minutes: 25
+          retry_on: error
+          command: >-
+            docker buildx bake
+            --file "$RUNNER_TEMP/images.json"
+            --set '*.output=type=image,push-by-digest=true,name-canonical=true,push=true'
+            --provenance "mode=max,builder-id=$BUILDER_ID"
+            --metadata-file "$RUNNER_TEMP/${{ matrix.arch }}.json"
 
       - name: upload immutable digests
         uses: actions/upload-artifact@v7
