@@ -99,6 +99,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
       - uses: actions/download-artifact@v8
         with:
           pattern: helm-chart-*
@@ -111,7 +112,6 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           CHART_REGISTRY: oci://${{ env.REGISTRY }}/${{ github.repository_owner }}
         run: go run -C ci ./cmd/charts push --dir "$RUNNER_TEMP/charts" --registry "$CHART_REGISTRY"
-
   image-references:
     name: Annotate digests
     outputs:
@@ -136,6 +136,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
       - name: Annotate release with image and chart references
         env:
           GITHUB_TOKEN: ${{ github.token }}

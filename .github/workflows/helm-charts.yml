@@ -25,6 +25,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
       - name: Lint Helm charts
         run: |
           for chart in tack tack-tidb tidb-operator tack-kafka tack-foundationdb foundationdb-operator tack-opensearch tack-seaweedfs-backup; do
@@ -42,6 +43,7 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: ci/go.mod
+          cache-dependency-path: ci/go.sum
       - name: Package Helm charts
         run: |
           mkdir -p "$RUNNER_TEMP/charts"
