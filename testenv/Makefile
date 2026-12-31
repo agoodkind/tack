@@ -27,10 +27,6 @@
 LIBRARY       := 1
 GO_MK_MODULES := go-build.mk
 
-ifeq ($(GITHUB_ACTIONS),true)
-  GO_TEST_TARGETS := -short -count=1 ./...
-endif
-
 # BEGIN go-makefile managed include
 # Load the shared go-makefile targets from the repository root instead of
 # committing a duplicate bootstrap.mk in this module directory.

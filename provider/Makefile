@@ -32,13 +32,10 @@ VPKG   := goodkind.io/tack/provider/internal/version
 RELEASE_BINS := terraform-provider-tack:.
 
 GO_MK_MODULES := go-build.mk go-release.mk
+GO_TEST_FLAGS := -timeout 20m
 
 # BEGIN go-makefile managed include
 # Load the shared go-makefile targets from the repository root instead of
 # committing a duplicate bootstrap.mk in this module directory.
 include ../bootstrap.mk
 # END go-makefile managed include
-
-ifeq ($(GITHUB_ACTIONS),true)
-  GO_TEST_TARGETS := -short -count=1 -timeout 20m $(GO_TEST_TARGETS)
-endif

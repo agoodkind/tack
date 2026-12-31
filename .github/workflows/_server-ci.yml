@@ -38,6 +38,7 @@ jobs:
         uses: agoodkind/go-makefile/.github/actions/quality-gate@main
         with:
           gate: test
+          test-flags: -short -count=1
 
   build:
     name: Build

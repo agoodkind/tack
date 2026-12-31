@@ -27,10 +27,7 @@ GO_MK_MODULES := go-build.mk
 
 export CGO_ENABLED := 1
 
-GO_TEST_TARGETS := -timeout 20m ./...
-ifeq ($(GITHUB_ACTIONS),true)
-  GO_TEST_TARGETS := -short -count=1 $(GO_TEST_TARGETS)
-endif
+GO_TEST_FLAGS := -timeout 20m
 
 # BEGIN go-makefile managed include
 # Load the shared go-makefile targets from the repository root instead of

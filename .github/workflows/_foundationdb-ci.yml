@@ -40,3 +40,4 @@ jobs:
         with:
           working-directory: adapters/foundationdb
           gate: test
+          test-flags: -short -count=1
