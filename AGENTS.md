@@ -24,7 +24,7 @@ The LXC defines the repository boundary.
   cluster directory, and the SeaweedFS object-store LXC.
 - This repo manages everything Docker runs inside the LXC: `docker-compose.yml`
   (the stack source of truth), the FoundationDB overlay (`fdb-overlay/fdb.bash`),
-  the application code, and `./server ops`.
+  the application code, and the operator CLI.
 
 Any live value absent from the configs repo is drift, and drift is an incident.
 Change configuration in the configs repo first; never hand-edit it on the host.
@@ -34,14 +34,14 @@ on every deploy.
 
 Use one deploy path:
 
-- The repository's build workflow builds and pushes the `tack-server` and
-  `tack-audit-consumer` images for every commit on `main`.
+- The release workflow publishes the [Compose build targets](compose.build.yaml)
+  after each merge to `main`.
 - Ansible
   [`deploy-tack.yml`](https://github.com/agoodkind/configs/blob/main/ansible/playbooks/deploy-tack.yml)
   handles first boot and every change: it prepares the LXC, renders `.env` with
   the image tag, fetches the stack from this repo at the deployed ref, and runs
   `docker compose up -d` for every service.
-- `./server ops deploy verify` runs on the guest afterward and asserts that
+- `/server ops deploy verify` runs on the guest afterward and asserts that
   the `app` and `audit-consumer` containers run the images the deploy specified.
   Do not build, push, or replace deployment images from a laptop.
 
@@ -60,10 +60,10 @@ Use one deploy path:
   `audit.chain_heads`. Do not rename the table, add an archive table, or create
   `events_v2`. Use the [audit delivery explanation](docs/audit-delivery.md)
   when changing event delivery.
-- Run migrations via `./server migrate` only, never on HTTP startup.
-- Build with `make build`. It runs the go-makefile pipeline (vet, golangci,
-  staticcheck-extra, govulncheck) against the baseline. Do not call `go build`
-  directly.
+- Run migrations via `/server migrate` only, never on HTTP startup.
+- Run `make help` at the root to find a module. Run `make -C server build`
+  for the server or `make -C ops build` for the operator CLI. Every module
+  uses the shared build checks. Do not call `go build` directly.
 
 ## Check current sources
 
@@ -74,32 +74,46 @@ this file.
 | --- | --- |
 | FDB key families | [keys.go](adapters/foundationdb/keys.go) |
 | SQL schema (auth + audit only) | [TiDB migrations](adapters/tidb/migration/migrations/) |
-| Server config and every env var | `internal/config/config.go` |
+| Server config and every env var | [Server settings](core/config/config.go) |
 | The running stack and its services | `docker-compose.yml` |
-| Ops commands | `./server ops help` (`internal/ops`) |
+| Ops commands | `/server ops --help` or `tack-ops ops --help` |
 | Deploy-time values and `.env` | configs [`tack.env.j2`](https://github.com/agoodkind/configs/blob/main/tack/tack.env.j2) |
 | Hosts, networking, the LXC | configs [`deploy-tack.yml`](https://github.com/agoodkind/configs/blob/main/ansible/playbooks/deploy-tack.yml) and `service_mapping.yml` |
 | Roadmap and ticket state | TACK issues via the MCP tools |
 | Cross-session context | the memory handoff under the session memory directory |
-| Local test stack and targets | `docker-compose.test.yml`, `Makefile` (`test-unit`, `test-integration`) |
+| Local test runner | [Docker Compose tests](docker-compose.test.yml) |
 
 ## Local testing
 
 Run tests in QA or Docker containers. Run tests against production only with
-explicit operator authorization. Use `docker-compose.test.yml` for local container
-tests. `make test-unit` and `make test-integration` build and run the test runner
-with their package selections. Tests start required stores through
-[testenv](testenv) and remove their owned engines when the test binary exits.
-After an interrupted runner leaves engines behind, `make test-env-down` removes
-engines of exited test processes and preserves engines of running tests.
+explicit operator authorization.
 
-Tests connect to FoundationDB on the Docker network because Docker Desktop on
-macOS drops FoundationDB's connect-packet exchange through its TCP port
-forwarder. Local FoundationDB tests use a single node rather than the production
-IPv6-only bridge. `make test` excludes the integration package, which CI runs
-separately through `make test-store-host-shard`.
+Use the repository root as the bind mount so Go can resolve sibling modules.
+Run the server unit tests and integration tests separately.
+
+```bash
+export TACK_TEST_ROOT="$PWD"
+docker compose -f docker-compose.test.yml --profile runner build tests
+docker compose -f docker-compose.test.yml --profile runner run --rm tests -C server test -tags=fdb -short ./internal/servercli
+docker compose -f docker-compose.test.yml --profile runner run --rm tests -C server test -tags=fdb -timeout 20m ./internal/test/integration
+```
+
+Tests start stores through [testenv](testenv) and remove their engines on exit.
+After an interruption, build the cleanup tool with `make -C ops build BINARY=testenv CMD=./cmd/testenv`.
+Run `./ops/dist/testenv down` to remove engines from exited tests.
+
+Docker Desktop drops the FoundationDB connection handshake on forwarded ports.
+Local tests connect to a single node on the Docker network.
 
 ## Architecture (binding)
+
+### Go modules
+
+Each module includes the shared [bootstrap](bootstrap.mk). Use relative
+`replace` directives for sibling dependencies. Keep `go.work` out of the
+repository. The server and QA data generator use [runtime](runtime) to open
+stores and register request handlers. Until TACK-678, the server also imports
+[operator commands](ops/command) for existing deployments.
 
 ### Hexagonal ports and adapters
 
@@ -238,12 +252,12 @@ running or requires recreation each time.
    NodeType metadata, never hardcoded type names.
 2. Do not use shell scripts or `os/exec` of CLIs in tack Go. Run engine CLIs
    (`fdbbackup`, `tar`) inside one-shot containers through
-   the Docker Go SDK helpers in `internal/ops/dockerctl.go`.
+   the Docker Go SDK helpers in [ops](ops).
    Do not create or use non-Go scripts, including temporary and standalone
    helpers, without explicit operator approval. Go implementations must pass
    this repository's canonical lint and quality checks.
-3. Record every `./server ops` command through the one `clispec` audit
-   choke-point; do not weaken it or bypass it per command. Keep operator
+3. Both `/server ops` and `tack-ops` must record every operator command
+   through [clispec](ops/clispec). Keep operator
    identity pluggable via `audit.OperatorIdentitySource`. Do not add recording
    opt-outs. Follow the
    [operator identity and audit requirements](docs/operator-identity-and-audit.md).
@@ -264,9 +278,9 @@ running or requires recreation each time.
 5. Declare a lifetime for every one-time command:
    `Lifetime: clispec.Lifetime{Ticket: "TACK-nnn", RemoveBy: time.Date(...)}`.
    It renders under a `backfill` group with the `once-` prefix, and
-   `make build` fails once the removal day has passed. Declare
+   `make -C ops build` fails once the removal day has passed. Declare
    `clispec.Permanent` for every other command.
-   Only `internal/service` may read the seed sample data (TACK-512).
+   Only [core services](core/service) may read the seed sample data (TACK-512).
 
 ## Auditability gate
 

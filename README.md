@@ -12,6 +12,11 @@ and a property map. Relationship edges connect nodes. The system does not use
 special-case entity tables. Metadata defines new entity kinds and their behavior,
 never hardcoded type names.
 
+### Build a module
+
+Run `make help` for the module list. For example, `make -C server build` builds
+the server and `make -C ops build` builds the operator CLI.
+
 ### Hexagonal ports and adapters
 
 Domain models and application services depend only on port interfaces in pure Go
@@ -60,5 +65,5 @@ isolation until later.
   setup, process and cluster checks, and fixture cleanup instructions.
 - Read [keys.go](adapters/foundationdb/keys.go) for FDB keys,
   [adapters/tidb/migration/migrations/](adapters/tidb/migration/migrations/) for SQL schema,
-  [config.go](internal/config/config.go) for configuration, and
+  [config.go](core/config/config.go) for configuration, and
   [docker-compose.yml](docker-compose.yml) for the stack.
