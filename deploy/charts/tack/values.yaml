@@ -4,6 +4,7 @@ migrationsEnabled: false
 images:
   server: ""
   consumer: ""
+  # Set ops to tack-ops image digest for migration and seed jobs.
 imagePullSecrets: []
 
 foundationdb:

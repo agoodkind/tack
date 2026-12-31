@@ -21,7 +21,8 @@
       "additionalProperties": false,
       "properties": {
         "server": { "type": "string" },
-        "consumer": { "type": "string" }
+        "consumer": { "type": "string" },
+        "ops": { "type": "string", "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" }
       }
     },
     "imagePullSecrets": {
@@ -206,6 +207,7 @@
       "then": {
         "properties": {
           "images": {
+            "required": ["ops"],
             "properties": {
               "server": { "pattern": "^[^\\s@]+@sha256:[a-f0-9]{64}$" }
             }
