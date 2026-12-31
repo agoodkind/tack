@@ -1,15 +1,15 @@
 .DEFAULT_GOAL := help
 
 define HELP_TEXT
-Run make in a module directory.
+Choose a module with make -C <dir>.
 
-  make -C server build           Build the Tack server.
-  make -C ops build              Build the operator CLI.
-  make -C audit-consumer build   Build the audit consumer.
-  make -C provider build         Build the OpenTofu provider.
-  make -C proto generate         Generate the protocol bindings.
+  make -C server build           Build tack to serve HTTP requests.
+  make -C ops build              Build tack-ops for migrations and maintenance.
+  make -C audit-consumer build   Build audit-consumer to record audit events.
+  make -C provider build         Build terraform-provider-tack for OpenTofu.
+  make -C proto generate         Lint Protobuf definitions and generate Go code.
 
-Run make -C <dir> build to check a library or the CI tools.
+Run make -C <dir> build to check a library or CI tool.
 
   core                           Domain types and services
   runtime                        Server and QA runtime

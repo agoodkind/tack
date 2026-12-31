@@ -24,7 +24,7 @@ The LXC defines the repository boundary.
   cluster directory, and the SeaweedFS object-store LXC.
 - This repo manages everything Docker runs inside the LXC: `docker-compose.yml`
   (the stack source of truth), the FoundationDB overlay (`fdb-overlay/fdb.bash`),
-  the application code, and the operator CLI.
+  application code, and operator commands in `tack-ops`.
 
 Any live value absent from the configs repo is drift, and drift is an incident.
 Change configuration in the configs repo first; never hand-edit it on the host.
@@ -34,8 +34,8 @@ on every deploy.
 
 Use one deploy path:
 
-- The release workflow publishes the [Compose build targets](compose.build.yaml)
-  after each merge to `main`.
+- GitHub Actions publishes [Tack container images](compose.build.yaml) after
+  each merge to `main`.
 - Ansible
   [`deploy-tack.yml`](https://github.com/agoodkind/configs/blob/main/ansible/playbooks/deploy-tack.yml)
   handles first boot and every change: it prepares the LXC, renders `.env` with
@@ -61,8 +61,8 @@ Use one deploy path:
   `events_v2`. Use the [audit delivery explanation](docs/audit-delivery.md)
   when changing event delivery.
 - Run migrations via `/server migrate` only, never on HTTP startup.
-- Run `make help` at the root to find a module. Run `make -C server build`
-  for the server or `make -C ops build` for the operator CLI. Every module
+- Run `make help` to find a module. Build `tack` with `make -C server build`
+  or `tack-ops` with `make -C ops build`. Every module
   uses the shared build checks. Do not call `go build` directly.
 
 ## Check current sources
@@ -89,7 +89,7 @@ Run tests in QA or Docker containers. Run tests against production only with
 explicit operator authorization.
 
 Use the repository root as the bind mount so Go can resolve sibling modules.
-Run the server unit tests and integration tests separately.
+Run unit tests for `tack` separately from integration tests.
 
 ```bash
 export TACK_TEST_ROOT="$PWD"
@@ -99,7 +99,7 @@ docker compose -f docker-compose.test.yml --profile runner run --rm tests -C ser
 ```
 
 Tests start stores through [testenv](testenv) and remove their engines on exit.
-After an interruption, build the cleanup tool with `make -C ops build BINARY=testenv CMD=./cmd/testenv`.
+After an interruption, build `testenv` with `make -C ops build BINARY=testenv CMD=./cmd/testenv`.
 Run `./ops/dist/testenv down` to remove engines from exited tests.
 
 Docker Desktop drops the FoundationDB connection handshake on forwarded ports.
@@ -109,11 +109,12 @@ Local tests connect to a single node on the Docker network.
 
 ### Go modules
 
-Each module includes the shared [bootstrap](bootstrap.mk). Use relative
-`replace` directives for sibling dependencies. Keep `go.work` out of the
-repository. The server and QA data generator use [runtime](runtime) to open
-stores and register request handlers. Until TACK-678, the server also imports
-[operator commands](ops/command) for existing deployments.
+Each module includes [bootstrap.mk](bootstrap.mk). Use relative `replace`
+directives for sibling dependencies. Do not commit `go.work`.
+
+`tack` and Tack’s QA data generator use [runtime](runtime) to open stores
+and register request handlers. Until TACK-678, `tack` also imports
+[operator commands](ops/command) so existing deployments can run `/server ops`.
 
 ### Hexagonal ports and adapters
 

@@ -14,8 +14,10 @@ never hardcoded type names.
 
 ### Build a module
 
-Run `make help` for the module list. For example, `make -C server build` builds
-the server and `make -C ops build` builds the operator CLI.
+Run `make help` to list module commands.
+
+- Run `make -C server build` to compile `tack` for HTTP requests.
+- Run `make -C ops build` to compile `tack-ops` for migrations and maintenance.
 
 ### Hexagonal ports and adapters
 
