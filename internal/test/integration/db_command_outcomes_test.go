@@ -17,7 +17,7 @@ import (
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/schemastatus"
+	"goodkind.io/tack/ops/schemastatus"
 	"goodkind.io/tack/testenv"
 )
 

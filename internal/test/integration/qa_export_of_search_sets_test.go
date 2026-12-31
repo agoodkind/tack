@@ -13,8 +13,8 @@ import (
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // TestDatagenSearchPreparationExportsStoredIsolatedSets executes the guarded

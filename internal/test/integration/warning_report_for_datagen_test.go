@@ -13,10 +13,10 @@ import (
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // sessionVerbCount counts the verbs in the ops qa datagen search report.

@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	searchdomain "goodkind.io/tack/core/domain/search"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 )
 
 // TestSearchVerifyChecksTheRecordedServingIndex runs a full FoundationDB

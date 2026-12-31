@@ -6,8 +6,8 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // scopeIssues lists the issues with the scope_id of issue.

@@ -11,7 +11,7 @@ import (
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

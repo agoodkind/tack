@@ -9,8 +9,8 @@ import (
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/testenv"
 )
 

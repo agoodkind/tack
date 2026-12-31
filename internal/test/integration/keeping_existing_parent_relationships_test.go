@@ -6,7 +6,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 func TestRepairConsoleUsesExistingParentRelationship(t *testing.T) {

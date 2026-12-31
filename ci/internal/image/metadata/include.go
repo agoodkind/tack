@@ -11,6 +11,11 @@ import (
 	format "github.com/go-git/go-git/v6/plumbing/format/config"
 )
 
+const (
+	runnerTempEnv      = "RUNNER_TEMP"
+	githubWorkspaceEnv = "GITHUB_WORKSPACE"
+)
+
 // errUnsupportedInclude reports configuration that could change core.abbrev
 // through a file this command does not read.
 var errUnsupportedInclude = errors.New("include and includeIf directives are not supported")
@@ -101,7 +106,7 @@ func checkoutCredentialReference(subsection *format.Subsection, root string) (st
 }
 
 func hostRunnerTemp() string {
-	temporary := os.Getenv("RUNNER_TEMP")
+	temporary := os.Getenv(runnerTempEnv)
 	if temporary == "" {
 		return ""
 	}
@@ -110,7 +115,7 @@ func hostRunnerTemp() string {
 }
 
 func containerGitDirectory(root string) string {
-	workspace := os.Getenv("GITHUB_WORKSPACE")
+	workspace := os.Getenv(githubWorkspaceEnv)
 	if workspace == "" {
 		return ""
 	}

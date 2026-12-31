@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/datagen"
-	appruntime "goodkind.io/tack/internal/runtime"
+	"goodkind.io/tack/ops/datagen"
+	appruntime "goodkind.io/tack/runtime"
 )
 
 func auditedDatagenConfig(t *testing.T) *config.Config {

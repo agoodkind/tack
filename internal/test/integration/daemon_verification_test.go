@@ -10,7 +10,7 @@ import (
 	"github.com/moby/moby/api/types/network"
 	"github.com/moby/moby/client"
 
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 const (

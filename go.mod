@@ -7,10 +7,7 @@ require (
 	github.com/aws/aws-sdk-go-v2 v1.51.4
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.5
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.5
-	github.com/aws/smithy-go v1.33.1
-	github.com/brianvoe/gofakeit/v7 v7.20.7
 	github.com/containerd/errdefs v1.0.0
-	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-sql-driver/mysql v1.11.0
 	github.com/google/uuid v1.6.0
 	github.com/moby/moby/api v1.57.1
@@ -19,14 +16,11 @@ require (
 	github.com/opensearch-project/opensearch-go/v5 v5.2.3
 	github.com/pressly/goose/v3 v3.30.2
 	github.com/spf13/cobra v1.10.2
-	github.com/spf13/pflag v1.1.0
 	github.com/twmb/franz-go v1.22.5
 	github.com/twmb/franz-go/pkg/kmsg v1.15.3
 	go.opentelemetry.io/otel v1.48.0
-	go.opentelemetry.io/otel/trace v1.48.0
 	golang.org/x/crypto v0.62.0
 	golang.org/x/sys v0.51.0
-	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0
 	goodkind.io/tack/adapters/foundationdb v0.0.0
 	goodkind.io/tack/adapters/kafka v0.0.0
 	goodkind.io/tack/adapters/mcp v0.0.0
@@ -34,6 +28,8 @@ require (
 	goodkind.io/tack/adapters/tidb v0.0.0
 	goodkind.io/tack/audit-consumer v0.0.0
 	goodkind.io/tack/core v0.0.0
+	goodkind.io/tack/ops v0.0.0
+	goodkind.io/tack/runtime v0.0.0
 	goodkind.io/tack/testenv v0.0.0
 )
 
@@ -49,6 +45,8 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/internal/checksum v1.11.23 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/presigned-url v1.14.22 // indirect
 	github.com/aws/aws-sdk-go-v2/service/internal/s3shared v1.21.4 // indirect
+	github.com/aws/smithy-go v1.33.1 // indirect
+	github.com/brianvoe/gofakeit/v7 v7.20.7 // indirect
 	github.com/caarlos0/env/v11 v11.4.2 // indirect
 	github.com/cenkalti/backoff/v7 v7.1.5 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
@@ -62,6 +60,7 @@ require (
 	github.com/felixge/httpsnoop v1.1.0 // indirect
 	github.com/go-git/gcfg/v2 v2.0.3 // indirect
 	github.com/go-git/go-billy/v6 v6.0.0-beta.1 // indirect
+	github.com/go-git/go-git/v6 v6.0.0-beta.2 // indirect
 	github.com/go-logr/logr v1.4.4 // indirect
 	github.com/go-logr/stdr v1.2.2 // indirect
 	github.com/go-viper/mapstructure/v2 v2.5.0 // indirect
@@ -89,6 +88,7 @@ require (
 	github.com/sergi/go-diff v1.4.5 // indirect
 	github.com/sirupsen/logrus v1.10.2 // indirect
 	github.com/spf13/cast v1.10.0 // indirect
+	github.com/spf13/pflag v1.1.0 // indirect
 	github.com/xhit/go-str2duration/v2 v2.1.0 // indirect
 	github.com/yosida95/uritemplate/v3 v3.0.2 // indirect
 	go.opentelemetry.io/auto/sdk v1.2.2 // indirect
@@ -100,6 +100,7 @@ require (
 	go.opentelemetry.io/otel/metric v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk v1.48.0 // indirect
 	go.opentelemetry.io/otel/sdk/metric v1.48.0 // indirect
+	go.opentelemetry.io/otel/trace v1.48.0 // indirect
 	go.opentelemetry.io/proto/otlp v1.12.0 // indirect
 	go.uber.org/multierr v1.11.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
@@ -109,6 +110,7 @@ require (
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 	goodkind.io/gklog v0.5.3 // indirect
+	goodkind.io/send-email v0.0.0-20260805215029-28988072a5b0 // indirect
 	google.golang.org/genproto/googleapis/api v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261208174415-ec42e8b014cb // indirect
 	google.golang.org/grpc v1.86.0 // indirect
@@ -131,3 +133,7 @@ replace goodkind.io/tack/core => ./core
 replace goodkind.io/tack/testenv => ./testenv
 
 replace goodkind.io/tack/audit-consumer => ./audit-consumer
+
+replace goodkind.io/tack/runtime => ./runtime
+
+replace goodkind.io/tack/ops => ./ops

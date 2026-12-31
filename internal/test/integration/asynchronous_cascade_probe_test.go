@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // TestDatagenCascadeProbeWaitsForRunningDeletion exercises interrupted-run

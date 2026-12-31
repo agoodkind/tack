@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 	"goodkind.io/tack/testenv"
 )
 

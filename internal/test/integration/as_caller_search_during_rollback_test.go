@@ -18,11 +18,11 @@ import (
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/datagen"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // rolloutSearchPage represents one parsed tack_search response.

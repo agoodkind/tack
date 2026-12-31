@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/clispec"
+	"goodkind.io/tack/ops/clispec"
 )
 
 // fixture is one record in the order the writer produced it. PartitionBytes

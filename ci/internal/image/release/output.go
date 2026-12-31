@@ -12,6 +12,7 @@ const outputFilePermBits = 0o666
 type digestPayload struct {
 	ServerDigest     string `json:"server_digest"`
 	ConsumerDigest   string `json:"consumer_digest"`
+	OpsDigest        string `json:"ops_digest"`
 	OpenSearchDigest string `json:"opensearch_digest"`
 }
 
@@ -26,11 +27,13 @@ func encodeDispatchInputs(
 	commitSHA string,
 	serverDigest string,
 	consumerDigest string,
+	opsDigest string,
 	openSearchDigest string,
 ) (string, error) {
 	digestsJSON, err := json.Marshal(digestPayload{
 		ServerDigest:     serverDigest,
 		ConsumerDigest:   consumerDigest,
+		OpsDigest:        opsDigest,
 		OpenSearchDigest: openSearchDigest,
 	})
 	if err != nil {

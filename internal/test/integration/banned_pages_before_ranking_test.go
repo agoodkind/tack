@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/clock"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/searchaccess"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const permissionQuery = "saffron pipeline"

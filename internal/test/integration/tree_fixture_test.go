@@ -14,9 +14,9 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/datagen"
-	appruntime "goodkind.io/tack/internal/runtime"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
+	appruntime "goodkind.io/tack/runtime"
 	"goodkind.io/tack/testenv"
 )
 

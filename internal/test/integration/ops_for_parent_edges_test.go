@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
 )
 
 // runOps runs one audited ops command through the rendered Cobra tree with

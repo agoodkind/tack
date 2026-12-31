@@ -9,6 +9,8 @@ import (
 	"github.com/moby/moby/client"
 )
 
+const homeEnv = "HOME"
+
 type macRunnerDaemon struct {
 	ID           string `json:"id"`
 	Architecture string `json:"architecture"`
@@ -18,7 +20,7 @@ type macRunnerDaemon struct {
 }
 
 func (execution *macRunnerExecution) connect(ctx context.Context) error {
-	home := os.Getenv("HOME")
+	home := os.Getenv(homeEnv)
 	if home == "" || !filepath.IsAbs(home) {
 		return errRequireAnAbsoluteHOMEForLocalDockerDesktopSockets
 	}

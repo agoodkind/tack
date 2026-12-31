@@ -10,7 +10,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/moby/moby/client"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

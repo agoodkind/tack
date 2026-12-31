@@ -16,9 +16,9 @@ import (
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/clispec"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/testenv"
 )
 

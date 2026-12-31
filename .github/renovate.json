@@ -17,7 +17,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^Dockerfile(?:\\.(?:test|audit-consumer))?$/"
+        "/^Dockerfile(?:\\.(?:test|audit-consumer|ops))?$/"
       ],
       "matchStrings": [
         "(?m)^ARG FDB_VERSION=(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)$"
@@ -61,7 +61,7 @@
     {
       "customType": "regex",
       "managerFilePatterns": [
-        "/^internal/ops/search_verify\\.go$/"
+        "/^ops/search_verify\\.go$/"
       ],
       "matchStrings": [
         "(?m)^const expectedOpenSearchVersion = \"(?<currentValue>[0-9]+\\.[0-9]+\\.[0-9]+)\"$"

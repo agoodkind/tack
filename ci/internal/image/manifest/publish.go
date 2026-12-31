@@ -7,20 +7,13 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"net/http"
-	"os"
-	"path/filepath"
-	"strings"
 
-	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
-	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/empty"
 	"github.com/google/go-containerregistry/pkg/v1/mutate"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	"goodkind.io/tack/ci/internal/image/environment"
-	"goodkind.io/tack/ci/internal/image/reference"
 )
 
 var (
@@ -99,12 +92,7 @@ func Publish() error {
 	}
 
 	repository := registry + "/" + owner + "/" + imageName
-	options := remoteOptions(
-		context.Background(),
-		nil,
-		os.Getenv("GITHUB_ACTOR"),
-		os.Getenv("GITHUB_TOKEN"),
-	)
+	options := registryOptions(context.Background())
 
 	return PublishIndex(context.Background(), repository, tags, digests, options)
 }
@@ -167,167 +155,4 @@ func PublishIndex(
 	_ = ctx
 
 	return nil
-}
-
-func fetchArchAddendum(
-	repository string,
-	arch string,
-	digest string,
-	options []remote.Option,
-) (mutate.IndexAddendum, error) {
-	if !reference.IsDigest(digest) {
-		digestErr := fmt.Errorf("%w for %s: %q", errInvalidDigest, arch, digest)
-		slog.Error(
-			"manifest.digest_invalid",
-			slog.String("arch", arch),
-			slog.Any("error", digestErr),
-		)
-
-		return mutate.IndexAddendum{}, digestErr
-	}
-
-	ref, err := name.NewDigest(repository+"@"+digest, name.StrictValidation)
-	if err != nil {
-		slog.Error("manifest.digest_ref_invalid", slog.String("arch", arch), slog.Any("error", err))
-
-		return mutate.IndexAddendum{}, fmt.Errorf("parse %s digest reference: %w", arch, err)
-	}
-
-	archPlatform := v1.Platform{OS: "linux", Architecture: arch}
-	archOptions := append(append([]remote.Option{}, options...), remote.WithPlatform(archPlatform))
-
-	desc, err := remote.Get(ref, archOptions...)
-	if err != nil {
-		slog.Error("manifest.fetch_failed", slog.String("arch", arch), slog.Any("error", err))
-
-		return mutate.IndexAddendum{}, fmt.Errorf(
-			"fetch %s manifest %s: %w",
-			arch,
-			ref.String(),
-			err,
-		)
-	}
-
-	img, err := desc.Image()
-	if err != nil {
-		slog.Error(
-			"manifest.image_decode_failed",
-			slog.String("arch", arch),
-			slog.Any("error", err),
-		)
-
-		return mutate.IndexAddendum{}, fmt.Errorf("decode %s image %s: %w", arch, ref.String(), err)
-	}
-
-	mediaType, err := img.MediaType()
-	if err != nil {
-		slog.Error("manifest.media_type_failed", slog.String("arch", arch), slog.Any("error", err))
-
-		return mutate.IndexAddendum{}, fmt.Errorf(
-			"read %s media type %s: %w",
-			arch,
-			ref.String(),
-			err,
-		)
-	}
-
-	descriptor := v1.Descriptor{
-		MediaType: mediaType,
-		Platform:  &archPlatform,
-	}
-
-	return mutate.IndexAddendum{
-		Add:        img,
-		Descriptor: descriptor,
-	}, nil
-}
-
-func readTags(path string) ([]string, error) {
-	raw, err := os.ReadFile(filepath.Clean(path))
-	if err != nil {
-		slog.Error(
-			"manifest.tag_file_read_failed",
-			slog.String("path", path),
-			slog.Any("error", err),
-		)
-
-		return nil, fmt.Errorf("read tag file %s: %w", path, err)
-	}
-
-	var tags []string
-
-	for line := range strings.SplitSeq(string(raw), "\n") {
-		trimmed := strings.TrimSpace(line)
-		if trimmed != "" {
-			tags = append(tags, trimmed)
-		}
-	}
-
-	if len(tags) == 0 {
-		slog.Error("manifest.tags_empty", slog.String("path", path), slog.Any("error", errNoTags))
-
-		return nil, errNoTags
-	}
-
-	return tags, nil
-}
-
-func readDigests(dir string) (map[string]string, error) {
-	digests := make(map[string]string, len(architectures))
-
-	for _, arch := range architectures {
-		digestPath := filepath.Join(filepath.Clean(dir), arch+".digest")
-		raw, err := os.ReadFile(digestPath)
-		if err != nil {
-			slog.Error(
-				"manifest.digest_read_failed",
-				slog.String("arch", arch),
-				slog.Any("error", err),
-			)
-
-			return nil, fmt.Errorf("read %s digest file: %w", arch, err)
-		}
-
-		digest := strings.TrimSpace(string(raw))
-		if !reference.IsDigest(digest) {
-			digestErr := fmt.Errorf("%w for %s: %q", errInvalidDigest, arch, digest)
-			slog.Error(
-				"manifest.digest_invalid",
-				slog.String("arch", arch),
-				slog.Any("error", digestErr),
-			)
-
-			return nil, digestErr
-		}
-
-		digests[arch] = digest
-	}
-
-	return digests, nil
-}
-
-func remoteOptions(
-	ctx context.Context,
-	transport http.RoundTripper,
-	username string,
-	token string,
-) []remote.Option {
-	options := []remote.Option{remote.WithContext(ctx)}
-	if token != "" {
-		options = append(
-			options,
-			remote.WithAuth(&authn.Basic{
-				Username: username,
-				Password: token,
-			}),
-		)
-	} else {
-		options = append(options, remote.WithAuthFromKeychain(authn.DefaultKeychain))
-	}
-
-	if transport != nil {
-		options = append(options, remote.WithTransport(transport))
-	}
-
-	return options
 }

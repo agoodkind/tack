@@ -1,6 +1,6 @@
 package integration
 
-import "goodkind.io/tack/internal/datagen"
+import "goodkind.io/tack/ops/datagen"
 
 // projectArgs returns tool arguments addressed at the harness's workspace and
 // project, with every other field empty for the caller to fill.

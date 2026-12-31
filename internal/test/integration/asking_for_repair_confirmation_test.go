@@ -7,7 +7,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestRepairConsoleApplyChecksConfirmation tests reference property repair

@@ -16,8 +16,8 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // addRepairBackfillCases adds search projection and node integrity backfill

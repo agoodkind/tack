@@ -13,9 +13,9 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/domain/node"
 	"goodkind.io/tack/core/response"
-	"goodkind.io/tack/internal/cli"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
+	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/testenv"
 )
 

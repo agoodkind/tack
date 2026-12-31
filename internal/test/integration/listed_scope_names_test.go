@@ -6,8 +6,8 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // listedReferenceCase creates one node through tack_create_<Singular> and

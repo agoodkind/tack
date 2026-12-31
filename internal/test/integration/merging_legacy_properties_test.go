@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestRepairConsolePreviewTransformsLegacyProperties tests a property

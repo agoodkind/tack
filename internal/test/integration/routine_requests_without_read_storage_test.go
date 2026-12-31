@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	mcpadapter "goodkind.io/tack/adapters/mcp"
-	appruntime "goodkind.io/tack/internal/runtime"
+	appruntime "goodkind.io/tack/runtime"
 )
 
 // TestRuntimeAuditRoutineRequestsWithoutReadStorage exercises health checks,

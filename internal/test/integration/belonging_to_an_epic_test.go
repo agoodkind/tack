@@ -3,8 +3,8 @@ package integration_test
 import (
 	"testing"
 
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const gettingStartedURI = "tack://getting-started"

@@ -13,7 +13,7 @@ import (
 	"goodkind.io/tack/core/domain/node"
 	searchdomain "goodkind.io/tack/core/domain/search"
 	"goodkind.io/tack/core/service"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 // rolloutDeadline bounds one complete access rollout in a test.

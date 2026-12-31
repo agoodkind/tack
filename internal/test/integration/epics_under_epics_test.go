@@ -6,8 +6,8 @@ import (
 	"testing"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // TestNodeIntegrityRepairExecuteEpicUnderEpic stores an epic with

@@ -15,7 +15,7 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/org"
-	"goodkind.io/tack/internal/ops"
+	"goodkind.io/tack/ops"
 )
 
 // TestRuntimeAuditSQLAtomicChange checks that ops.IssueAuthToken records one

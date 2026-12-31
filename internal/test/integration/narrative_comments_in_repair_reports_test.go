@@ -7,8 +7,8 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/internal/ops"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops"
 )
 
 // reportEntry returns an executable entry that preserves the progress

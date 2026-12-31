@@ -10,6 +10,11 @@ import (
 	"github.com/caarlos0/env/v11"
 )
 
+const (
+	xdgStateHomeEnv = "XDG_STATE_HOME"
+	homeEnv         = "HOME"
+)
+
 var errRelativeClusterDirectory = errors.New(
 	"FoundationDB cluster directory is not an absolute path",
 )
@@ -72,9 +77,9 @@ func Load() (*Config, error) {
 
 // xdgStatePath resolves a state path with HOME/.local/state as the fallback.
 func xdgStatePath(elements ...string) string {
-	base := os.Getenv("XDG_STATE_HOME")
+	base := os.Getenv(xdgStateHomeEnv)
 	if base == "" {
-		base = filepath.Join(os.Getenv("HOME"), ".local", "state")
+		base = filepath.Join(os.Getenv(homeEnv), ".local", "state")
 	}
 
 	return filepath.Join(append([]string{base}, elements...)...)

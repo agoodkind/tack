@@ -11,7 +11,7 @@ const latestTag = "latest"
 
 // tagInputs stores the workflow values used to form image references.
 type tagInputs struct {
-	registry, owner, image, shortCommit, commit, refType string
+	registry, owner, shortCommit, commit, refType string
 }
 
 // WriteTags writes one image reference per line to IMAGE_TAG_FILE.
@@ -26,6 +26,30 @@ type tagInputs struct {
 //	<registry>/<owner>/<image>:<full commit>
 //	<registry>/<owner>/<image>:main
 func WriteTags() error {
+	image, err := environment.Required("IMAGE_NAME")
+	if err != nil {
+		return &os.PathError{Op: "read image tag input", Path: "IMAGE_NAME", Err: err}
+	}
+
+	references, err := Tags(image)
+	if err != nil {
+		return err
+	}
+
+	path, err := environment.Required("IMAGE_TAG_FILE")
+	if err != nil {
+		return &os.PathError{Op: "read image tag file", Path: "IMAGE_TAG_FILE", Err: err}
+	}
+
+	return writeFile(path, strings.Join(references, "\n")+"\n")
+}
+
+// Tags returns the release tags for one image.
+//
+// Each build uses both commit lengths and the branch or release tag.
+//
+//	ghcr.io/agoodkind/tack-server:main
+func Tags(image string) ([]string, error) {
 	var input tagInputs
 
 	for _, item := range []struct {
@@ -34,20 +58,19 @@ func WriteTags() error {
 	}{
 		{"REGISTRY", &input.registry},
 		{"IMAGE_OWNER", &input.owner},
-		{"IMAGE_NAME", &input.image},
 		{"COMMIT_SHORT", &input.shortCommit},
 		{"GITHUB_SHA", &input.commit},
 		{"GITHUB_REF_TYPE", &input.refType},
 	} {
 		value, err := environment.Required(item.key)
 		if err != nil {
-			return &os.PathError{Op: "read image tag input", Path: item.key, Err: err}
+			return nil, &os.PathError{Op: "read image tag input", Path: item.key, Err: err}
 		}
 
 		*item.value = value
 	}
 
-	base := input.registry + "/" + input.owner + "/" + input.image
+	base := input.registry + "/" + input.owner + "/" + image
 	references := []string{base + ":" + input.shortCommit, base + ":" + input.commit}
 
 	refNameKey := "BRANCH_NAME"
@@ -59,17 +82,12 @@ func WriteTags() error {
 
 	name, err := environment.Required(refNameKey)
 	if err != nil {
-		return &os.PathError{Op: refNameOperation, Path: refNameKey, Err: err}
+		return nil, &os.PathError{Op: refNameOperation, Path: refNameKey, Err: err}
 	}
 
 	if name != latestTag {
 		references = append(references, base+":"+strings.ReplaceAll(name, "/", "-"))
 	}
 
-	path, err := environment.Required("IMAGE_TAG_FILE")
-	if err != nil {
-		return &os.PathError{Op: "read image tag file", Path: "IMAGE_TAG_FILE", Err: err}
-	}
-
-	return writeFile(path, strings.Join(references, "\n")+"\n")
+	return references, nil
 }

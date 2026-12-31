@@ -14,7 +14,7 @@ import (
 	"github.com/google/uuid"
 	search "goodkind.io/tack/adapters/opensearch"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const (

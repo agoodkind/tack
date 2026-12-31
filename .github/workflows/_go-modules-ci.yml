@@ -51,6 +51,14 @@ jobs:
             dir: audit-consumer
             cgo: "1"
             foundationdb: true
+          - name: Runtime
+            dir: runtime
+            cgo: "1"
+            foundationdb: true
+          - name: Ops
+            dir: ops
+            cgo: "1"
+            foundationdb: true
     steps:
       - uses: actions/checkout@v7
       - name: Set up Go

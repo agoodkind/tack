@@ -12,7 +12,7 @@ import (
 
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/datagen"
+	"goodkind.io/tack/ops/datagen"
 )
 
 const (

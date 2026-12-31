@@ -131,6 +131,7 @@ func FormatReleaseNotes(
 	commitSHA string,
 	serverRef string,
 	auditRef string,
+	opsRef string,
 	openSearchRef string,
 	charts []ChartReference,
 ) (string, bool) {
@@ -140,11 +141,12 @@ func FormatReleaseNotes(
 	}
 
 	marker := fmt.Sprintf(
-		"%s%s:%s:%s:%s:%s%s",
+		"%s%s:%s:%s:%s:%s:%s%s",
 		markerPrefix,
 		commitSHA,
 		serverRef,
 		auditRef,
+		opsRef,
 		openSearchRef,
 		strings.Join(markerParts, ","),
 		markerSuffix,
@@ -164,6 +166,9 @@ func FormatReleaseNotes(
 	builder.WriteString(" |\n")
 	builder.WriteString("| tack-audit-consumer | ")
 	builder.WriteString(auditRef)
+	builder.WriteString(" |\n")
+	builder.WriteString("| tack-ops | ")
+	builder.WriteString(opsRef)
 	builder.WriteString(" |\n")
 	builder.WriteString("| tack-opensearch | ")
 	builder.WriteString(openSearchRef)

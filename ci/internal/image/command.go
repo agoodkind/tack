@@ -18,7 +18,7 @@ import (
 const commandName = "ci-image"
 
 var errUsage = errors.New(
-	"usage: ci-image digest|tags|verify-native-runner|metadata|release-digests|manifest|overlay",
+	"usage: ci-image digest|tags|verify-native-runner|metadata|release-digests|manifest|publish|overlay",
 )
 
 // operationError prefixes an error with the operation name and exposes
@@ -63,6 +63,11 @@ func NewCommand() *cobra.Command {
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
+		fileOperation(
+			"publish",
+			"Publish all Compose images from Bake metadata",
+			manifest.PublishBake,
+		),
 		fileOperation("digest", "Write the image digest file", reference.WriteDigest),
 		fileOperation("tags", "Write the image tag file", reference.WriteTags),
 		outputOperation(

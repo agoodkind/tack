@@ -13,8 +13,8 @@ import (
 	"time"
 
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/internal/datagen"
 	"goodkind.io/tack/internal/test/integration"
+	"goodkind.io/tack/ops/datagen"
 	"goodkind.io/tack/testenv"
 )
 

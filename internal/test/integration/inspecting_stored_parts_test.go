@@ -17,7 +17,7 @@ import (
 	tidbaudit "goodkind.io/tack/adapters/tidb/audit"
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/internal/cli"
+	"goodkind.io/tack/ops/cli"
 )
 
 const (

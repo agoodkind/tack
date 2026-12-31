@@ -16,6 +16,8 @@ import (
 	"goodkind.io/gklog/trace"
 )
 
+const gklogLevelEnv = "GKLOG_LOG_LEVEL"
+
 const telemetryService = "tack-server"
 
 type multiCloser struct {
@@ -104,7 +106,7 @@ func SetupServer(cfg LogConfig, profileAddress, metricEndpoint string) (*ServerT
 		return nil, setupError("read diagnostic log settings", err, nil)
 	}
 
-	if _, set := os.LookupEnv("GKLOG_LOG_LEVEL"); !set && cfg.Level != "" {
+	if _, set := os.LookupEnv(gklogLevelEnv); !set && cfg.Level != "" {
 		logSettings.Level = parseLogLevel(cfg.Level)
 	}
 
