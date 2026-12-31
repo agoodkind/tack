@@ -69,3 +69,4 @@ jobs:
         with:
           working-directory: ${{ matrix.dir }}
           gate: test
+          test-flags: -short -count=1

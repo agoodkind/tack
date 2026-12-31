@@ -31,27 +31,11 @@ GO_MK_MODULES := go-build.mk
 export CGO_ENABLED := 1
 
 # Exclude integration tests from the root unit test target.
-INTEGRATION_PACKAGE := goodkind.io/tack/internal/test/integration
-EXCLUDED_PACKAGES   := $(INTEGRATION_PACKAGE) $(INTEGRATION_PACKAGE)/%
-UNIT_TEST_TIMEOUT   := -timeout 20m
-
-ifneq ($(filter test,$(MAKECMDGOALS)),)
-  ALL_PACKAGES     := $(shell go list ./...)
-  GO_TEST_PACKAGES := $(filter-out $(EXCLUDED_PACKAGES),$(ALL_PACKAGES))
-
-  ifeq ($(strip $(GO_TEST_PACKAGES)),)
-    $(error make test selected zero packages; check go list ./... and EXCLUDED_PACKAGES)
-  endif
-endif
-
-GO_TEST_TARGETS := $(UNIT_TEST_TIMEOUT) $(GO_TEST_PACKAGES)
+GO_TEST_FLAGS            := -timeout 20m
+GO_TEST_EXCLUDE_PACKAGES := ./internal/test/integration
 
 # BEGIN go-makefile managed include
 # Load the shared go-makefile targets from the repository root.
 # Refresh bootstrap.mk with `go-mk scaffold`.
 include bootstrap.mk
 # END go-makefile managed include
-
-ifeq ($(GITHUB_ACTIONS),true)
-  GO_TEST_TARGETS := -short -count=1 $(GO_TEST_TARGETS)
-endif
