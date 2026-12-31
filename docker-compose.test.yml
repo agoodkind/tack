@@ -1,6 +1,6 @@
 # The tests service builds a Go runner image with the production FoundationDB
-# client library version. `make test-unit` and `make test-integration` run
-# go test against the bind-mounted tree and set TACK_TEST_ROOT to its host path.
+# client library version. Set TACK_TEST_ROOT to the checkout path and pass
+# -C <module> before the Go subcommand to select a module.
 #
 # testenv starts stores with the Docker SDK over the mounted socket.
 # Each test binary starts single-node FoundationDB and TiDB engines on
@@ -35,7 +35,7 @@ services:
       - /tmp/tack-test
     environment:
       TMPDIR: /tmp/tack-test
-      # "1" runs the OpenSearch-backed search tests. `make test-search` sets it.
+      # "1" runs the OpenSearch-backed search tests.
       TACK_SEARCH_INTEGRATION: ${TACK_SEARCH_INTEGRATION:-}
       TACK_TEST_SOURCE_REVISION: ${TACK_TEST_SOURCE_REVISION:-}
       # "1" also runs the multi-member cluster tests, which need 24 GiB.
