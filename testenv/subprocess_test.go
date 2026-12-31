@@ -69,6 +69,8 @@ func macIndependentOwner(
 				Image:      options.Image,
 				Entrypoint: []string{"/usr/local/go/bin/go"},
 				Cmd: []string{
+					"-C",
+					"server",
 					"test",
 					"-tags=fdb,macrunnerfixture,runtimeaudit",
 					"-run=^TestMacOwnershipIndependent$",

@@ -23,6 +23,7 @@ jobs:
       - name: Run build-check quality gate
         uses: agoodkind/go-makefile/.github/actions/quality-gate@main
         with:
+          working-directory: server
           gate: build-check
 
   test:
@@ -37,6 +38,7 @@ jobs:
       - name: Run unit tests
         uses: agoodkind/go-makefile/.github/actions/quality-gate@main
         with:
+          working-directory: server
           gate: test
           test-flags: -short -count=1
 
@@ -51,4 +53,4 @@ jobs:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/server-setup
       - name: Build server binary
-        run: make build
+        run: make -C server build

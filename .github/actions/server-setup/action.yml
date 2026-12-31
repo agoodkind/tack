@@ -12,5 +12,7 @@ runs:
     - name: Set up Go
       uses: actions/setup-go@v7
       with:
-        go-version-file: go.mod
-        cache-dependency-path: go.sum
+        go-version-file: server/go.mod
+        cache-dependency-path: |
+          server/go.sum
+          adapters/foundationdb/go.sum

@@ -18,7 +18,7 @@ RUN set -eux \
     && rm /tmp/fdb-clients.deb
 
 WORKDIR /src
-COPY go.mod go.sum ./
+COPY server/go.mod server/go.sum ./server/
 COPY core/go.mod core/go.sum ./core/
 COPY adapters/foundationdb/go.mod adapters/foundationdb/go.sum ./adapters/foundationdb/
 COPY adapters/kafka/go.mod adapters/kafka/go.sum ./adapters/kafka/
@@ -29,8 +29,9 @@ COPY testenv/go.mod testenv/go.sum ./testenv/
 COPY audit-consumer/go.mod audit-consumer/go.sum ./audit-consumer/
 COPY runtime/go.mod runtime/go.sum ./runtime/
 COPY ops/go.mod ops/go.sum ./ops/
-RUN go mod download
+RUN go -C server mod download
 COPY . .
+WORKDIR /src/server
 
 ARG COMMIT=unknown
 ARG BUILD_TIME=unknown

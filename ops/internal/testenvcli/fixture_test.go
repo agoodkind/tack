@@ -43,7 +43,7 @@ func macCommandFixture(t *testing.T) (testenv.MacTestOptions, *client.Client) {
 	}
 	for source, target := range map[string]string{
 		"../../../testenv/testdata/mac-runner-compose.yml":          "docker-compose.test.yml",
-		"../../../testenv/testdata/macrunnerfixture/runner_test.go": "internal/test/integration/example_test.go",
+		"../../../testenv/testdata/macrunnerfixture/runner_test.go": "server/internal/test/integration/example_test.go",
 	} {
 		contents, err := os.ReadFile(source)
 		if err != nil {
@@ -58,8 +58,8 @@ func macCommandFixture(t *testing.T) (testenv.MacTestOptions, *client.Client) {
 		}
 	}
 	if err := os.WriteFile(
-		filepath.Join(root, "go.mod"),
-		[]byte("module goodkind.io/tack\n\ngo 1.27\n"),
+		filepath.Join(root, "server/go.mod"),
+		[]byte("module goodkind.io/tack/server\n\ngo 1.27\n"),
 		0o600,
 	); err != nil {
 		t.Fatal(err)

@@ -1,41 +1,34 @@
-# BEGIN go-makefile managed header
-# `make help` is the canonical source of truth for every target this repo
-# supports. Run it before adding anything new. Lint, build, test, deadcode,
-# release, baseline, and service-install all live in the central go-makefile
-# pipeline fetched at parse time. Do NOT add project-local lint, deadcode,
-# audit, fmt, vet, or staticcheck targets here. They duplicate the central
-# pipeline and let agents bypass strict rules.
-#
-# Getting started:
-#   make help                        List every target and baseline command
-#   make build                       Run vet, full lint checks, and compile
-#   make test                        Run tests
-#   make fmt                         Apply shared formatting
-#   make help-examples RULE=<rule>   Show examples for a failing lint rule
-#
-# Pitfalls to avoid:
-#   - Do not override build, test, fmt, vet, lint, or check in this Makefile.
-#   - Do not call go build or golangci-lint directly; run make build instead.
-#   - Do not add a local .golangci.yml or commit a go.work file.
-#   - Set BINARY, CMD, LIBRARY, and GO_MK_MODULES before include bootstrap.mk.
-#   - In multi-module repos, include ../bootstrap.mk from child Makefiles and
-#     run make -C <module> build and make -C <module> test for each module.
-# END go-makefile managed header
+.DEFAULT_GOAL := help
 
-BINARY        := tack
-CMD           := ./cmd/server
-GO_BUILD_TAGS := fdb
-GO_MK_MODULES := go-build.mk
+define HELP_TEXT
+Run make in a module directory.
 
-# FoundationDB Go bindings require CGO.
-export CGO_ENABLED := 1
+  make -C server build           Build the Tack server.
+  make -C ops build              Build the operator CLI.
+  make -C audit-consumer build   Build the audit consumer.
+  make -C provider build         Build the OpenTofu provider.
+  make -C proto generate         Generate the protocol bindings.
 
-# Exclude integration tests from the root unit test target.
-GO_TEST_FLAGS            := -timeout 20m
-GO_TEST_EXCLUDE_PACKAGES := ./internal/test/integration
+Run make -C <dir> build to check a library or the CI tools.
 
-# BEGIN go-makefile managed include
-# Load the shared go-makefile targets from the repository root.
-# Refresh bootstrap.mk with `go-mk scaffold`.
-include bootstrap.mk
-# END go-makefile managed include
+  core                           Domain types and services
+  runtime                        Server and QA runtime
+  adapters/foundationdb          FoundationDB storage
+  adapters/kafka                 Audit events
+  adapters/mcp                   MCP tools
+  adapters/opensearch            Search
+  adapters/tidb                  Authentication and audit storage
+  testenv                        Test services
+  ci                             Image and Helm tools
+
+Run make -C <dir> help to list targets for a module.
+endef
+export HELP_TEXT
+
+.PHONY: help
+help:
+	@printf '%s\n' "$$HELP_TEXT"
+
+%:
+	@printf '%s\n' "$$HELP_TEXT"
+	@exit 1
