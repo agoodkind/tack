@@ -10,11 +10,14 @@ import (
 	"net/http"
 	"strings"
 
+	"github.com/cenkalti/backoff/v7"
 	"github.com/google/go-containerregistry/pkg/authn"
 	"github.com/google/go-containerregistry/pkg/name"
+	v1 "github.com/google/go-containerregistry/pkg/v1"
 	"github.com/google/go-containerregistry/pkg/v1/remote"
 
 	"goodkind.io/tack/ci/internal/image/reference"
+	"goodkind.io/tack/ci/internal/image/registryretry"
 )
 
 var (
@@ -42,8 +45,9 @@ var (
 //	}
 //	output := "server_digest=" + digest + "\n"
 type Client struct {
-	transport http.RoundTripper
-	auth      authn.Authenticator
+	transport  http.RoundTripper
+	auth       authn.Authenticator
+	newBackOff func() backoff.BackOff
 }
 
 // NewClient returns a [Client] configured with an optional HTTP transport
@@ -64,8 +68,9 @@ func NewClient(transport http.RoundTripper, username, token string) *Client {
 	}
 
 	return &Client{
-		transport: transport,
-		auth:      authenticator,
+		transport:  transport,
+		auth:       authenticator,
+		newBackOff: func() backoff.BackOff { return backoff.NewExponentialBackOff() },
 	}
 }
 
@@ -107,14 +112,21 @@ func (c *Client) ResolveDigest(
 	}
 
 	options := []remote.Option{
-		remote.WithContext(ctx),
 		remote.WithAuth(c.auth),
 	}
 	if c.transport != nil {
 		options = append(options, remote.WithTransport(c.transport))
 	}
 
-	descriptor, err := remote.Head(tagReference, options...)
+	options = registryretry.Options(ctx, options)
+	descriptor, err := registryretry.Do(
+		ctx,
+		tagReference,
+		c.newBackOff(),
+		func() (*v1.Descriptor, error) {
+			return remote.Head(tagReference, options...)
+		},
+	)
 	if err != nil {
 		slog.Error(
 			"release.manifest_head_failed",

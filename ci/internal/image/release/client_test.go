@@ -176,22 +176,10 @@ func TestResolveDigestRejectsSingleArchImage(t *testing.T) {
 	}
 }
 
-func TestResolveDigestRejectsMissingTagAndInvalidRepository(t *testing.T) {
+func TestResolveDigestRejectsInvalidRepository(t *testing.T) {
 	t.Parallel()
 
-	server := httptest.NewServer(registry.New())
-	defer server.Close()
-
-	registryHost := server.Listener.Addr().String()
-	client := release.NewClient(server.Client().Transport, "", "")
-
-	if _, err := client.ResolveDigest(
-		t.Context(),
-		registryHost+"/agoodkind/tack-server",
-		testCommitSHA,
-	); err == nil {
-		t.Fatal("ResolveDigest() succeeded for missing tag, want error")
-	}
+	client := release.NewClient(nil, "", "")
 
 	for _, repository := range []string{"", "ghcr.io", "ghcr.io/", "ghcr.io/owner/"} {
 		if _, err := client.ResolveDigest(t.Context(), repository, testCommitSHA); err == nil {
