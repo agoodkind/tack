@@ -2,12 +2,8 @@ package integration
 
 import (
 	"context"
-	"crypto/rand"
-	"encoding/base64"
 	"net/http"
-	"strconv"
 	"testing"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/opensearch-project/opensearch-go/v5/opensearchapi"
@@ -34,16 +30,6 @@ type queryFixture struct {
 	Harness    *MCPHarness
 	Workspaces []datagen.WorkspaceIdentity
 	Worker     *service.SearchWorker
-}
-
-type queryOptions struct {
-	Public        bool
-	ResponseBytes int
-	Primaries     int
-}
-
-func defaultQueryOptions() queryOptions {
-	return queryOptions{Public: true, ResponseBytes: 16384, Primaries: 1}
 }
 
 // newQueryFixture provisions the pinned model and one serving index behind
@@ -148,59 +134,6 @@ func newQueryFixture(t *testing.T, options queryOptions) queryFixture {
 	}
 
 	return fixture
-}
-
-func configureQueryEnvironment(t *testing.T, options queryOptions) {
-	t.Helper()
-	key := make([]byte, 32)
-	if _, err := rand.Read(key); err != nil {
-		t.Fatalf("generate cursor key: %v", err)
-	}
-
-	t.Setenv("ENV", "production")
-	t.Setenv("OPENSEARCH_PUBLIC_ENABLED", strconv.FormatBool(options.Public))
-	t.Setenv("OPENSEARCH_CURSOR_KEY", base64.StdEncoding.EncodeToString(key))
-	t.Setenv("OPENSEARCH_RESPONSE_MAX_BYTES", strconv.Itoa(options.ResponseBytes))
-	t.Setenv("AUTH_MEMBERSHIP_CACHE_LIFETIME", "0s")
-	t.Setenv("AUTH_TOKEN_CACHE_LIFETIME", "0s")
-}
-
-func queryConfig(t *testing.T) *config.Config {
-	t.Helper()
-	cfg := harnessConfig(t)
-	cfg.AuditKafkaBrokers = ""
-	cfg.AuditAllowUnrecorded = false
-	cfg.AuditReadFlushInterval = 10 * time.Millisecond
-
-	return cfg
-}
-
-// buildQueryGraph builds one Tack process over the shared engines.
-func buildQueryGraph(t *testing.T, cfg *config.Config) *appruntime.Graph {
-	t.Helper()
-	graph, err := appruntime.BuildGraph(WithTestOperation(t, t.Context()), cfg)
-	if err != nil {
-		t.Fatalf("build graph: %v", err)
-	}
-
-	t.Cleanup(graph.Close)
-
-	return graph
-}
-
-// processHarness returns a harness for another process with the same token.
-func processHarness(harness *MCPHarness, graph *appruntime.Graph) *MCPHarness {
-	return &MCPHarness{
-		driver:    harness.driver,
-		handler:   graph.MCPRoute,
-		token:     harness.token,
-		ledgerDSN: harness.ledgerDSN,
-		orgID:     harness.orgID,
-		Workspace: harness.Workspace,
-		Project:   "",
-		outbox:    harness.outbox,
-		titles:    harness.titles,
-	}
 }
 
 // entryPoint returns the entry node of one bootstrapped workspace. It finds

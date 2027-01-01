@@ -3,8 +3,6 @@
 package integration_test
 
 import (
-	"net/http"
-	"strings"
 	"testing"
 
 	"github.com/google/uuid"
@@ -30,52 +28,6 @@ var coverageNodeTypes = []coverageNodeType{
 	{"issue", "issues"},
 	{"comment", "comments"},
 	{"activity", "activities"},
-}
-
-// toolCall invokes an MCP tool with a unique request ID and returns audit
-// evidence and the tool's text result.
-func (env *coverageEnv) toolCall(
-	t *testing.T,
-	tool string,
-	arguments map[string]any,
-) (coverageEvidence, string) {
-	t.Helper()
-	requestID := newRequestID(t, "coverage-"+tool)
-	response := env.server.rpc(
-		t,
-		requestID,
-		"tools/call",
-		map[string]any{"name": tool, "arguments": arguments},
-	)
-	evidence := coverageEvidence{
-		orgID:     env.server.orgID,
-		requestID: requestID,
-		actorID:   uuid.Nil,
-		outcome:   "",
-		outbox:    nil,
-		body:      response.body,
-		targetID:  argumentNodeID(t, arguments),
-	}
-	return evidence, toolText(t, response)
-}
-
-// toolCase creates a tool invocation case with an expected audit verb and
-// outcome. It derives arguments from the test environment.
-func toolCase(
-	tool string,
-	verb audit.Verb,
-	outcome audit.Outcome,
-	arguments func(t *testing.T, env *coverageEnv) map[string]any,
-) coverageCase {
-	return coverageCase{
-		run: func(t *testing.T, env *coverageEnv) coverageEvidence {
-			evidence, _ := env.toolCall(t, tool, arguments(t, env))
-			return evidence
-		},
-		verb:    verb,
-		outcome: outcome,
-		check:   nil,
-	}
 }
 
 // addNodeToolCases adds create, get, list, update, and delete audit cases for
@@ -204,75 +156,6 @@ func addMCPCases(cases map[string]coverageCase) {
 			},
 		)
 	}
-	cases["mcp tool tack_search"] = coverageCase{
-		run:     runSearchCase,
-		verb:    audit.VerbNodeSearch,
-		outcome: audit.OutcomeAttempted,
-		check:   requireSearchSessionRow,
-	}
+	addSearchCase(cases)
 	addProtocolCases(cases)
-}
-
-func requireSearchSessionRow(t *testing.T, env *coverageEnv, rows []audit.Row) {
-	t.Helper()
-	if !env.searchEnabled {
-		return
-	}
-	env.ledger.requestRows(
-		t,
-		env.server.orgID,
-		rows[0].Context.RequestID,
-		func(current []audit.Row) bool {
-			sessions := 0
-			for _, row := range current {
-				target := row.Context.Target
-				if row.Action == string(audit.VerbSearchSessionCreate) && target != nil &&
-					target.NodeType == audit.TargetSearchSession {
-					sessions++
-				}
-			}
-			return sessions == 1
-		},
-	)
-}
-
-// runSearchCase invokes tack_search and validates its tool result. It expects
-// success with OpenSearch and an error result without OpenSearch.
-func runSearchCase(t *testing.T, env *coverageEnv) coverageEvidence {
-	t.Helper()
-	requestID := newRequestID(t, "coverage-search")
-	response := env.server.rpc(
-		t,
-		requestID,
-		"tools/call",
-		map[string]any{
-			"name": "tack_search",
-			"arguments": map[string]any{
-				"workspace_reference": env.server.workspace,
-				"query":               "coverage",
-			},
-		},
-	)
-	evidence := coverageEvidence{
-		orgID:     env.server.orgID,
-		requestID: requestID,
-		actorID:   uuid.Nil,
-		outcome:   "",
-		outbox:    nil,
-		body:      response.body,
-		targetID:  uuid.Nil,
-	}
-	if env.searchEnabled {
-		toolText(t, response)
-		return evidence
-	}
-	if response.status != http.StatusOK ||
-		!strings.Contains(string(response.body), `"isError":true`) {
-		t.Fatalf(
-			"tack_search did not return the expected HTTP 200 response with isError=true while OpenSearch was disabled; the observed status and body follow: %d %s",
-			response.status,
-			response.body,
-		)
-	}
-	return evidence
 }

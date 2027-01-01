@@ -2,13 +2,14 @@ package integration
 
 import (
 	"context"
-	"encoding/json"
+	"errors"
 	"fmt"
 	"slices"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/audit"
 )
@@ -29,63 +30,41 @@ func harnessOutbox(t *testing.T, clusterFile string) *fdbadapter.OpsOutboxStore 
 	return stores.OpsOutbox
 }
 
-// requireSearchAuditInvocation waits until the FoundationDB outbox contains
-// exactly one node.search access attempt for requestID in the harness
-// organization.
 func requireSearchAuditInvocation(
-	parent context.Context,
+	ctx context.Context,
 	harness *MCPHarness,
-	requestID string,
+	operationID uuid.UUID,
 ) error {
-	ctx, cancel := context.WithTimeout(parent, 10*time.Second)
-	defer cancel()
-	ticker := time.NewTicker(20 * time.Millisecond)
-	defer ticker.Stop()
-
-	for {
-		events, err := harnessReadEvents(ctx, harness, requestID)
-		if err != nil {
-			return err
-		}
-
-		if len(events) > 1 {
-			return fmt.Errorf(
-				"expected one read event for search request %s, got %d",
-				requestID,
-				len(events),
-			)
-		}
-
-		if len(events) == 1 {
-			event := events[0]
-			if event.Verb != string(audit.VerbNodeSearch) ||
-				event.Outcome != audit.OutcomeAttempted ||
-				event.Context.Phase != audit.PhaseAttempt || event.Context.Read != nil || event.Context.OrgID != harness.orgID {
-				return fmt.Errorf(
-					"search request %s has read event %s %s in organization %s; expected %s %s in organization %s",
-					requestID,
-					event.Verb,
-					event.Outcome,
-					event.Context.OrgID,
-					audit.VerbNodeSearch,
-					audit.OutcomeAttempted,
-					harness.orgID,
-				)
-			}
-
-			return nil
-		}
-
-		select {
-		case <-ctx.Done():
-			return fmt.Errorf(
-				"wait for the read event for search request %s: %w",
-				requestID,
-				ctx.Err(),
-			)
-		case <-ticker.C:
-		}
+	if operationID == uuid.Nil {
+		return errors.New("search did not assign an audit operation ID")
 	}
+
+	events, err := harnessReadEvents(ctx, harness, operationID.String())
+	if err != nil {
+		return err
+	}
+
+	if len(events) != 1 {
+		return fmt.Errorf(
+			"search operation %s recorded %d read events, want one",
+			operationID,
+			len(events),
+		)
+	}
+
+	event := events[0]
+	if event.Verb != string(audit.VerbNodeSearch) || event.Outcome != audit.OutcomeAttempted ||
+		event.Context.Phase != audit.PhaseAttempt || event.Context.Read != nil ||
+		event.Context.OrgID != harness.orgID || event.Context.OperationID != operationID ||
+		event.Context.RequestID != "" {
+		return fmt.Errorf(
+			"search operation %s recorded an invalid attempt in event %s",
+			operationID,
+			event.EventID,
+		)
+	}
+
+	return nil
 }
 
 var harnessReadScans sync.Map
@@ -100,17 +79,17 @@ type harnessReadScan struct {
 	reads     map[string][]audit.Event
 }
 
-// harnessReadEvents returns read events with requestID from the FoundationDB
-// outbox. It reads the entries after the last entry that it read.
+// The outbox records search attempts by operation ID. Each scan resumes
+// after the last entry that the previous scan read.
 func harnessReadEvents(
 	ctx context.Context,
 	harness *MCPHarness,
-	requestID string,
+	lookupID string,
 ) ([]audit.Event, error) {
 	if harness.outbox == nil {
 		return nil, fmt.Errorf(
 			"test harness for %s does not have a FoundationDB outbox reader",
-			requestID,
+			lookupID,
 		)
 	}
 
@@ -136,10 +115,12 @@ func harnessReadEvents(
 		for _, entry := range entries {
 			event, decoded := decodeOutboxEvent(entry.Event, scan.envelopes)
 			if decoded && event.Context.OperationClass == audit.OperationRead {
-				scan.reads[event.Context.RequestID] = append(
-					scan.reads[event.Context.RequestID],
-					event,
-				)
+				key := event.Context.RequestID
+				if event.Verb == string(audit.VerbNodeSearch) {
+					key = event.Context.OperationID.String()
+				}
+
+				scan.reads[key] = append(scan.reads[key], event)
 			}
 		}
 
@@ -148,7 +129,7 @@ func harnessReadEvents(
 		}
 
 		if len(entries) < searchAuditPageSize {
-			return slices.Clone(scan.reads[requestID]), nil
+			return slices.Clone(scan.reads[lookupID]), nil
 		}
 	}
 }
@@ -209,36 +190,5 @@ func harnessOutboxMatching(
 		}
 
 		mark = entries[len(entries)-1].Mark
-	}
-}
-
-// decodeOutboxEvent appends part payloads to envelopes and decodes their
-// complete event when it reads the manifest.
-func decodeOutboxEvent(entry []byte, envelopes map[string][]byte) (audit.Event, bool) {
-	var record struct {
-		Message string `json:"audit_message"`
-		EventID string `json:"event_id"`
-		Payload []byte `json:"payload"`
-	}
-	var event audit.Event
-	if json.Unmarshal(entry, &record) != nil {
-		return event, false
-	}
-
-	switch record.Message {
-	case "":
-		return event, json.Unmarshal(entry, &event) == nil
-	case "event_part":
-		envelopes[record.EventID] = append(envelopes[record.EventID], record.Payload...)
-
-		return event, false
-	default:
-		var envelope struct {
-			Event audit.Event `json:"event"`
-		}
-		decoded := json.Unmarshal(envelopes[record.EventID], &envelope) == nil
-		delete(envelopes, record.EventID)
-
-		return envelope.Event, decoded
 	}
 }
