@@ -9,8 +9,8 @@ import (
 
 	auditadapter "goodkind.io/tack/adapters/kafka"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // auditOutboxCountPage bounds one FoundationDB outbox read while counting.

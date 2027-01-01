@@ -12,7 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 // partialRepairReport records one successful rename before a second fails.

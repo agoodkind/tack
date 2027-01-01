@@ -7,8 +7,8 @@ import (
 	"log/slog"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
 	"goodkind.io/tack/ops/datagen"
+	"goodkind.io/tack/runtime/cli"
 )
 
 var (

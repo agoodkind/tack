@@ -24,7 +24,7 @@ func TestMacRunnerDockerOrdinaryOwnerRegression(t *testing.T) {
 	macWrite(
 		t,
 		options.Root,
-		"server/internal/test/integration/owner_test.go",
+		"integration/owner_test.go",
 		strings.Replace(string(contents), "package testenv_test", "package integration", 1),
 	)
 	compose, err := os.ReadFile("../docker-compose.yml")
@@ -43,14 +43,14 @@ func TestMacRunnerDockerOrdinaryOwnerRegression(t *testing.T) {
 				Entrypoint: []string{"/usr/local/go/bin/go"},
 				Cmd: []string{
 					"-C",
-					"server",
+					"integration",
 					"test",
 					"-tags=fdb,integration,macrunnerfixture,runtimeaudit",
 					"-run=^TestReleaseKeepsEnginesOfRunningProcesses$",
 					"-count=1",
 					"-timeout=4m",
 					"-v",
-					"./internal/test/integration/...",
+					"./...",
 				},
 				WorkingDir: options.Root,
 				Labels:     map[string]string{"tack.mac-runner-fixture": project},

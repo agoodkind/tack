@@ -8,8 +8,8 @@ import (
 	"os"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 const auditSigningKeyPathEnv = "AUDIT_SIGNING_KEY_PATH"

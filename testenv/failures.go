@@ -143,7 +143,7 @@ var (
 		"must use a declared named volume",
 	)
 	errMustUseModuleGoodkindIoTack = errors.New(
-		"must use module goodkind.io/tack/server",
+		"must use module goodkind.io/tack/integration",
 	)
 	errNativeGitScopeReaderOmittedRawIgnoreConfiguration = errors.New(
 		"native Git scope reader omitted raw ignore configuration",

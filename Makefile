@@ -19,6 +19,7 @@ Run make -C <dir> build to check a library or CI tool.
   adapters/opensearch            Search
   adapters/tidb                  Authentication and audit storage
   testenv                        Test services
+  integration                    Cross-module integration tests
   ci                             Image and Helm tools
 
 Run make -C <dir> help to list targets for a module.

@@ -65,7 +65,7 @@ func tiDBOrgsExistInDB(ctx context.Context, database *sql.DB) (bool, error) {
 			slog.String("err", fmt.Sprintf("%T", err)),
 		)
 
-		return false, fmt.Errorf("check TiDB organizations after running server migrate: %w", err)
+		return false, fmt.Errorf("check TiDB organizations after running tack-ops migrate: %w", err)
 	}
 
 	return exists, nil

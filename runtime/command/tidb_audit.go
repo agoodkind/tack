@@ -1,0 +1,26 @@
+package command
+
+import (
+	"context"
+	"log/slog"
+
+	"goodkind.io/tack/adapters/foundationdb"
+	"goodkind.io/tack/core/audit"
+	"goodkind.io/tack/runtime/cli"
+)
+
+func configureAuditOutbox(factory *cli.Factory) {
+	ctx := context.Background()
+
+	stores, err := foundationdb.NewStores(
+		factory.Cfg.FDBClusterFile,
+		factory.Cfg.FDBTransactionTimeout,
+	)
+	if err != nil {
+		slog.ErrorContext(ctx, "audit.operator_foundationdb_open_failed", slog.Any("err", err))
+
+		return
+	}
+
+	factory.SetAuditOutbox(audit.NewBatchAppendOutbox(stores.OpsOutbox))
+}

@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/pflag"
 
 	"goodkind.io/tack/ops"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // TestOperatorCommandsSetGlobalExecuteFlag checks that --execute sets the global value

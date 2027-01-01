@@ -51,7 +51,7 @@ missed run.
 
 ## Confirm the backups restore
 
-`./server ops backup restore-drill` restores each store into throwaway containers,
+`tack-ops ops backup restore-drill` restores each store into throwaway containers,
 checks the restored data, and removes the containers and volumes afterward,
 including after an interrupt. It performs the recovery steps below.
 
@@ -94,7 +94,7 @@ point when it cannot restore the requested target.
 
 ## Confirm the backups are current
 
-`./server ops backup staleness-check --execute` prints one line per mechanism
+`tack-ops ops backup staleness-check --execute` prints one line per mechanism
 with the age of its last success. It exits nonzero when an age exceeds its
 threshold and alerts when a mechanism stops producing current artifacts:
 
@@ -179,11 +179,11 @@ backups. Cancellation stops active one-shot containers before releasing the lock
 
 ## FoundationDB recovery
 
-The object store records each continuous backup session with a marker object at
-`backups/<run-id>`. Every deploy runs `./server ops provision`, which starts the
-session automatically on hosts with continuous backup enabled. The latest marker
-identifies the live backup. `./server ops backup fdb-continuous-init` starts a
-session outside provisioning without changing an existing running session.
+On hosts with continuous backups enabled, `tack-ops ops provision` starts a
+FoundationDB backup session. Each session has a marker at `backups/<run-id>`
+in object storage. Use the newest marker to identify which session is active.
+To start a backup outside provisioning, run `tack-ops ops backup fdb-continuous-init`.
+This command leaves any running session intact.
 
 1. Find the backup name. List the marker objects under `backups/` in the
    `tack-backups` bucket and take the latest run id. The restore drill does this

@@ -12,8 +12,8 @@ import (
 	"goodkind.io/tack/core/domain"
 	"goodkind.io/tack/core/domain/token"
 	"goodkind.io/tack/core/domain/user"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var errInvalidAuthTokenID = errors.New(

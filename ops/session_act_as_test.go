@@ -9,7 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 const (

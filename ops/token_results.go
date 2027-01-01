@@ -1,6 +1,6 @@
 package ops
 
-import "goodkind.io/tack/ops/clispec"
+import "goodkind.io/tack/runtime/clispec"
 
 // authTokenCreateResult reports the user and org for token-create. After
 // execution, it also reports the token's id and raw value.

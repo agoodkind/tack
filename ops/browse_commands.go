@@ -10,8 +10,8 @@ import (
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
 	"goodkind.io/tack/core/domain/node"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var errInspectQueryValue = errors.New("inspect query: --value must be valid JSON")

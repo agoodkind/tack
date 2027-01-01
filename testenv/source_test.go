@@ -25,19 +25,19 @@ func macOwnershipFixture(
 	if err != nil {
 		t.Fatal(err)
 	}
-	serverModule, err := os.ReadFile(filepath.Join(root, "server/go.mod"))
+	integrationModule, err := os.ReadFile(filepath.Join(root, "integration/go.mod"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	module, err := modfile.Parse("server/go.mod", serverModule, nil)
+	module, err := modfile.Parse("integration/go.mod", integrationModule, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	macWrite(t, options.Root, "server/go.mod", string(serverModule))
-	files := []string{"server/go.sum"}
+	macWrite(t, options.Root, "integration/go.mod", string(integrationModule))
+	files := []string{"integration/go.sum"}
 	for _, replacement := range module.Replace {
 		if replacement.New.Version == "" {
-			files = append(files, filepath.Join("server", replacement.New.Path, "go.mod"))
+			files = append(files, filepath.Join("integration", replacement.New.Path, "go.mod"))
 		}
 	}
 	for _, relative := range files {
@@ -83,7 +83,7 @@ func macOwnershipFixture(
 	for source, target := range map[string]string{
 		"testdata/macrunnerfixture/ownership.go":      "testenv/mac_runner_ownership_fixture.go",
 		"testdata/macrunnerfixture/ownership_disk.go": "testenv/mac_runner_disk_fixture.go",
-		"testdata/macrunnerfixture/ownership_test.go": "server/internal/test/integration/example_test.go",
+		"testdata/macrunnerfixture/ownership_test.go": "integration/example_test.go",
 	} {
 		contents, err := os.ReadFile(source)
 		if err != nil {

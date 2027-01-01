@@ -59,10 +59,10 @@ use the new count; this procedure does not rewrite ledger rows.
 
    ```bash
    bundle=$(mktemp -d)
-   docker compose run --rm -v "${bundle}:/bundle" app audit export \
+   docker compose run --rm -v "${bundle}:/bundle" tack-ops audit export \
      --org <org id> --oldest 2026-01-01T00:00:00Z --latest <now, RFC 3339> --out /bundle \
      --operator-id <operator-id> --operator-email <operator-email> --execute
-   docker compose run --rm -v "${bundle}:/bundle" app audit verify --bundle /bundle \
+   docker compose run --rm -v "${bundle}:/bundle" tack-ops audit verify --bundle /bundle \
      --operator-id <operator-id> --operator-email <operator-email> --execute
    ```
 

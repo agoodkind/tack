@@ -30,9 +30,7 @@ GO_MK_MODULES := go-build.mk
 # FoundationDB Go bindings require CGO.
 export CGO_ENABLED := 1
 
-# Exclude integration tests from the server unit test target.
-GO_TEST_FLAGS            := -timeout 20m
-GO_TEST_EXCLUDE_PACKAGES := ./internal/test/integration
+GO_TEST_FLAGS := -timeout 20m
 
 # BEGIN go-makefile managed include
 # Load the shared go-makefile targets from the repository root instead of

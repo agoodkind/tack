@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/adapters/tidb"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 func TestNewEnvRejectsInvalidTiDBDSN(t *testing.T) {

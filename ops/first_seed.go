@@ -9,7 +9,7 @@ import (
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/config"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // provisionSeedRecorded records the product seed as one step. A deferred
@@ -26,12 +26,12 @@ func provisionSeedRecorded(
 		Step:         seedCommand,
 		Redundancy:   "",
 		AllowFDBInit: false,
-		Container:    cfg.OpsAppContainer,
+		Container:    seedImage(cfg),
 	}
 	details, err := provisionStateStep(
 		ctx,
 		steps,
-		"docker/"+cfg.OpsAppContainer+"/seed",
+		"docker/"+seedImage(cfg)+"/seed",
 		seedEvidence,
 		func(ctx context.Context) (string, error) {
 			observed, seedErr := provisionSeed(ctx, cli, cfg)

@@ -5,7 +5,7 @@ import (
 
 	"github.com/google/uuid"
 	fdbadapter "goodkind.io/tack/adapters/foundationdb"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type repairCheck struct {

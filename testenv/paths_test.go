@@ -74,15 +74,12 @@ func TestMacRunnerRejectsCheckoutAndImage(t *testing.T) {
 				expectedCode := 1
 				switch invalid {
 				case "module":
-					macWrite(t, options.Root, "server/go.mod", "module example.com/other\n")
+					macWrite(t, options.Root, "integration/go.mod", "module example.com/other\n")
 				case "nested root":
 					options.Root = filepath.Join(options.Root, "internal")
 				case "integration":
 					if err := os.Remove(
-						filepath.Join(
-							options.Root,
-							"server/internal/test/integration/example_test.go",
-						),
+						filepath.Join(options.Root, "integration/example_test.go"),
 					); err != nil {
 						t.Fatal(err)
 					}

@@ -19,7 +19,7 @@ import (
 )
 
 // backupAlarmCaller identifies the command in rendered email metadata.
-const backupAlarmCaller = "tack ops backup staleness-check"
+const backupAlarmCaller = "tack-ops ops backup staleness-check"
 
 // backupAlarmUnknownHost permits alarm delivery when hostname lookup fails or
 // returns blank text. Missing host identity must not suppress fault reporting.

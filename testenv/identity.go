@@ -111,9 +111,9 @@ func verifyNativeMacCommand(
 ) error {
 	configuration := inspection.Config
 	command := configuration.Cmd
-	prefix := serverTestCommand()
+	prefix := integrationTestCommand()
 	if len(command) <= len(prefix) || !slices.Equal(command[:len(prefix)], prefix) ||
-		command[len(command)-1] != "./internal/test/integration/..." {
+		command[len(command)-1] != "./..." {
 		return errNativeRunnerDoesNotExecuteTheSupportedGoTest
 	}
 

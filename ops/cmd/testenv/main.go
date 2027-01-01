@@ -19,9 +19,9 @@
 //	testenv down          remove operator engines and engines of exited tests
 //	testenv run-mac --root ROOT --image ID --evidence-dir DIR -- GO_TEST_FLAGS
 //
-// Engines keep running until `testenv down` removes them. Shared directories
-// remain until the operator deletes them. This tool manages disposable local
-// engines, not deployed stores, and does not run as an `./server ops` command.
+// Run `testenv` directly to manage disposable local engines.
+// `testenv down` removes those engines. Operators remove shared
+// directories separately.
 package main
 
 import (

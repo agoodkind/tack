@@ -15,8 +15,8 @@ import (
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/service"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var (

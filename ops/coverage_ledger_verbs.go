@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/ops/cli"
+	"goodkind.io/tack/runtime/cli"
 )
 
 // ops qa datagen reports existing events for these verbs because it cannot

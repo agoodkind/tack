@@ -7,9 +7,9 @@ import (
 	"net/http"
 	"os"
 
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/ops/datagen"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // runDatagenSearch writes the created fixture identities to its result

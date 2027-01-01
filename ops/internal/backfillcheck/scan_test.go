@@ -41,7 +41,7 @@ func TestExpiredBackfillFailsTheBuild(t *testing.T) {
 import (
 	"time"
 
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var lifetime = clispec.Lifetime{Ticket: "TACK-461", RemoveBy: time.Date(2026, time.September, 18, 0, 0, 0, 0, time.UTC)}
@@ -69,7 +69,7 @@ func TestBackfillBeforeItsRemovalDayPasses(t *testing.T) {
 import (
 	"time"
 
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var lifetime = clispec.Lifetime{Ticket: "TACK-461", RemoveBy: time.Date(2026, time.September, 19, 0, 0, 0, 0, time.UTC)}
@@ -91,7 +91,7 @@ func TestBackfillWithoutALiteralDayFailsTheBuild(t *testing.T) {
 import (
 	"time"
 
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var removeBy = time.Now()
@@ -119,7 +119,7 @@ func TestBackfillCheckSkipsTestFiles(t *testing.T) {
 import (
 	"time"
 
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 var lifetime = clispec.Lifetime{Ticket: "TACK-461", RemoveBy: time.Date(2020, time.January, 1, 0, 0, 0, 0, time.UTC)}

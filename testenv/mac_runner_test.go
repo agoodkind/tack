@@ -55,8 +55,8 @@ func macFixture(t *testing.T) (testenv.MacTestOptions, *git.Repository) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	macWrite(t, root, "server/go.mod", "module goodkind.io/tack/server\n")
-	macWrite(t, root, "server/internal/test/integration/example_test.go", "package integration\n")
+	macWrite(t, root, "integration/go.mod", "module goodkind.io/tack/integration\n")
+	macWrite(t, root, "integration/example_test.go", "package integration\n")
 	macWrite(t, root, "docker-compose.test.yml", string(compose))
 	macWrite(t, root, ".gitignore", "ignored.go\n.env\n")
 	worktree, err := repository.Worktree()
@@ -143,7 +143,7 @@ func TestMacRunnerPreparation(t *testing.T) {
 	}
 	expected := []string{
 		"-C",
-		"server",
+		"integration",
 		"test",
 		"-tags=fdb,runtimeaudit,integration",
 		"-run",
@@ -153,7 +153,7 @@ func TestMacRunnerPreparation(t *testing.T) {
 		"-v",
 		"-skip",
 		"^Skip$",
-		"./internal/test/integration/...",
+		"./...",
 	}
 	if !slices.Equal(invocation.Service.Command, expected) ||
 		!slices.Equal(invocation.Service.Entrypoint, []string{"/usr/local/go/bin/go"}) {

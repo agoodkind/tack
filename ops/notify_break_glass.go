@@ -11,7 +11,7 @@ import (
 	"goodkind.io/tack/core/clock"
 	"goodkind.io/tack/core/config"
 	"goodkind.io/tack/core/telemetry"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // mailDBBreakGlass emails the operator identity, statement, and reason to the

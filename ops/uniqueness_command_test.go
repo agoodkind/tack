@@ -7,8 +7,8 @@ import (
 	"github.com/spf13/cobra"
 
 	"goodkind.io/tack/ops"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 // TestReferenceRepairCommandRegistersExecutionAndKeepFlags checks that the rendered

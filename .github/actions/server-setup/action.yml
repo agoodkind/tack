@@ -15,4 +15,5 @@ runs:
         go-version-file: server/go.mod
         cache-dependency-path: |
           server/go.sum
+          integration/go.sum
           adapters/foundationdb/go.sum

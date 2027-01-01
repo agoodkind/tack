@@ -5,9 +5,9 @@ import (
 	"errors"
 
 	"goodkind.io/tack/core/audit"
-	"goodkind.io/tack/ops/cli"
-	"goodkind.io/tack/ops/clispec"
 	"goodkind.io/tack/ops/datagen"
+	"goodkind.io/tack/runtime/cli"
+	"goodkind.io/tack/runtime/clispec"
 )
 
 type datagenSearchInput struct {
