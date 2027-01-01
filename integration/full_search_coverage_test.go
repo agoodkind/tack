@@ -15,7 +15,7 @@ import (
 // that require OpenSearch. It starts search workers and checks the recorded
 // events when TACK_SEARCH_INTEGRATION=1 enables the search test engines.
 func TestSearchRuntimeAuditCoverage(t *testing.T) {
-	cfg := newCohortEngines(t)
+	cfg := newCohortEnginesOn(t, serverCluster(t), nil)
 	integration.ConfigureSearchMaintenance(
 		t,
 		testenv.OpenSearchWithMemory(t, cohortEngineMemoryBytes),

@@ -32,6 +32,10 @@ func newSearchStore(t *testing.T) *fdbadapter.Stores {
 		clearPrefix(t, cluster, prefix)
 		fdbadapter.SetTestPrefix(nil)
 	})
+	if err := stores.EnableRevisionAudit(t.Context()); err != nil {
+		t.Fatalf("enable revision audit for search: %v", err)
+	}
+
 	stores.EnableSearchWork()
 
 	return stores

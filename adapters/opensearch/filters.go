@@ -11,19 +11,13 @@ import (
 // nameBoost weights lexical name matches above page text matches.
 const nameBoost = "name^3"
 
-// rankSort orders page matches by score, then node ID, then the shard
-// document position that the point in time keeps stable.
-var rankSort = json.RawMessage(
-	`[{"_score":{"order":"desc"}},{nodeIDField:{"order":"asc"}},{"_shard_doc":{"order":"asc"}}]`,
-)
-
 type rankRequestBody struct {
 	Size           int             `json:"size"`
 	PIT            rankPIT         `json:"pit"`
 	Source         []string        `json:"_source"`
 	TrackTotalHits bool            `json:"track_total_hits"`
 	Query          rankQuery       `json:"query"`
-	Sort           json.RawMessage `json:"sort"`
+	Sort           rankSort        `json:"sort"`
 	SearchAfter    json.RawMessage `json:"search_after,omitempty"`
 }
 
@@ -145,7 +139,7 @@ func encodeRankRequest(
 				MinimumShouldMatch: 1,
 			},
 		},
-		Sort:        rankSort,
+		Sort:        rankSortOrder,
 		SearchAfter: after,
 	}
 	encoded, err := json.Marshal(body)
