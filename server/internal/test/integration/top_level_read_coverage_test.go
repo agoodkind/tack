@@ -10,23 +10,31 @@ import (
 	"goodkind.io/tack/core/audit"
 )
 
-func (env *topLevelEnv) requireFinalReadEvent(
+func (env *topLevelEnv) requireCommandEvent(
 	t *testing.T,
 	operatorID uuid.UUID,
-	verb audit.Verb,
-	outcome audit.Outcome,
+	command topLevelCase,
 ) {
 	t.Helper()
-	for _, event := range readOutboxEvents(t, env.admin, verb, operatorID) {
-		if event.Outcome == outcome && event.Context.OperationClass == audit.OperationRead &&
-			event.Context.Phase == audit.PhaseAttempt {
-			return
+
+	events := fdbOutboxVerbEvents(t, env.cluster, command.verb, operatorID)
+	for _, event := range events {
+		if event.Outcome != command.outcome {
+			continue
 		}
+
+		if command.finalRead && (event.Context.OperationClass != audit.OperationRead ||
+			event.Context.Phase != audit.PhaseAttempt) {
+			continue
+		}
+
+		return
 	}
+
 	t.Fatalf(
-		"The operator outbox did not contain a read attempt; the operator, verb, and outcome follow: %s %s %s",
+		"FoundationDB did not record %s for operator %s with outcome %s",
+		command.verb,
 		operatorID,
-		verb,
-		outcome,
+		command.outcome,
 	)
 }

@@ -17,9 +17,10 @@ type UnknownSigner struct {
 	Last         time.Time `json:"last"`
 }
 
-// SignerReport summarizes accepted and rejected notarizations since Since.
+// SignerReport counts accepted and rejected checkpoints in a window.
 type SignerReport struct {
-	Since                 time.Time       `json:"since"`
+	SignerWindow
+
 	SignerSet             []string        `json:"signer_set"`
 	LocalSigner           string          `json:"local_signer"`
 	RowsScanned           int             `json:"rows_scanned"`

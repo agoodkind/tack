@@ -10,11 +10,41 @@ import (
 	"time"
 )
 
+// SignerWindow selects all signed checkpoints or a range that includes
+// Since and excludes Until. Adjacent ranges never overlap.
+type SignerWindow struct {
+	All   bool      `json:"all"`
+	Since time.Time `json:"since,omitzero"`
+	Until time.Time `json:"until,omitzero"`
+}
+
+// Validate checks the scope of a signer scan.
+//
+// A time range requires both endpoints. A full scan omits both.
+//
+//	SignerWindow{All: true}
+func (w SignerWindow) Validate() error {
+	if w.All {
+		if !w.Since.IsZero() || !w.Until.IsZero() {
+			return validationError("audit signers: choose either all records or a time range")
+		}
+
+		return nil
+	}
+
+	if w.Since.IsZero() || w.Until.IsZero() || !w.Since.Before(w.Until) {
+		return validationError("audit signers: supply a start time before the end time")
+	}
+
+	return nil
+}
+
 // SignerCheck configures one notarization verification run.
 type SignerCheck struct {
+	SignerWindow
+
 	Set      SignerSet
 	LocalPub ed25519.PublicKey
-	Since    time.Time
 	// AcknowledgeUnverified accepts rows under allowed identifiers without
 	// local keys, such as a rotation overlap or a second signing guest.
 	AcknowledgeUnverified bool

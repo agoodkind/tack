@@ -7,7 +7,6 @@ import (
 	"crypto/ed25519"
 	"crypto/rand"
 	"crypto/x509"
-	"database/sql"
 	"encoding/pem"
 	"os"
 	"os/exec"
@@ -19,13 +18,12 @@ import (
 	"goodkind.io/tack/adapters/tidb/tidbtest"
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/core/clock"
-	"goodkind.io/tack/testenv"
 )
 
 type topLevelEnv struct {
 	binary      string
 	environment []string
-	admin       *sql.DB
+	cluster     string
 	logText     string
 	orgID       uuid.UUID
 	actorID     uuid.UUID
@@ -35,7 +33,7 @@ type topLevelEnv struct {
 func startTopLevelEnv(t *testing.T) *topLevelEnv {
 	t.Helper()
 	ledger := tidbtest.Engine.TiDB(t)
-	cluster := testenv.FreshFoundationDB(t)
+	cluster := serverCluster(t)
 	keyPath, keyID := writeCoverageSigningKey(t)
 	logs := t.TempDir()
 	environment := append(
@@ -56,13 +54,12 @@ func startTopLevelEnv(t *testing.T) *topLevelEnv {
 		"LOG_JSON_FILE="+filepath.Join(logs, "tack.json"),
 		"LOG_TEXT_FILE="+filepath.Join(logs, "tack.log"),
 	)
-	admin := ledgerAdminPool(t)
 	orgID, actorID := uuid.Must(uuid.NewV7()), uuid.Must(uuid.NewV7())
 	eventID := recordCoverageActorEvent(t, orgID, actorID)
 	return &topLevelEnv{
 		binary:      buildMigrateServer(t),
 		environment: environment,
-		admin:       admin,
+		cluster:     cluster,
 		logText:     filepath.Join(logs, "tack.log"),
 		orgID:       orgID,
 		actorID:     actorID,

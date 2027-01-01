@@ -181,18 +181,13 @@ func verifyTiDBNotarization(t *testing.T, pool *sql.DB, reader *Reader, event co
 	report, err := reader.VerifySigners(
 		ctx,
 		coreaudit.SignerCheck{
-			Set:                   signerSet,
-			LocalPub:              publicKey,
-			Since:                 event.OccurredAt,
-			AcknowledgeUnverified: false,
+			Set:          signerSet,
+			LocalPub:     publicKey,
+			SignerWindow: coreaudit.SignerWindow{All: true},
 		},
 	)
 	requireTiDBSuccess(t, err)
 	if report.SignatureVerified != 1 || report.SignatureFailed != 0 {
-		t.Fatalf(
-			"TiDB signer verification accepted %d and rejected %d signatures",
-			report.SignatureVerified,
-			report.SignatureFailed,
-		)
+		t.Fatalf("verified %d signatures, want 1", report.SignatureVerified)
 	}
 }

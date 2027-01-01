@@ -68,24 +68,7 @@ func TestRuntimeAuditTopLevelCoverage(t *testing.T) {
 				key,
 				func(t *testing.T) {
 					operatorID := current.run(t, env)
-					if current.finalRead {
-						env.requireFinalReadEvent(t, operatorID, current.verb, current.outcome)
-						return
-					}
-					requireOutboxEvent(
-						t,
-						coverageEvidence{
-							orgID:     audit.SystemOrgID(),
-							requestID: "",
-							actorID:   operatorID,
-							outcome:   "",
-							outbox:    env.admin,
-							body:      nil,
-							targetID:  uuid.Nil,
-						},
-						current.verb,
-						current.outcome,
-					)
+					env.requireCommandEvent(t, operatorID, current)
 				},
 			)
 		}

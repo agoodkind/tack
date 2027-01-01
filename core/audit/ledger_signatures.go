@@ -42,7 +42,7 @@ func NewSignerVerifier(ctx context.Context, check SignerCheck) (*SignerVerifier,
 	var verifier SignerVerifier
 	verifier.check = check
 	verifier.unknown = make(map[string]*UnknownSigner)
-	verifier.report.Since = check.Since
+	verifier.report.SignerWindow = check.SignerWindow
 	verifier.report.SignerSet = check.Set.Identifiers()
 	verifier.report.LocalSigner = localSigner
 	verifier.report.UnverifiedAcknowledged = check.AcknowledgeUnverified

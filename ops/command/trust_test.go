@@ -19,6 +19,8 @@ func TestAuditSignersCommandRefusesWithoutASet(t *testing.T) {
 	input := auditSignersInput{
 		InputMarker:     clispec.InputMarker{},
 		Since:           "",
+		Until:           "",
+		All:             true,
 		Signers:         "",
 		Pub:             "",
 		AllowUnverified: false,
@@ -39,6 +41,8 @@ func TestAuditSignersCommandRefusesWithoutALocalKey(t *testing.T) {
 	input := auditSignersInput{
 		InputMarker:     clispec.InputMarker{},
 		Since:           "",
+		Until:           "",
+		All:             true,
 		Signers:         "ed25519:0000000000000000",
 		Pub:             "",
 		AllowUnverified: false,
@@ -94,5 +98,40 @@ func TestAuditVerifyCommandRejectsASignerOutsideTheSet(t *testing.T) {
 	err := operation.Run(context.Background(), input, clispec.NewCLISink(factory))
 	if err == nil || !strings.Contains(err.Error(), "outside the valid signer set") {
 		t.Fatalf("err = %v, want the signer rejection", err)
+	}
+}
+
+func TestAuditSignersCommandRequiresExplicitScope(t *testing.T) {
+	const start = "2026-12-01T00:00:00Z"
+	const end = "2026-12-02T00:00:00Z"
+	factory := &cli.Factory{}
+	op := auditSignersOp(factory)
+
+	for _, test := range []struct {
+		all                bool
+		since, until, want string
+	}{
+		{false, "", "", "--all"},
+		{false, start, "", "--until"},
+		{false, "", end, "--since"},
+		{true, start, end, "--all"},
+		{false, "invalid", end, "RFC3339"},
+		{false, start, "invalid", "RFC3339"},
+		{false, end, start, "before"},
+		{false, start, start, "before"},
+	} {
+		input := op.New()
+		input.All, input.Since, input.Until = test.all, test.since, test.until
+		err := op.Run(t.Context(), input, clispec.NewCLISink(factory))
+		if err == nil || !strings.Contains(err.Error(), test.want) {
+			t.Errorf(
+				"all=%t since=%q until=%q: got %v, want %q",
+				test.all,
+				test.since,
+				test.until,
+				err,
+				test.want,
+			)
+		}
 	}
 }
