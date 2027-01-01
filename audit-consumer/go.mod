@@ -13,9 +13,6 @@ require (
 require (
 	filippo.io/edwards25519 v1.2.0 // indirect
 	github.com/apple/foundationdb/bindings/go v0.0.0-20250923185926-685eda6efef7 // indirect
-	github.com/aws/aws-sdk-go-v2 v1.51.4 // indirect
-	github.com/aws/aws-sdk-go-v2/credentials v1.22.5 // indirect
-	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.5 // indirect
 	github.com/caarlos0/env/v11 v11.4.2 // indirect
 	github.com/cenkalti/backoff/v7 v7.1.5 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
