@@ -11,7 +11,6 @@ import (
 	"github.com/go-sql-driver/mysql"
 	"github.com/google/uuid"
 	"goodkind.io/tack/adapters/tidb"
-	"goodkind.io/tack/core/auth"
 	"goodkind.io/tack/core/config"
 )
 
@@ -26,19 +25,6 @@ var userIDNamespace = uuid.MustParse("0a6f7572-cafe-dead-beef-000000000003")
 // Email case differences do not change the seed user's identity.
 func userIDForEmail(email string) uuid.UUID {
 	return uuid.NewSHA1(userIDNamespace, []byte(strings.ToLower(email)))
-}
-
-// generateToken returns a fresh random bearer token in the format every
-// issuer uses.
-func generateToken() (string, error) {
-	raw, err := auth.NewBearerToken()
-	if err != nil {
-		slog.Error("seed.token_failed", slog.String("err", err.Error()))
-
-		return "", fmt.Errorf("seed: generate token: %w", err)
-	}
-
-	return raw, nil
 }
 
 // orgsExist checks SQL membership records because FoundationDB stores

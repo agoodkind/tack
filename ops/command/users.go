@@ -28,7 +28,7 @@ func ensureSeedUser(
 	}
 
 	if existing != nil {
-		log.InfoContext(ctx, "seed.user_exists", "id", existing.ID, "email", existing.Email)
+		log.InfoContext(ctx, "seed.user_exists")
 
 		return existing, nil
 	}
@@ -50,7 +50,7 @@ func ensureSeedUser(
 		return nil, fmt.Errorf("create seed user: %w", err)
 	}
 
-	log.InfoContext(ctx, "seed.user_created", "id", created.ID, "email", created.Email)
+	log.InfoContext(ctx, "seed.user_created")
 
 	return created, nil
 }

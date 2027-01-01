@@ -48,8 +48,8 @@ type Config struct {
 	SeedOrgSlug       string `env:"SEED_ORG_SLUG"       envDefault:"my-org"`
 	SeedWorkspaceName string `env:"SEED_WORKSPACE_NAME" envDefault:"Main"`
 	SeedWorkspaceSlug string `env:"SEED_WORKSPACE_SLUG" envDefault:"main"`
-	// SeedAPIToken supplies a raw seed token. An empty value makes the seed
-	// command generate a random token and print it once.
+	// SeedAPIToken registers a caller-supplied token during seeding.
+	// Leave it empty to create an account without an API token.
 	SeedAPIToken string `env:"SEED_API_TOKEN"`
 
 	// Each app instance caches accepted tokens and memberships for these
