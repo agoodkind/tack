@@ -2,11 +2,8 @@ package command
 
 import (
 	"context"
-	"crypto/ed25519"
 	"fmt"
 	"log/slog"
-	"strings"
-	"time"
 
 	"goodkind.io/tack/core/audit"
 	"goodkind.io/tack/ops/cli"
@@ -16,7 +13,9 @@ import (
 type auditSignersInput struct {
 	clispec.InputMarker
 
+	All             bool
 	Since           string
+	Until           string
 	Signers         string
 	Pub             string
 	AllowUnverified bool
@@ -30,8 +29,6 @@ type auditSignersResult struct {
 	Report  audit.SignerReport `json:"report"`
 }
 
-// auditSignersOp checks notarizations since a given time against the valid
-// signer set and reports disallowed signers and their claimed hosts (TACK-437).
 func auditSignersOp(factory *cli.Factory) clispec.Operation[auditSignersInput] {
 	return clispec.Operation[auditSignersInput]{
 		DryRun: nil,
@@ -64,10 +61,23 @@ func auditSignersOp(factory *cli.Factory) clispec.Operation[auditSignersInput] {
 		Params: []clispec.Param[auditSignersInput]{
 			clispec.StringParam(
 				"since",
-				"RFC3339 lower bound (inclusive); empty scans every row",
+				"include checkpoints at or after this RFC3339 time (requires --until)",
 				"",
 				false,
 				func(in *auditSignersInput, v string) { in.Since = v },
+			),
+			clispec.StringParam(
+				"until",
+				"exclude checkpoints at or after this RFC3339 time (requires --since)",
+				"",
+				false,
+				func(in *auditSignersInput, v string) { in.Until = v },
+			),
+			clispec.BoolParam(
+				"all",
+				"check all checkpoints in one snapshot instead of a time range",
+				false,
+				func(in *auditSignersInput, v bool) { in.All = v },
 			),
 			clispec.StringParam(
 				"signers",
@@ -91,13 +101,9 @@ func auditSignersOp(factory *cli.Factory) clispec.Operation[auditSignersInput] {
 			),
 		},
 		New: func() auditSignersInput {
-			return auditSignersInput{
-				InputMarker:     clispec.InputMarker{},
-				Since:           "",
-				Signers:         "",
-				Pub:             "",
-				AllowUnverified: false,
-			}
+			var input auditSignersInput
+
+			return input
 		},
 		Run: runAuditSigners(factory),
 	}
@@ -107,19 +113,12 @@ func runAuditSigners(
 	factory *cli.Factory,
 ) func(context.Context, auditSignersInput, clispec.ResultSink) error {
 	return func(ctx context.Context, input auditSignersInput, sink clispec.ResultSink) error {
-		since := time.Time{}
-		if strings.TrimSpace(input.Since) != "" {
-			parsed, err := time.Parse(time.RFC3339, strings.TrimSpace(input.Since))
-			if err != nil {
-				slog.ErrorContext(ctx, "audit.signers_bad_since", slog.String("err", err.Error()))
-
-				return fmt.Errorf("audit signers: --since must be RFC3339: %w", err)
-			}
-
-			since = parsed
+		window, err := input.window()
+		if err != nil {
+			return err
 		}
 
-		set, err := auditSignerSet(ctx, factory, input.Signers)
+		set, err := auditSignerSet(ctx, factory.Cfg, input.Signers)
 		if err != nil {
 			return err
 		}
@@ -136,7 +135,7 @@ func runAuditSigners(
 			return fmt.Errorf("audit signers: %w", audit.ErrNoSignerSet)
 		}
 
-		localPub, err := auditLocalPublicKey(ctx, factory, input.Pub)
+		localPub, err := auditLocalPublicKey(ctx, factory.Cfg, input.Pub)
 		if err != nil {
 			return err
 		}
@@ -151,7 +150,7 @@ func runAuditSigners(
 			audit.SignerCheck{
 				Set:                   set,
 				LocalPub:              localPub,
-				Since:                 since,
+				SignerWindow:          window,
 				AcknowledgeUnverified: input.AllowUnverified,
 			},
 		)
@@ -188,59 +187,4 @@ func runAuditSigners(
 
 		return nil
 	}
-}
-
-// auditSignerSet parses the flag or AUDIT_VALID_SIGNERS.
-// Callers treat an empty set as unconfigured.
-func auditSignerSet(
-	ctx context.Context,
-	f *cli.Factory,
-	flagValue string,
-) (audit.SignerSet, error) {
-	raw := strings.TrimSpace(flagValue)
-	if raw == "" && f != nil && f.Cfg != nil {
-		raw = f.Cfg.AuditValidSigners
-	}
-
-	set, err := audit.ParseSignerSet(raw)
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.signer_set_invalid", slog.String("err", err.Error()))
-
-		return set, fmt.Errorf("valid signer set: %w", err)
-	}
-
-	return set, nil
-}
-
-// auditLocalPublicKey loads the public key from the flag or
-// AUDIT_SIGNING_KEY_PATH. Require a key to prevent success based only on
-// matching signer identifiers.
-func auditLocalPublicKey(
-	ctx context.Context,
-	f *cli.Factory,
-	flagValue string,
-) (ed25519.PublicKey, error) {
-	keyPath := strings.TrimSpace(flagValue)
-	if keyPath == "" && f != nil && f.Cfg != nil {
-		keyPath = f.Cfg.AuditSigningKeyPath
-	}
-
-	if keyPath == "" {
-		slog.ErrorContext(
-			ctx,
-			"audit.signers_no_key",
-			slog.String("err", audit.ErrNoLocalKey.Error()),
-		)
-
-		return nil, fmt.Errorf("audit signers: %w", audit.ErrNoLocalKey)
-	}
-
-	pub, err := loadAuditPublic(keyPath)
-	if err != nil {
-		slog.ErrorContext(ctx, "audit.signers_key_failed", slog.String("err", err.Error()))
-
-		return nil, fmt.Errorf("audit signers: local key: %w", err)
-	}
-
-	return pub, nil
 }

@@ -103,7 +103,7 @@ func runAuditVerify(
 			return err
 		}
 
-		signers, err := auditSignerSet(ctx, factory, input.Signers)
+		signers, err := auditSignerSet(ctx, factory.Cfg, input.Signers)
 		if err != nil {
 			return err
 		}

@@ -24,7 +24,7 @@ func TestTiDBMigrateAndRestrictApplication(t *testing.T) {
 	}
 
 	present, version, err := tidbmigration.AppliedVersion(ctx, dsn)
-	if err != nil || !present || version != 5 {
+	if err != nil || !present || version != 6 {
 		t.Fatalf("migration history = %t, %d, %v", present, version, err)
 	}
 

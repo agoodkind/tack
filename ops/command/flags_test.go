@@ -63,9 +63,11 @@ func TestAuditSignersCommandAppliesVerificationFlags(t *testing.T) {
 		input := auditSignersInput{
 			InputMarker:     clispec.InputMarker{},
 			Since:           sinceFlag,
+			Until:           since.Add(time.Hour).Format(time.RFC3339),
 			Signers:         "",
 			Pub:             "",
 			AllowUnverified: allowUnverified,
+			All:             false,
 		}
 
 		return auditSignersOp(factory).Run(ctx, input, clispec.NewCLISink(factory))
@@ -88,8 +90,7 @@ func TestAuditSignersCommandAppliesVerificationFlags(t *testing.T) {
 
 	// A --since after both rows excludes them from this org's query results.
 	// The command must not reject the other key's excluded row.
-	if err := run(localID, false, since.Add(time.Minute).Format(time.RFC3339)); err != nil &&
-		strings.Contains(err.Error(), otherID) {
+	if err := run(localID, false, since.Add(time.Minute).Format(time.RFC3339)); err != nil {
 		t.Fatalf("err = %v, want --since to exclude the older rows", err)
 	}
 }

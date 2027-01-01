@@ -169,7 +169,7 @@ func topLevelCases() map[string]topLevelCase {
 }
 
 func signersArgs(*testing.T, *topLevelEnv) []string {
-	return []string{"audit", "signers", "--since", time.Now().UTC().Format(time.RFC3339)}
+	return []string{"audit", "signers", "--all"}
 }
 
 func queryArgs(_ *testing.T, env *topLevelEnv) []string {
