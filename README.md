@@ -27,6 +27,37 @@ without importing database, broker, or transport libraries. Storage adapters
 Connect-RPC) depend inward on those ports so each technology boundary stays
 isolated and replaceable.
 
+Tack executables wire driving and driven adapters to ports in `core`:
+
+```mermaid
+flowchart TB
+    subgraph Entrypoints["Executables and wiring"]
+        server["server (tack)"] --> runtime["runtime"]
+        ops["ops (tack-ops)"] --> runtime
+        consumer["audit-consumer"]
+    end
+
+    subgraph Driving["Driving adapters"]
+        mcp["adapters/mcp<br/>MCP HTTP"]
+    end
+
+    core["core<br/>Domain, services, ports<br/>Pure Go (CGO_ENABLED=0)"]
+
+    subgraph Driven["Driven adapters"]
+        fdb["adapters/foundationdb<br/>Entities and relationships"]
+        tidb["adapters/tidb<br/>Auth and audit ledger"]
+        kafka["adapters/kafka<br/>Audit event broker"]
+        opensearch["adapters/opensearch<br/>Search index"]
+    end
+
+    runtime -->|wires| Driving
+    runtime -->|wires| Driven
+    ops -->|wires| Driven
+    consumer -->|wires| Driven
+    Driving -->|depends on| core
+    Driven -->|depends on| core
+```
+
 ### Design for horizontal scale
 
 Design for many nodes even when running on one host. Avoid a single point of
