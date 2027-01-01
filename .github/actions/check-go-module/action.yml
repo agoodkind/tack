@@ -1,0 +1,30 @@
+name: Check a Go module
+description: Run build-check and short unit tests for one Go module.
+
+inputs:
+  working-directory:
+    description: Directory containing the Go module.
+    required: true
+  cgo:
+    description: CGO_ENABLED value for the module checks.
+    default: '0'
+
+runs:
+  using: composite
+  steps:
+    - name: Run build-check quality gate
+      uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+      env:
+        CGO_ENABLED: ${{ inputs.cgo }}
+      with:
+        working-directory: ${{ inputs.working-directory }}
+        gate: build-check
+
+    - name: Run unit tests
+      uses: agoodkind/go-makefile/.github/actions/quality-gate@main
+      env:
+        CGO_ENABLED: ${{ inputs.cgo }}
+      with:
+        working-directory: ${{ inputs.working-directory }}
+        gate: test
+        test-flags: -short -count=1

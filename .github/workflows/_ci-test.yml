@@ -1,0 +1,147 @@
+name: CI Tests
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  pure-go:
+    name: Pure Go modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: core/go.mod
+          cache-dependency-path: |
+            core/go.sum
+            testenv/go.sum
+            adapters/opensearch/go.sum
+            adapters/kafka/go.sum
+            adapters/tidb/go.sum
+            adapters/mcp/go.sum
+            proto/go.sum
+            ci/go.sum
+      - uses: agoodkind/go-makefile/.github/actions/install-golangci-lint@main
+      - name: Check core
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: core
+      - name: Check testenv
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: testenv
+      - name: Check OpenSearch adapter
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: adapters/opensearch
+      - name: Check Kafka adapter
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: adapters/kafka
+      - name: Check TiDB adapter
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: adapters/tidb
+      - name: Check MCP adapter
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: adapters/mcp
+      - name: Check proto
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: proto
+      - name: Check CI tools
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: ci
+
+  provider:
+    name: Provider
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: provider/go.mod
+          cache-dependency-path: provider/go.sum
+      - uses: agoodkind/go-makefile/.github/actions/install-golangci-lint@main
+      - name: Check provider
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: provider
+          cgo: '1'
+
+  foundationdb:
+    name: FoundationDB modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install FoundationDB client
+        uses: foundationdb-rs/foundationdb-actions-install@main
+        with:
+          version: "7.4.6"
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: adapters/foundationdb/go.mod
+          cache-dependency-path: |
+            adapters/foundationdb/go.sum
+            audit-consumer/go.sum
+            runtime/go.sum
+            ops/go.sum
+      - uses: agoodkind/go-makefile/.github/actions/install-golangci-lint@main
+      - name: Check FoundationDB adapter
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: adapters/foundationdb
+          cgo: '1'
+      - name: Check audit consumer
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: audit-consumer
+          cgo: '1'
+      - name: Check runtime
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: runtime
+          cgo: '1'
+      - name: Check ops
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: ops
+          cgo: '1'
+
+  server:
+    name: Server
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/server-setup
+      - uses: agoodkind/go-makefile/.github/actions/install-golangci-lint@main
+      - name: Check server
+        uses: ./.github/actions/check-go-module
+        with:
+          working-directory: server
+          cgo: '1'
+      - name: Build server binary
+        run: make -C server build
