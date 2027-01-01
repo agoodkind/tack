@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"os"
 
 	"github.com/google/uuid"
 
@@ -24,17 +23,13 @@ func seedToken(
 	orgID uuid.UUID,
 ) error {
 	log := telemetry.L(ctx)
-	raw := cfg.SeedAPIToken
-	if raw == "" {
-		generatedToken, err := generateToken()
-		if err != nil {
-			return err
-		}
+	if cfg.SeedAPIToken == "" {
+		log.InfoContext(ctx, "seed.token_skipped")
 
-		raw = generatedToken
+		return nil
 	}
 
-	_, err := tokenRepo.Create(ctx, orgID, seededUser.ID, raw, "seed")
+	_, err := tokenRepo.Create(ctx, orgID, seededUser.ID, cfg.SeedAPIToken, "seed")
 	switch {
 	case errors.Is(err, domain.ErrAlreadyExists):
 		log.InfoContext(ctx, "seed.prod_token_exists")
@@ -42,22 +37,7 @@ func seedToken(
 		slog.ErrorContext(ctx, "seed.create_token_failed", slog.String("err", err.Error()))
 
 		return fmt.Errorf("seed: create token: %w", err)
-	default:
-		_, _ = fmt.Fprintf(
-			os.Stdout,
-			"\nProduction-mode API token (copy now; not shown again):\n  %s\n",
-			raw,
-		)
 	}
-
-	_, _ = fmt.Fprintf(
-		os.Stdout,
-		"\nDev-mode bearer (stable across wipes, derived from %s):\n  %s\n\n",
-		cfg.SeedEmail,
-		seededUser.ID,
-	)
-	_, _ = fmt.Fprintln(os.Stdout, "Add to MCP config:")
-	_, _ = fmt.Fprintln(os.Stdout, "  \"Authorization\": \"Bearer <token-above>\"")
 
 	return nil
 }

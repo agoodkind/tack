@@ -33,14 +33,16 @@ type seedInput struct {
 	AllowReseed bool
 }
 
-// seedOp seeds the initial user, org, workspace, and API token. It refuses to
-// run against a non-empty database unless the caller supplies --allow-reseed.
+// seedOp creates a user, organization, and workspace. Seeding an existing
+// organization requires --allow-reseed.
 func seedOp(factory *cli.Factory) clispec.Operation[seedInput] {
 	return clispec.Operation[seedInput]{
-		Group:    nil,
-		Aliases:  nil,
-		Hidden:   false,
-		Long:     "",
+		Group:   nil,
+		Aliases: nil,
+		Hidden:  false,
+		Long: "Set SEED_EMAIL and SEED_NAME to create an initial user. " +
+			"Supply an API token through SEED_API_TOKEN_FILE or SEED_API_TOKEN to register it. " +
+			"To issue a token after seeding, use ops auth token-create.",
 		Examples: nil,
 		Args:     nil,
 		DryRun:   nil,
@@ -61,7 +63,7 @@ func seedOp(factory *cli.Factory) clispec.Operation[seedInput] {
 			Verb:    string(audit.VerbBootstrapSeed),
 			Mutates: true,
 		},
-		Short: "Seed the initial user, org, workspace, and API token",
+		Short: "Create an initial user, organization, and workspace",
 		Params: []clispec.Param[seedInput]{
 			clispec.BoolParam(
 				"allow-reseed",
@@ -92,6 +94,13 @@ func seedOp(factory *cli.Factory) clispec.Operation[seedInput] {
 
 			if err := execSeed(ctx, factory.Cfg); err != nil {
 				return err
+			}
+
+			if factory.Cfg.SeedAPIToken == "" {
+				return sink.WriteText(
+					ctx,
+					"Seed completed without creating an API token. Use ops auth token-create to issue one.",
+				)
 			}
 
 			return sink.WriteText(ctx, "seed complete")
@@ -166,9 +175,6 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 		return err
 	}
 
-	// Production authentication looks up the bearer's SHA-256 hash in api_tokens.
-	// ENV=development uses the raw user UUID without a token lookup.
-	// Print both credentials for selecting the one the environment requires.
 	if err := seedToken(ctx, cfg, accountRepos.Tokens, seededUser, orgID); err != nil {
 		return err
 	}
@@ -176,12 +182,8 @@ func execSeed(ctx context.Context, cfg *config.Config) error {
 	log.InfoContext(
 		ctx,
 		"seed.completed",
-		"user_id",
-		seededUser.ID,
-		"org_id",
-		orgID,
-		"workspace_id",
-		wsID,
+		slog.String("org_id", orgID.String()),
+		slog.String("workspace_id", wsID.String()),
 	)
 
 	return nil

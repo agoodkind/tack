@@ -2,6 +2,7 @@ package command
 
 import (
 	"bytes"
+	"log/slog"
 	"os"
 	"strings"
 	"testing"
@@ -32,6 +33,7 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 	t.Setenv("FDB_CLUSTER_FILE", clusterFile)
 	t.Setenv("SEED_EMAIL", email)
 	t.Setenv("SEED_NAME", "Seed Search Test")
+	t.Setenv("SEED_API_TOKEN", "")
 	t.Setenv("SEED_ORG_SLUG", "seed-search-"+suffix)
 	cfg, err := config.Load()
 	if err != nil {
@@ -57,9 +59,22 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 		"seed",
 		"--allow-reseed",
 	})
-	printed, err := executeWithoutPrintedTokens(t, root.Execute)
-	if err != nil {
-		t.Fatalf("seed: %v\n%s\n%s", err, output.String(), printed)
+
+	for _, test := range []struct {
+		suppliedToken string
+		wantTokens    int
+	}{
+		{suppliedToken: "", wantTokens: 0},
+		{suppliedToken: uuid.NewString(), wantTokens: 1},
+	} {
+		cfg.SeedAPIToken = test.suppliedToken
+		output.Reset()
+		requirePrivateSeedOutput(t, cfg, output, root.Execute)
+
+		tokens, listErr := tidb.NewTokenRepo(pool).List(t.Context(), userIDForEmail(email))
+		if listErr != nil || len(tokens) != test.wantTokens {
+			t.Fatalf("seed stored %d tokens, want %d: %v", len(tokens), test.wantTokens, listErr)
+		}
 	}
 
 	orgIDs, err := tidb.NewOrgMemberRepo(pool).ListOrgIDsForUser(t.Context(), userIDForEmail(email))
@@ -86,42 +101,49 @@ func TestSeedCommandStoresSearchDecisionOnEverySeededDefinition(t *testing.T) {
 	t.Logf("the seed stored %d definitions, each with a search decision", len(definitions))
 }
 
-// seedTokenHeaders start the lines the seed prints before each bearer value.
-var seedTokenHeaders = []string{"Production-mode API token", "Dev-mode bearer"}
-
-// executeWithoutPrintedTokens captures seed output in a temporary file and
-// replaces each bearer value after its header before returning the text.
-// Test output must not expose bearer values.
-func executeWithoutPrintedTokens(t *testing.T, execute func() error) (string, error) {
+// Check direct writes to standard output as well as CLI output and logs.
+func requirePrivateSeedOutput(
+	t *testing.T,
+	cfg *config.Config,
+	output *bytes.Buffer,
+	execute func() error,
+) {
 	t.Helper()
 	capture, err := os.CreateTemp(t.TempDir(), "seed-stdout")
 	if err != nil {
-		t.Fatalf("create the seed output file: %v", err)
+		t.Fatal(err)
 	}
 
 	original := os.Stdout
+	logger := slog.Default()
+	var logs bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewJSONHandler(&logs, nil)))
 	os.Stdout = capture
-	runErr := execute()
-	os.Stdout = original
-	if err := capture.Close(); err != nil {
-		t.Fatalf("close the seed output file: %v", err)
+	defer func() {
+		os.Stdout = original
+		slog.SetDefault(logger)
+		_ = capture.Close()
+	}()
+
+	if err := execute(); err != nil {
+		t.Fatalf("seed failed: %v", err)
 	}
 
-	printed, err := os.ReadFile(capture.Name())
+	info, err := capture.Stat()
 	if err != nil {
-		t.Fatalf("read the seed output file: %v", err)
+		t.Fatal(err)
 	}
 
-	lines := strings.Split(string(printed), "\n")
-	for i := 1; i < len(lines); i++ {
-		for _, header := range seedTokenHeaders {
-			if strings.HasPrefix(lines[i-1], header) {
-				lines[i] = "  [redacted test token]"
-			}
+	if info.Size() != 0 {
+		t.Fatal("seed bypassed its output writer")
+	}
+
+	for _, value := range []string{cfg.SeedAPIToken, userIDForEmail(cfg.SeedEmail).String()} {
+		if value != "" &&
+			(strings.Contains(output.String(), value) || strings.Contains(logs.String(), value)) {
+			t.Fatal("seed exposed a bearer credential")
 		}
 	}
-
-	return strings.Join(lines, "\n"), runErr
 }
 
 // isolateSeedKeys points every store of this process at prefix and clears
