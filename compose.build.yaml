@@ -49,12 +49,12 @@ services:
       cache_to:
         - type=gha,scope=tack-ops-${IMAGE_ARCH},mode=max
 
-  tack-opensearch:
-    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-opensearch
+  tack-opensearch-server:
+    image: ${REGISTRY:?Set REGISTRY}/${IMAGE_OWNER:?Set IMAGE_OWNER}/tack-opensearch-server
     build:
       <<: *build
       dockerfile: Dockerfile.opensearch
       cache_from:
-        - type=gha,scope=tack-opensearch-${IMAGE_ARCH}
+        - type=gha,scope=tack-opensearch-server-${IMAGE_ARCH}
       cache_to:
-        - type=gha,scope=tack-opensearch-${IMAGE_ARCH},mode=max
+        - type=gha,scope=tack-opensearch-server-${IMAGE_ARCH},mode=max

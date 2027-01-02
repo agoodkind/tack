@@ -88,7 +88,7 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 	openSearchDigest := pushMultiArchIndex(
 		t,
 		registryHost,
-		"agoodkind/tack-opensearch",
+		"agoodkind/tack-opensearch-server",
 		testCommitSHA,
 		types.OCIImageIndex,
 	)
@@ -105,7 +105,7 @@ func TestWriteDigestsAppendsGitHubOutput(t *testing.T) {
 		registryHost+"/agoodkind/tack-server",
 		registryHost+"/agoodkind/tack-audit-consumer",
 		registryHost+"/agoodkind/tack-ops",
-		registryHost+"/agoodkind/tack-opensearch",
+		registryHost+"/agoodkind/tack-opensearch-server",
 	)
 
 	var stdout bytes.Buffer

@@ -32,7 +32,7 @@ func TestWriteDigestsRejectsInvalidInputs(t *testing.T) {
 				"ghcr.io/agoodkind/tack-server",
 				"ghcr.io/agoodkind/tack-audit-consumer",
 				"ghcr.io/agoodkind/tack-ops",
-				"ghcr.io/agoodkind/tack-opensearch",
+				"ghcr.io/agoodkind/tack-opensearch-server",
 			)
 
 			var stdout bytes.Buffer
@@ -58,7 +58,7 @@ func TestWriteDigestsRejectsInvalidInputs(t *testing.T) {
 				"ghcr.io/agoodkind/tack-server",
 				"ghcr.io/agoodkind/tack-audit-consumer",
 				"ghcr.io/agoodkind/tack-ops",
-				"ghcr.io/agoodkind/tack-opensearch",
+				"ghcr.io/agoodkind/tack-opensearch-server",
 			)
 			t.Setenv(release.GitHubRepositoryEnv, "not-a-repo")
 
@@ -95,7 +95,7 @@ func TestWriteDigestsRejectsMissingEnvironmentVariable(t *testing.T) {
 					"ghcr.io/agoodkind/tack-server",
 					"ghcr.io/agoodkind/tack-audit-consumer",
 					"ghcr.io/agoodkind/tack-ops",
-					"ghcr.io/agoodkind/tack-opensearch",
+					"ghcr.io/agoodkind/tack-opensearch-server",
 				)
 
 				if err := os.Unsetenv(missing); err != nil {
@@ -129,7 +129,7 @@ func TestWriteDigestsStdoutFailureSkipsOutputFile(t *testing.T) {
 	pushMultiArchIndex(
 		t,
 		registryHost,
-		"agoodkind/tack-opensearch",
+		"agoodkind/tack-opensearch-server",
 		testCommitSHA,
 		types.OCIImageIndex,
 	)
@@ -142,7 +142,7 @@ func TestWriteDigestsStdoutFailureSkipsOutputFile(t *testing.T) {
 		registryHost+"/agoodkind/tack-server",
 		registryHost+"/agoodkind/tack-audit-consumer",
 		registryHost+"/agoodkind/tack-ops",
-		registryHost+"/agoodkind/tack-opensearch",
+		registryHost+"/agoodkind/tack-opensearch-server",
 	)
 
 	if err := release.WriteDigests(failingWriter{}); err == nil {

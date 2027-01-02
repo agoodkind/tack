@@ -54,11 +54,11 @@ jobs:
           repository: ${{ github.repository_owner }}/tack-ops
           target: ${{ github.sha }}
           tags: latest
-      - name: Publish tack-opensearch latest
+      - name: Publish tack-opensearch-server latest
         uses: shrink/actions-docker-registry-tag@v5
         with:
           registry: ${{ env.REGISTRY }}
-          repository: ${{ github.repository_owner }}/tack-opensearch
+          repository: ${{ github.repository_owner }}/tack-opensearch-server
           target: ${{ github.sha }}
           tags: latest
 
@@ -126,7 +126,7 @@ jobs:
       TACK_SERVER_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-server
       TACK_AUDIT_CONSUMER_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-audit-consumer
       TACK_OPS_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-ops
-      TACK_OPENSEARCH_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-opensearch
+      TACK_OPENSEARCH_IMAGE: ghcr.io/${{ github.repository_owner }}/tack-opensearch-server
     steps:
       - uses: actions/checkout@v7
         with:
@@ -174,7 +174,7 @@ jobs:
           image: ${{ env.TACK_OPS_IMAGE }}
           digest: ${{ steps.digests.outputs.ops_digest }}
 
-      - name: Attest tack-opensearch
+      - name: Attest tack-opensearch-server
         uses: ./.github/actions/attest-image
         with:
           image: ${{ env.TACK_OPENSEARCH_IMAGE }}
