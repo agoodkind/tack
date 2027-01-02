@@ -13,9 +13,10 @@ permissions:
   contents: read
 
 jobs:
-  lint:
-    name: Lint
-    if: github.event_name == 'pull_request'
+  charts:
+    name: List charts
+    outputs:
+      names: ${{ steps.list.outputs.names }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -26,14 +27,16 @@ jobs:
         with:
           go-version-file: ci/go.mod
           cache-dependency-path: ci/go.sum
-      - name: Lint Helm charts
-        run: |
-          for chart in tack tack-tidb tidb-operator tack-kafka tack-foundationdb foundationdb-operator tack-opensearch tack-seaweedfs-backup; do
-            go run -C ci ./cmd/charts lint --chart "$chart"
-          done
+      - id: list
+        run: go run -C ci ./cmd/charts list >> "$GITHUB_OUTPUT"
 
   package:
-    name: Package
+    name: Package (${{ matrix.chart }})
+    needs: charts
+    strategy:
+      fail-fast: false
+      matrix:
+        chart: ${{ fromJSON(needs.charts.outputs.names) }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -44,15 +47,13 @@ jobs:
         with:
           go-version-file: ci/go.mod
           cache-dependency-path: ci/go.sum
-      - name: Package Helm charts
-        run: |
-          mkdir -p "$RUNNER_TEMP/charts"
-          for chart in tack tack-tidb tidb-operator tack-kafka tack-foundationdb foundationdb-operator tack-opensearch tack-seaweedfs-backup; do
-            go run -C ci ./cmd/charts package --chart "$chart" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP/charts"
-          done
+      - name: Lint Helm chart
+        run: go run -C ci ./cmd/charts lint --chart "${{ matrix.chart }}"
+      - name: Package Helm chart
+        run: go run -C ci ./cmd/charts package --chart "${{ matrix.chart }}" --sha "$GITHUB_SHA" --out "$RUNNER_TEMP/charts"
       - uses: actions/upload-artifact@v7
         with:
-          name: helm-chart-bundle
+          name: helm-chart-${{ matrix.chart }}
           path: |
             ${{ runner.temp }}/charts/*.tgz
             ${{ runner.temp }}/charts/*.sha256

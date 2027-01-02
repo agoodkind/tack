@@ -1,7 +1,0 @@
-destinationGrpc: ""
-destinationPath: /backup
-sourceFiler: tack-seaweedfs-filer:8888
-sourcePath: /
-initialSnapshot: false
-securitySecret: ""
-resources: {}
