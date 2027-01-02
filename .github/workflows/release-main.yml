@@ -69,110 +69,14 @@ jobs:
     permissions:
       contents: read
 
-  provider-version:
+  provider:
     name: Provider
     needs: images
-    uses: agoodkind/go-makefile/.github/workflows/_tag.yml@main
-    permissions:
-      contents: read
-    with:
-      working_directory: provider
-      platforms: linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
-    secrets: inherit
-
-  provider-build:
-    name: Provider / Build
-    needs: provider-version
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Compile provider linux/amd64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
-        with:
-          working-directory: provider
-          goos: linux
-          goarch: amd64
-          release-tag: ${{ needs.provider-version.outputs.tag }}
-          artifact-name: build-provider-linux-amd64
-      - name: Compile provider linux/arm64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
-        with:
-          working-directory: provider
-          goos: linux
-          goarch: arm64
-          release-tag: ${{ needs.provider-version.outputs.tag }}
-          artifact-name: build-provider-linux-arm64
-      - name: Compile provider darwin/arm64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
-        with:
-          working-directory: provider
-          goos: darwin
-          goarch: arm64
-          release-tag: ${{ needs.provider-version.outputs.tag }}
-          artifact-name: build-provider-darwin-arm64
-      - name: Compile provider darwin/amd64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
-        with:
-          working-directory: provider
-          goos: darwin
-          goarch: amd64
-          release-tag: ${{ needs.provider-version.outputs.tag }}
-          artifact-name: build-provider-darwin-amd64
-
-  provider-package:
-    name: Provider / Package
-    needs: [provider-version, provider-build]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
-      attestations: write
-    env:
-      GH_TOKEN: ${{ github.token }}
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
-      - name: Set up anchore/quill
-        uses: agoodkind/go-makefile/.github/actions/setup-quill@main
-        with:
-          working-directory: provider
-      - name: Package provider
-        uses: agoodkind/go-makefile/.github/actions/package-module@main
-        with:
-          working-directory: provider
-          platforms: linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
-          release-tag: ${{ needs.provider-version.outputs.tag }}
-          download-artifact-pattern: build-provider-*
-          artifact-name: release-provider
-          quill-sign-p12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
-          quill-sign-password: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
-          quill-notary-key: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
-          quill-notary-key-id: ${{ secrets.APPLE_NOTARY_KEY_ID }}
-          quill-notary-issuer: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
-
-  provider-publish:
-    name: Provider
-    needs: [provider-version, provider-package]
-    uses: agoodkind/go-makefile/.github/workflows/_publish.yml@main
+    uses: ./.github/workflows/_provider.yml
     permissions:
       contents: write
       id-token: write
       attestations: write
-    with:
-      working_directory: provider
-      release_tag: ${{ needs.provider-version.outputs.tag }}
-      platforms: linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
-      artifact_pattern: release-*
-      binary: terraform-provider-tack
     secrets: inherit
 
   charts-publish:
@@ -210,7 +114,7 @@ jobs:
     name: Attest images
     outputs:
       digests: ${{ fromJSON(steps.digests.outputs.dispatch_inputs).digests }}
-    needs: [provider-version, provider-publish, charts-publish]
+    needs: [provider, charts-publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -235,7 +139,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           GITHUB_ACTOR: ${{ github.actor }}
-          RELEASE_TAG: ${{ needs.provider-version.outputs.tag }}
+          RELEASE_TAG: ${{ needs.provider.outputs.tag }}
           HELM_CHART_REFERENCES: ${{ needs.charts-publish.outputs.references }}
         run: go run -C ci ./cmd/charts annotate-release
 

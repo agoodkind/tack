@@ -1,0 +1,105 @@
+name: Provider release
+
+on:
+  workflow_call:
+    outputs:
+      tag:
+        description: The published provider release tag.
+        value: ${{ jobs.version.outputs.tag }}
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Version
+    uses: agoodkind/go-makefile/.github/workflows/_tag.yml@main
+    with:
+      working_directory: provider
+      platforms: linux/amd64 linux/arm64 darwin/arm64 darwin/amd64
+
+  build:
+    name: Build
+    needs: version
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Compile provider linux/amd64
+        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+        with:
+          working-directory: provider
+          goos: linux
+          goarch: amd64
+          release-tag: ${{ needs.version.outputs.tag }}
+          artifact-name: build-provider-linux-amd64
+      - name: Compile provider linux/arm64
+        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+        with:
+          working-directory: provider
+          goos: linux
+          goarch: arm64
+          release-tag: ${{ needs.version.outputs.tag }}
+          artifact-name: build-provider-linux-arm64
+      - name: Compile provider darwin/arm64
+        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+        with:
+          working-directory: provider
+          goos: darwin
+          goarch: arm64
+          release-tag: ${{ needs.version.outputs.tag }}
+          artifact-name: build-provider-darwin-arm64
+      - name: Compile provider darwin/amd64
+        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+        with:
+          working-directory: provider
+          goos: darwin
+          goarch: amd64
+          release-tag: ${{ needs.version.outputs.tag }}
+          artifact-name: build-provider-darwin-amd64
+
+  # The verifier requires the shared workflow's identity on each archive.
+  package:
+    name: Package
+    needs: [version, build]
+    uses: agoodkind/go-makefile/.github/workflows/_package_module_quill.yml@main
+    permissions:
+      contents: read
+      id-token: write
+      attestations: write
+    with:
+      working_directory: provider
+      release_tag: ${{ needs.version.outputs.tag }}
+      platforms: ${{ needs.version.outputs.platforms }}
+      module_suffix: ${{ needs.version.outputs.module_suffix }}
+      archive_format: ${{ needs.version.outputs.archive_format }}
+    secrets:
+      APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+      APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+      APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+      APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+      APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+
+  publish:
+    name: GitHub
+    needs: [version, package]
+    uses: agoodkind/go-makefile/.github/workflows/_publish.yml@main
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    with:
+      working_directory: provider
+      release_tag: ${{ needs.version.outputs.tag }}
+      platforms: ${{ needs.version.outputs.platforms }}
+      module_suffix: ${{ needs.version.outputs.module_suffix }}
+      archive_format: ${{ needs.version.outputs.archive_format }}
+      checksums_file: ${{ needs.version.outputs.checksums_file }}
+      binary: terraform-provider-tack
+    secrets: inherit
