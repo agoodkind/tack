@@ -125,7 +125,7 @@ func ParseChartReferences(raw string) ([]ChartReference, error) {
 //	### Container Images
 //	| Component | Reference |
 //	| --- | --- |
-//	| tack-opensearch | `ghcr.io/agoodkind/tack-opensearch@sha256:...` |
+//	| tack-opensearch-server | `ghcr.io/agoodkind/tack-opensearch-server@sha256:...` |
 func FormatReleaseNotes(
 	existingBody string,
 	commitSHA string,
@@ -170,7 +170,7 @@ func FormatReleaseNotes(
 	builder.WriteString("| tack-ops | ")
 	builder.WriteString(opsRef)
 	builder.WriteString(" |\n")
-	builder.WriteString("| tack-opensearch | ")
+	builder.WriteString("| tack-opensearch-server | ")
 	builder.WriteString(openSearchRef)
 	builder.WriteString(" |\n\n")
 	builder.WriteString("## Helm charts\n\n")

@@ -35,7 +35,7 @@ const (
 	// OpsImageEnv selects the operator image repository.
 	OpsImageEnv = "TACK_OPS_IMAGE"
 	// OpenSearchImageEnv is the environment variable key for the
-	// tack-opensearch image repository.
+	// tack-opensearch-server image repository.
 	OpenSearchImageEnv = "TACK_OPENSEARCH_IMAGE"
 )
 
