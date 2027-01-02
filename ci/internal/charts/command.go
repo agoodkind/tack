@@ -33,9 +33,8 @@ var (
 		"tack-foundationdb",
 		"foundationdb-operator",
 		"tack-opensearch",
-		"tack-seaweedfs-backup",
 	}
-	errUsage        = errors.New("usage: ci-charts lint|package|push|annotate-release")
+	errUsage        = errors.New("usage: ci-charts list|lint|package|push|annotate-release")
 	errUnknownChart = errors.New("chart name is not in the published chart list")
 )
 
@@ -72,6 +71,7 @@ func NewCommand() *cobra.Command {
 	}
 	root.CompletionOptions.DisableDefaultCmd = true
 	root.AddCommand(
+		newListCommand(),
 		newLintCommand(),
 		newPackageCommand(),
 		newPushCommand(),
