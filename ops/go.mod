@@ -8,7 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.22.6
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.119.6
 	github.com/aws/smithy-go v1.34.0
-	github.com/brianvoe/gofakeit/v7 v7.20.10
+	github.com/brianvoe/gofakeit/v7 v7.20.11
 	github.com/containerd/errdefs v1.0.0
 	github.com/go-git/go-git/v6 v6.0.0-beta.2
 	github.com/go-sql-driver/mysql v1.11.0
