@@ -31,44 +31,34 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-      - name: Compile provider linux/amd64
+      - name: Compile provider targets
         uses: agoodkind/go-makefile/.github/actions/compile-go@main
         with:
           working-directory: provider
-          goos: linux
-          goarch: amd64
+          platforms: ${{ needs.version.outputs.platforms }}
           release-tag: ${{ needs.version.outputs.tag }}
-          artifact-name: build-provider-linux-amd64
-      - name: Compile provider linux/arm64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+      - name: Sign macOS provider binaries
+        uses: agoodkind/go-makefile/.github/actions/sign-darwin@main
         with:
           working-directory: provider
-          goos: linux
-          goarch: arm64
-          release-tag: ${{ needs.version.outputs.tag }}
-          artifact-name: build-provider-linux-arm64
-      - name: Compile provider darwin/arm64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
+          platforms: ${{ needs.version.outputs.platforms }}
+          quill-sign-p12: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
+          quill-sign-password: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
+          quill-notary-key: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
+          quill-notary-key-id: ${{ secrets.APPLE_NOTARY_KEY_ID }}
+          quill-notary-issuer: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+      - name: Upload compiled provider binaries
+        uses: actions/upload-artifact@v7
         with:
-          working-directory: provider
-          goos: darwin
-          goarch: arm64
-          release-tag: ${{ needs.version.outputs.tag }}
-          artifact-name: build-provider-darwin-arm64
-      - name: Compile provider darwin/amd64
-        uses: agoodkind/go-makefile/.github/actions/compile-go@main
-        with:
-          working-directory: provider
-          goos: darwin
-          goarch: amd64
-          release-tag: ${{ needs.version.outputs.tag }}
-          artifact-name: build-provider-darwin-amd64
+          name: build-provider-all
+          path: provider/dist
+          if-no-files-found: error
 
   # The verifier requires the shared workflow's identity on each archive.
   package:
     name: Package
     needs: [version, build]
-    uses: agoodkind/go-makefile/.github/workflows/_package_module_quill.yml@main
+    uses: agoodkind/go-makefile/.github/workflows/_package_module.yml@main
     permissions:
       contents: read
       id-token: write
@@ -79,12 +69,6 @@ jobs:
       platforms: ${{ needs.version.outputs.platforms }}
       module_suffix: ${{ needs.version.outputs.module_suffix }}
       archive_format: ${{ needs.version.outputs.archive_format }}
-    secrets:
-      APPLE_DEVELOPER_ID_P12_BASE64: ${{ secrets.APPLE_DEVELOPER_ID_P12_BASE64 }}
-      APPLE_DEVELOPER_ID_P12_PASSWORD: ${{ secrets.APPLE_DEVELOPER_ID_P12_PASSWORD }}
-      APPLE_NOTARY_KEY_BASE64: ${{ secrets.APPLE_NOTARY_KEY_BASE64 }}
-      APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
-      APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
 
   publish:
     name: GitHub
